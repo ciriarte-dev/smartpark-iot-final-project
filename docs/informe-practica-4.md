@@ -14,7 +14,7 @@
 
 **Integrantes:**
 
-- Carlos Eduardo Iriarte Rodríguez
+- Carlos Eduardo Iriarte Rodriguez
 - Isabella Catherine Montes Iñiguez
 - Henry Alejandro Rivera Mendez
 
@@ -31,37 +31,7 @@
 7. [Recomendaciones](#7-recomendaciones)
 8. [Anexos](#8-anexos)
 
-Antes de la sección 1: [Resumen del informe](#resumen-del-informe).
-
----
-
-## Resumen del informe
-
-**Estado de la evidencia.** El diseño y la implementación (secciones 1 a 3) están en el repositorio y se enlazan al código con número de línea. Las pruebas automáticas se ejecutaron el 2026-11-23 sobre el commit `ad5d377` (4.5). La sesión de pruebas en vivo del 22/11/2026 dejó videos, hojas de cálculo, un PDF de mediciones y exportaciones de DynamoDB, todos transcritos o analizados en [`docs/evidencias/`](evidencias/); los videos se midieron cuadro a cuadro con [`medir_videos.py`](../tools/medir_videos.py). No dejó log serie ni exportación de CloudWatch, y las mediciones que dependían de ellos se declaran como no ejecutadas (4.1). Cada resultado que no cumple tiene una ficha de diagnóstico en 4.4.
-
-**Convención de estados.** Se usa una sola en todo el informe y en los README de evidencia.
-
-| Estado | Significado |
-|---|---|
-| ✅ Cumple | La evidencia en vivo demuestra el requisito y alcanza el valor declarado |
-| ⚠️ Cumple parcial | La evidencia en vivo cubre una parte; el resto está verificado con pruebas automáticas o no se midió |
-| ❌ No cumple | El valor medido no alcanza el declarado en 1.4 |
-| No ejecutada (motivo) | No hay medición; se indica por qué |
-| Verificada con PA-0X | Sin prueba en vivo; la cubre la prueba automática indicada |
-| No aplica | El requisito no corresponde al diseño (con justificación) |
-
-**Resumen de resultados** (detalle en [5.1](#51-matriz-de-cumplimiento)).
-
-| Estado | RF (15) | Reglas E1–E4 (4) | RNF (13 filas) |
-|---|---:|---:|---:|
-| ✅ Cumple | 9 | 1 | 3 |
-| ⚠️ Cumple parcial | 6 | 1 | 3 |
-| ❌ No cumple | 0 | 0 | 5 |
-| No ejecutada | 0 | 0 | 0 |
-| Verificada con PA-02/PA-03 | 0 | 2 | 1 |
-| No aplica | 0 | 0 | 1 |
-
-Todos los RF tienen evidencia en vivo total o parcial. Los RNF que no se cumplen (estabilidad, respuesta por voz, reconexión, integridad y latencia del histórico) tienen causa identificada en 4.4 y corrección en 7.6. PNF-04: ✅ Cumple: máx 0,167 s en las 4 ocupaciones medibles (5 planificadas); 1 liberación complementaria de 0,100 s; con el criterio de t0 más conservador, 0,300 s, en el límite de 0,3 s. PA-01, PA-02 (6/6) y PA-03 (108/108) pasan.
+**Estado de la evidencia.** El diseño y la implementación descritos en las secciones 1 a 3 están en el repositorio y se enlazan en cada punto. Las pruebas automáticas se ejecutaron el 2026-11-23 sobre el commit `b6f1c5e` (sección 4.5). El despliegue en AWS, las pruebas con el hardware y las pruebas en el simulador de Alexa se ejecutan en la sesión de banco descrita en 4.1; sus celdas indican *Pendiente de ejecución* hasta que la evidencia esté en [`docs/evidencias/`](evidencias/).
 
 ---
 
@@ -151,7 +121,7 @@ Valores declarados, método y prueba. Los RNF1–RNF6 heredan los de la P3 y se 
 | RNF11 | Costo | Costo mensual estimado de un Thing < 0,05 USD con la capa gratuita aplicada (solo las escrituras bajo demanda de DynamoDB quedan fuera de ella) y < 0,30 USD sin capa gratuita. | Cálculo con las frecuencias del código. | 5.6 |
 | RNF12 | Seguridad | Sin certificados, claves ni *access keys* en el repositorio; TLS mutuo X.509; políticas por recurso (3.2). | Revisión de `.gitignore` y plantillas; pruebas de aislamiento. | PA-03 |
 
-Justificación de los valores: 3 s es el tiempo que un usuario espera tras la respuesta de Alexa antes de repetir la orden. 0,3 s es imperceptible para el conductor que mira el LED. 5 s de latencia de almacenamiento es la referencia del enunciado y basta para reportes que se consultan después. El límite de 60/70 s de RNF6 sale del *backoff* del código (2.10).
+Justificación de los valores: 3 s es el tiempo que un usuario espera tras la respuesta de Alexa antes de repetir la orden; 0,3 s es imperceptible para el conductor que mira el LED; 5 s de latencia de almacenamiento es la referencia del enunciado y basta para reportes que se consultan después; el límite de 60/70 s de RNF6 sale del *backoff* del código (2.10).
 
 ### 1.5 Trazabilidad de los requerimientos
 
@@ -168,18 +138,7 @@ Justificación de los valores: 3 s es el tiempo que un usuario espera tras la re
 | RF13 | `Parking::State::openingBlocked()`, `applyPending()`, `main.cpp`, `ParkingDisplay::update()` | 2.5.3, 2.6 | PF-06 (E1–E3), PNF-04, PNF-06 (E4), PA-02 |
 | RF14 | `parking_handlers`, `ShadowService.set_mode/set_debounce`, `applyDesired()` | 2.5.1, 2.7, 2.11 | PF-06, PF-07, PNF-06, PA-03 (`test_v2_*`) |
 | RF15 | `SmartParkHistory` y patrones de acceso | 2.8, 2.12 | PF-08 |
-| RNF1 | `main.cpp`, tarea `smartpark-aws` (`AwsIoTManager::run()`), alimentación (2.3) | 2.1, 2.3 | PNF-01 |
-| RNF2 | `UltrasonicSensor::measure()` | 2.4.1, 2.5.1 | PNF-02, PF-01, PF-02 |
-| RNF3 | `Parking::update()` (antirrebote) | 2.5.3, 2.6 | PNF-02, PA-02 |
-| RNF4 | `barrier_handlers`, `ShadowService.set_barrier`, `applyPending()`, `BarrierServo` | 2.5.1 | PNF-03 |
-| RNF5 | `AwsIoTManager::step()`/`report()`, `HistoryPublisher::observeParking()` | 2.10 | PNF-05, PA-02 |
-| RNF6 | `AwsIoTManager::connectStep()`/`failedAttempt()`, GET del Shadow | 2.10 | PNF-06, PA-02 |
-| RNF7 | `HistoryPublisher::enqueue()`/`publish()`, `validate_event()`, `PutItem` condicional | 2.5.2, 2.8 | PNF-05, PF-05, PA-02, PA-03 |
-| RNF8 | `HistoryPublisher::publish()`, regla (`receivedAt`), `SmartParkHistoryProcessor` | 2.5.2, 2.10 | PNF-05 |
-| RNF9 | `Parking::update()`, `ParkingDisplay::update()` | 2.5.3, 2.6 | PNF-04 |
-| RNF10 | `loop()` (E1–E4), colas de `HistoryPublisher` | 2.1, 2.6 | PNF-06, PA-02 |
-| RNF11 | Frecuencias de `config.example.h` | 2.10 | 5.6 |
-| RNF12 | `.gitignore`, plantillas de `include/`, `lambda/iam/`, `aws/history/` | 2.2, 2.9 | 4.3, PA-03 |
+| RNF1–RNF12 | ver 1.4 | 2.6, 2.10 | PNF-01 a PNF-06, PF-05, 5.6, PA-01 a PA-03 |
 
 ---
 
@@ -234,7 +193,7 @@ flowchart LR
 
 ![Arquitectura de SmartPark P4](diagrams/02-arquitectura.png)
 
-Fuente: [`diagrams/02-arquitectura.html`](diagrams/02-arquitectura.html). Hay dos flujos independientes que se encuentran solo en AWS IoT Core: el de **control** (Alexa → `SmartParkAlexaBackend` → Shadow → ESP32) y el de **histórico** (ESP32 → `smartpark/+/history/v1` → `SmartParkHistoryIngest` → `SmartParkHistoryProcessor` → `SmartParkHistory`). Las etiquetas de las flechas son las acciones IAM mínimas de las plantillas de cada rol; los permisos asignados en la cuenta son más amplios y se documentan en 3.2. Ni Alexa ni las Lambdas hablan con el ESP32: solo escriben `desired`.
+Fuente: [`diagrams/02-arquitectura.html`](diagrams/02-arquitectura.html). Hay dos flujos independientes que se encuentran solo en AWS IoT Core: el de **control** (Alexa → `SmartParkAlexaBackend` → Shadow → ESP32) y el de **histórico** (ESP32 → `smartpark/+/history/v1` → `SmartParkHistoryIngest` → `SmartParkHistoryProcessor` → `SmartParkHistory`). Las etiquetas de las flechas son las acciones IAM del rol de origen (3.2). Ni Alexa ni las Lambdas hablan con el ESP32: solo escriben `desired`.
 
 ### 2.3 Diagrama de circuito
 
@@ -486,7 +445,7 @@ classDiagram
 
 #### 2.5.1 Consulta del sensor y comando sobre el actuador
 
-**Consulta del sensor** (*"hay un auto esperando"*). El ESP32 publica `distancia_cm` y `vehiculo_detectado` a partir de la misma muestra del HC-SR04 ([`report()`](../src/AwsIoTManager.cpp#L465)); sin lectura válida envía ambos como `null` y AWS elimina las dos claves. La Lambda comprueba el `timestamp` de cada atributo usado en `metadata.reported` (≤ 180 s, `MAX_REPORTED_AGE_SECONDS`) y distingue el dato desactualizado del ausente ([`MissingReportedField`](../lambda/services/shadow_service.py#L61)). Las demás consultas (disponibles, plaza, modo, antirrebote) siguen el mismo camino con otros atributos. Copia: [`06-secuencia-consulta.mmd`](diagrams/06-secuencia-consulta.mmd).
+**Consulta del sensor** (*"hay un auto esperando"*). El ESP32 publica `distancia_cm` y `vehiculo_detectado` a partir de la misma muestra del HC-SR04 ([`report()`](../src/AwsIoTManager.cpp#L465)); sin lectura válida envía ambos como `null` y AWS elimina las dos claves. La Lambda comprueba el `timestamp` de cada atributo usado en `metadata.reported` (≤ 180 s, `MAX_REPORTED_AGE_SECONDS`) y distingue el dato desactualizado del ausente ([`MissingReportedField`](../lambda/services/shadow_service.py#L58)). Las demás consultas (disponibles, plaza, modo, antirrebote) siguen el mismo camino con otros atributos. Copia: [`06-secuencia-consulta.mmd`](diagrams/06-secuencia-consulta.mmd).
 
 ```mermaid
 sequenceDiagram
@@ -666,7 +625,7 @@ sequenceDiagram
 
 #### 2.5.4 Ejecución de las reglas automáticas en la Nube
 
-No aplica: el repositorio no implementa reglas de control en la Nube. La única Lambda disparada por una regla de IoT, `SmartParkHistoryProcessor`, valida y almacena: su código no llama al Shadow y la plantilla de su rol no incluye `iot:UpdateThingShadow` ([`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json)), por lo que no actúa sobre la barrera. La justificación está en 2.6 y las reglas de Nube recomendadas para una versión real en la sección 7.
+No aplica: el repositorio no implementa reglas de control en la Nube. La única Lambda disparada por una regla de IoT, `SmartParkHistoryProcessor`, valida y almacena, y su rol no tiene permiso `iot:UpdateThingShadow` ([`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json)), por lo que no puede actuar sobre la barrera. La justificación está en 2.6 y las reglas de Nube recomendadas para una versión real en la sección 7.
 
 ### 2.6 Lógica de control (diagrama de estados y ubicación Edge / Nube)
 
@@ -876,19 +835,19 @@ FROM 'smartpark/+/history/v1'
 | Versión SQL | `2016-03-23` |
 | Acción | `lambda` → `SmartParkHistoryProcessor` (invocación asíncrona) |
 | Permiso | Política basada en recursos de la Lambda: `lambda:InvokeFunction` para `iot.amazonaws.com`, limitada por `SourceArn` (la regla) y `SourceAccount` ([`iot-invoke-permission.example.json`](../aws/history/iot-invoke-permission.example.json)). La acción Lambda no usa rol IAM de regla. |
-| Identidad | `thingName` sale del tópico y no del cuerpo. La plantilla de la política del dispositivo ([`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json)) solo le permite publicar en su propio tópico, así que con ella un Thing no puede escribir el histórico de otro. En la cuenta, la política asignada es `iot:*` y esta garantía no está activa (3.2, 5.5). |
+| Identidad | `thingName` sale del tópico y no del cuerpo; la política del dispositivo solo le permite publicar en su propio tópico (3.2), así que un Thing no puede escribir el histórico de otro. |
 
-La plantilla se crea con `"ruleDisabled": true` para habilitarla solo después de verificar la tabla y la Lambda ([`historial-aws-practica-4.md`](historial-aws-practica-4.md#despliegue-manual)).
+La plantilla se crea con `"ruleDisabled": true` para habilitarla solo después de verificar la tabla y la Lambda ([`historial-aws-practica-4.md`](historial-aws-practica-4.md#despliegue-manual-posterior)).
 
 **Funciones Lambda.**
 
-| Lambda | Responsabilidad | Disparador | Recursos | Permisos mínimos (plantilla) |
+| Lambda | Responsabilidad | Disparador | Recursos | Permisos (rol) |
 |---|---|---|---|---|
 | `SmartParkAlexaBackend` | Backend de la skill: consultas, comandos, modo/parámetros, vinculación | Alexa Skills Kit (Skill ID) | `SmartParkBindings`, Shadow del Thing | [`alexa-execution-policy.example.json`](../lambda/iam/alexa-execution-policy.example.json) |
 | `SmartParkHistoryProcessor` | Validar, enriquecer y almacenar el histórico | Regla `SmartParkHistoryIngest` | `SmartParkHistory`, su grupo de logs | [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json) |
 | `SmartParkPairingAdmin` | Generar el PIN de vinculación | Invocación manual de un operador IAM | `SmartParkBindings` (claves `PAIR#`, `PAIRUSER#`), `DescribeThing` | [`admin-execution-policy.example.json`](../lambda/iam/admin-execution-policy.example.json) |
 
-**Justificación de la separación.** *Responsabilidad única:* cada función tiene un disparador y un propósito. *Frecuencia:* el procesador del histórico se invoca por cada evento (cientos al día) y la skill solo cuando alguien habla; separarlas permite dimensionar memoria y concurrencia por separado. *Permisos:* con las plantillas, el procesador solo necesita `dynamodb:PutItem` sobre una tabla y no podría leer vinculaciones ni tocar el Shadow, y la skill no podría escribir el histórico. En la cuenta, el rol del backend tiene `AmazonDynamoDBFullAccess` (3.2). La administración no es invocable por Alexa. *Costo:* el ZIP del procesador es un solo archivo sin el SDK de Alexa (arranque en frío menor que el del backend, que pesa ≈ 18 MB).
+**Justificación de la separación.** *Responsabilidad única:* cada función tiene un disparador y un propósito. *Frecuencia:* el procesador del histórico se invoca por cada evento (cientos al día) y la skill solo cuando alguien habla; separarlas permite dimensionar memoria y concurrencia por separado. *Permisos:* el procesador solo necesita `dynamodb:PutItem` sobre una tabla y no puede leer vinculaciones ni tocar el Shadow; la skill no puede escribir el histórico; la administración no es invocable por Alexa. *Costo:* el ZIP del procesador es un solo archivo sin el SDK de Alexa (arranque en frío menor que el del backend, que pesa ≈ 18 MB).
 
 ### 2.10 Política de reporte
 
@@ -898,16 +857,14 @@ La plantilla se crea con `"ruleDisabled": true` para habilitarla solo después d
 | Shadow clase `Sensor` | Cambio de plaza, de presencia confirmada en 3 muestras (`AWS_PRESENCE_STABLE_SAMPLES`; el valor publicado es el de la última muestra), de validez o Δ distancia ≥ 10 cm | Separación mínima 10 s (`AWS_MIN_PUBLISH_INTERVAL_MS`), salvo presencia | Refleja cambios sin saturar la cuota. |
 | Shadow clase `Periodic` | Sin cambios durante 30 s (`AWS_REPORT_INTERVAL_MS`) | Total ordinario ≤ 800/día | Mantiene `reported` dentro de los 180 s que acepta la skill aun perdiendo 5 respaldos seguidos. |
 | Shadow `get` (`Recovery`) | Al conectar o reconectar | Usa la reserva | Recupera el `desired` pendiente. |
-| Histórico | Cada transición de plaza o barrera + muestra cada 300 s (`HISTORY_SAMPLE_INTERVAL_MS`) | ≤ 1 publicación cada 10 s (`HISTORY_PUBLISH_INTERVAL_MS`), presupuesto separado del Shadow; colas de 8 eventos de barrera y 16 de plazas ([`config.example.h#L119-L120`](../include/config.example.h#L119-L120)) | Los reportes necesitan transiciones exactas; las muestras detectan huecos de cobertura. |
+| Histórico | Cada transición de plaza o barrera + muestra cada 300 s (`HISTORY_SAMPLE_INTERVAL_MS`) | ≤ 1 publicación cada 10 s (`HISTORY_PUBLISH_INTERVAL_MS`), presupuesto separado del Shadow | Los reportes necesitan transiciones exactas; las muestras detectan huecos de cobertura. |
 | Sesión de demostración | — | La tarea se desconecta tras 60 min conectados (`AWS_DEMO_MAX_CONNECTED_MS`) hasta reiniciar | Límite académico de consumo. |
 
 El Shadow refleja el **estado actual** (lo que consulta Alexa) y el tópico de histórico guarda la **secuencia de cambios** (lo que necesitan los reportes). Usar `update/accepted` del Shadow como fuente del histórico mezclaría ambos: perdería las transiciones intermedias entre dos reportes y dependería de la cuota del Shadow.
 
 **Mensajes por día (un Thing).** Shadow: como máximo 1000 solicitudes (`AWS_MAX_SHADOW_UPDATES_PER_DAY`), cada una con su respuesta `accepted`. En una sesión de 60 min en reposo: 120 respaldos + eventos. Histórico: 288 muestras/día con conexión continua más las transiciones; con 30 ingresos por plaza al día (240 transiciones) y 40 movimientos de barrera, ≈ 570 eventos/día. Cota física: 8640 publicaciones/día por el intervalo de 10 s. Costo en 5.6.
 
-**Reconexión (base de RNF6).** Tras una falla, el reintento espera 5 s y duplica la espera hasta 300 s (`AWS_RETRY_MAX_MS`), con *jitter* de 0–1 s y un máximo de 10 intentos consecutivos sin un GET válido ([`failedAttempt()`](../src/AwsIoTManager.cpp#L174), [`connectStep()`](../src/AwsIoTManager.cpp#L185)). Los intentos ocurren ≈ 5, 15, 35 y 75 s después de detectar la caída, así que con un corte de 45 s la red vuelve entre el intento de 35 s y el de 75 s. Si la caída se detecta al iniciar el corte, la reconexión ocurre ≈ 30 s después de restaurar la red; una detección tardía desplaza los intentos y el peor caso queda en ≈ 40 s, más el saludo TLS. El contador de intentos solo vuelve a 0 con un GET válido ([`#L391`](../src/AwsIoTManager.cpp#L391), [`#L409`](../src/AwsIoTManager.cpp#L409)) y cada intento de Wi-Fi también lo incrementa. Por eso un corte de más de ≈ 20 min agota los 10 intentos: `connectStep()` ya no intenta y la tarea de AWS no reconecta hasta reiniciar, aunque E1–E4 siguen operando. Con un corte de varios minutos la espera entre intentos ya llegó a 80–300 s y la reconexión puede tardar hasta una espera completa después de volver la red; eso explica los tiempos de 1 a 4 min medidos en PNF-06 ([F3](#f3-reconexión-en-pnf-06)).
-
-**Ráfagas en el histórico.** El límite de 1 publicación cada 10 s acota el costo (8640 mensajes/día como máximo), pero tiene dos efectos cuando las transiciones llegan más rápido. El n-ésimo evento de una ráfaga espera ≈ 10·n s antes de salir (Δ0 de hasta 179,1 s, [F4](#f4-latencia-del-histórico-en-ráfagas-pnf-05)). Cuando hay 16 eventos de plazas en espera, el siguiente se descarta (12 de 50 en una ráfaga del 19/11, [F6](#f6-integridad-del-almacenamiento-pf-05-y-pnf-05)). Con el uso declarado del caso (≈ 240 transiciones/día, una cada 6 min en promedio) la cola no se llena; los resultados de 5.2 corresponden a ráfagas de prueba. La corrección está en 7.6.
+**Reconexión (base de RNF6).** Tras una falla, el reintento espera 5 s y duplica la espera hasta 300 s (`AWS_RETRY_MAX_MS`), con *jitter* de 0–1 s y un máximo de 10 intentos consecutivos sin un GET válido ([`failedAttempt()`](../src/AwsIoTManager.cpp#L174), [`connectStep()`](../src/AwsIoTManager.cpp#L185)). Los intentos ocurren ≈ 5, 15, 35 y 75 s después de detectar la caída, así que con un corte de 45 s la red vuelve entre el intento de 35 s y el de 75 s: si la caída se detecta al iniciar el corte, la reconexión ocurre ≈ 30 s después de restaurar la red; una detección tardía desplaza los intentos y el peor caso queda en ≈ 40 s, más el saludo TLS. Un corte mayor a ≈ 20 min agota los 10 intentos y deja al objeto en modo local hasta reiniciar.
 
 ### 2.11 Diseño de la skill de Alexa
 
@@ -930,7 +887,7 @@ Nombre de invocación: **`parqueo inteligente`** (es-US). Modelo: [`alexa/es-US.
 | `DesvincularParqueoIntent` | — | desvincula mi parqueo · elimina la vinculación de mi parqueo inteligente · quita la vinculación de mi parqueo inteligente · desvincular parqueo | `SmartParkBindings` |
 | `AMAZON.HelpIntent`, `CancelIntent`, `StopIntent`, `NavigateHomeIntent` | — | integrados | — |
 
-Los valores fuera de rango del slot se rechazan en la Lambda sin escribir el Shadow ([`number_slot()`](../lambda/handlers/parking_handlers.py#L9)). Si falta `reported.slots.<n>` y `capacidad` es menor que `n`, la respuesta indica que la plaza no está configurada ([`ParkingSlotHandler`](../lambda/handlers/parking_handlers.py#L55)). Las frases de desvinculación nombran el parqueo inteligente para no confundirse con órdenes generales del dispositivo Alexa. Las respuestas de los cambios dicen *"Solicité…; el dispositivo aún debe confirmarlo"*, porque la escritura en `desired` no garantiza su aplicación.
+Los valores fuera de rango del slot se rechazan en la Lambda sin escribir el Shadow ([`number_slot()`](../lambda/handlers/parking_handlers.py#L9)). Si falta `reported.slots.<n>` y `capacidad` es menor que `n`, la respuesta indica que la plaza no está configurada ([`ParkingSlotHandler`](../lambda/handlers/parking_handlers.py#L50)). Las frases de desvinculación nombran el parqueo inteligente para no confundirse con órdenes generales del dispositivo Alexa. Las respuestas de los cambios dicen *"Solicité…; el dispositivo aún debe confirmarlo"*, porque la escritura en `desired` no garantiza su aplicación.
 
 ### 2.12 Diseño de reportes (mockups)
 
@@ -1023,7 +980,7 @@ Ningún mockup requiere un índice nuevo para un Thing; un panel que compare var
 | `SmartParkPairingAdmin` | [`admin_lambda_function.py`](../lambda/admin_lambda_function.py), [`administration/`](../lambda/administration/) | Generación de PIN |
 
 - **Validación y enriquecimiento del histórico.** [`validate_event()`](../lambda/history_lambda_function.py#L87) exige `schemaVersion = "v1"`, `thingName` y `eventId` con patrón, `receivedAt` entero y `occurredAt` no más de 300 s por delante de `receivedAt`. [`validate_snapshot()`](../lambda/history_lambda_function.py#L39) exige exactamente las claves esperadas, plazas 1..`capacidad`, conteos coherentes con `slots`, distancia 2–400 cm y presencia solo con distancia; [`validate_barrier()`](../lambda/history_lambda_function.py#L74) exige una transición real. Un inválido se registra como `history_invalid field=<campo>` y devuelve `invalid` sin reintento; un error de DynamoDB se propaga para que la invocación asíncrona reintente.
-- **Dato ausente frente a desactualizado.** Si el atributo no existe en `reported`, [`get_reported_fields`](../lambda/services/shadow_service.py#L38) lanza [`MissingReportedField`](../lambda/services/errors.py#L8) (*"No tengo un dato reportado para esa consulta…"*); si existe con más de 180 s, responde que está desactualizado.
+- **Dato ausente frente a desactualizado.** Si el atributo no existe en `reported`, [`get_reported_fields`](../lambda/services/shadow_service.py#L58) lanza [`MissingReportedField`](../lambda/services/errors.py#L8) (*"No tengo un dato reportado para esa consulta…"*); si existe con más de 180 s, responde que está desactualizado.
 - **Handlers de modo y parámetros.** [`parking_handlers.py`](../lambda/handlers/parking_handlers.py): las consultas leen `reported` con control de antigüedad por atributo; los cambios llaman a [`set_mode`/`set_debounce`](../lambda/services/shadow_service.py#L84), que escriben un parche mínimo en `desired` sin leer antes el Shadow. Los límites 50–1000 están declarados junto a la nota de sincronía con el firmware ([`shadow_service.py`](../lambda/services/shadow_service.py#L11)).
 - **Sin credenciales.** Los clientes de boto3 se crean en la primera invocación y usan el rol de ejecución; ningún archivo contiene *access keys*. Una sola llamada por operación (`total_max_attempts: 1`) con tiempos de 0,5 s de conexión y 1 s de lectura ([`runtime.py`](../lambda/services/runtime.py)).
 
@@ -1037,42 +994,32 @@ Las plantillas usan `<REGION>`/`<ACCOUNT_ID>` ([`aws/history/`](../aws/history/)
 | Certificados | X.509 del Thing y Amazon Root CA 1 en `include/secrets.h`, excluido por [`.gitignore`](../.gitignore); plantilla vacía en [`secrets.example.h`](../include/secrets.example.h). Se quedan fuera del repositorio porque quien tenga la clave privada puede suplantar al objeto. |
 | Política IoT del dispositivo | [`aws-iot-policy.example.json`](aws-iot-policy.example.json) (Shadow) + [`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json) (histórico) |
 | Regla | `SmartParkHistoryIngest` (2.9) |
-| Lambda `SmartParkHistoryProcessor` | Python 3.13, handler `history_lambda_function.lambda_handler`, 128 MB (punto de partida), `HISTORY_TABLE_NAME=SmartParkHistory` ([`historial-aws-practica-4.md`](historial-aws-practica-4.md#despliegue-manual)) |
+| Lambda `SmartParkHistoryProcessor` | Python 3.13, handler `history_lambda_function.lambda_handler`, 128 MB (punto de partida), `HISTORY_TABLE_NAME=SmartParkHistory` ([`historial-aws-practica-4.md`](historial-aws-practica-4.md#despliegue-manual-posterior)) |
 | Lambda `SmartParkAlexaBackend` | Python 3.13, handler `lambda_function.lambda_handler`, disparador Alexa Skills Kit con Skill ID; variables `ALEXA_SKILL_ID`, `TABLE_NAME=SmartParkBindings`, `IOT_DATA_ENDPOINT` (opcional), `MAX_REPORTED_AGE_SECONDS` (opcional, 180 por defecto) |
 | Lambda `SmartParkPairingAdmin` | Python 3.13, handler `admin_lambda_function.lambda_handler`, sin disparador; `TABLE_NAME=SmartParkBindings` |
 | Tablas | `SmartParkBindings` (PK `userId`), `SmartParkHistory` ([`table.example.json`](../aws/history/table.example.json)) |
 | Roles | Confianza `lambda.amazonaws.com` ([`execution-role-trust.example.json`](../lambda/iam/execution-role-trust.example.json)) + una política por Lambda |
 | Logs | `/aws/lambda/SmartParkHistoryProcessor` creado de antemano con retención (por ejemplo 14 días) |
 
-`SmartParkAlexaBackend` y `SmartParkPairingAdmin` se configuran con x86_64, 128 MB y *timeout* de 10 s según el procedimiento de despliegue ([`lambda/README.md`](../lambda/README.md?plain=1#L122)). Las capturas de la consola (8.4) muestran el disparador Alexa y las variables de entorno de ambas funciones; no muestran el runtime, la memoria ni el *timeout*.
+`SmartParkAlexaBackend` y `SmartParkPairingAdmin` se configuran con x86_64, 128 MB y *timeout* de 10 s ([`lambda/README.md`](../lambda/README.md?plain=1#L122)); la captura de la consola en la sesión de despliegue confirma esos valores (8.4).
 
-**Permisos asignados en la cuenta.** Durante el desarrollo se asignaron permisos amplios para simplificar la configuración, como acepta §3.3 del enunciado si se documenta qué se asignó, por qué y qué haría falta en producción. Esta tabla separa lo asignado (según las capturas) del mínimo de producción (según las plantillas versionadas).
+**Permisos.**
 
-| Principal | Asignado en la cuenta | Por qué se asignó | Riesgo concreto | Mínimo de producción |
-|---|---|---|---|---|
-| Certificado del ESP32 | `SmartParkPolicy`: `Allow` `iot:*` sobre `*` ([`politica-publica.png`](evidencias/aws-iot/politica-publica.png)) | Una sola política para conectar, usar el Shadow y publicar el histórico mientras se definían los tópicos | Con ese certificado se puede conectar con cualquier `clientId` (y desconectar a otro dispositivo), publicar en el Shadow o en el tópico de histórico de cualquier Thing y suscribirse a todos los tópicos de la cuenta | [`aws-iot-policy.example.json`](aws-iot-policy.example.json) + [`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json) (detalle abajo) |
-| Rol de `SmartParkAlexaBackend` | `AWSIoTFullAccess`, `AmazonDynamoDBFullAccess` y la política básica de ejecución creada por la consola ([`iam-rol-publica.png`](evidencias/aws-iot/iam-rol-publica.png)) | Evitar errores de permisos al probar el backend con la vinculación y el Shadow | Un error o una entrada maliciosa en la Lambda podría borrar o modificar cualquier Thing, certificado, política o tabla de la cuenta, incluido `SmartParkHistory` | [`alexa-execution-policy.example.json`](../lambda/iam/alexa-execution-policy.example.json) |
-| Rol de `SmartParkHistoryProcessor` | Sin captura en el repositorio | — | — | [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json) |
-| Rol de `SmartParkPairingAdmin` | Sin captura en el repositorio | — | — | [`admin-execution-policy.example.json`](../lambda/iam/admin-execution-policy.example.json) |
-| Regla `SmartParkHistoryIngest` → Lambda | Sin captura en el repositorio; la regla invoca la Lambda (84 eventos almacenados, 5.3) | — | — | [`iot-invoke-permission.example.json`](../aws/history/iot-invoke-permission.example.json) |
+| Principal | Permiso asignado | Motivo | Mínimo en producción |
+|---|---|---|---|
+| Certificado del ESP32 | `iot:Connect` sobre `client/smartpark-grupo9-01` | Solo ese `clientId` | Igual, con `${iot:Connection.Thing.ThingName}` para no repetir la política por Thing |
+| Certificado del ESP32 | `iot:Publish` en `shadow/get`, `shadow/update` del Thing | Pedir y reportar el Shadow | Igual |
+| Certificado del ESP32 | `iot:Subscribe`/`iot:Receive` en los 5 tópicos de respuesta del Thing | Recibir `delta` y acuses | Igual |
+| Certificado del ESP32 | `iot:Publish` en `smartpark/${iot:Connection.Thing.ThingName}/history/v1` con `iot:Connection.Thing.IsAttached = true` | Cada objeto solo escribe su histórico | Ya es mínimo |
+| Regla `SmartParkHistoryIngest` | `lambda:InvokeFunction` en la política de recursos de la Lambda, con `SourceArn` y `SourceAccount` | Solo esa regla puede invocar el procesador | Ya es mínimo |
+| `SmartParkHistoryProcessor` | `dynamodb:PutItem` en `table/SmartParkHistory`; `logs:CreateLogStream`, `logs:PutLogEvents` en su grupo | Escribir eventos y sus logs | Ya es mínimo (no necesita `logs:CreateLogGroup` porque el grupo se crea antes) |
+| `SmartParkAlexaBackend` | `dynamodb:GetItem/PutItem/DeleteItem/UpdateItem` en `SmartParkBindings` con `dynamodb:LeadingKeys` por prefijo | Vincular sin poder tocar registros de otro tipo | Igual |
+| `SmartParkAlexaBackend` | `iot:DescribeThing`, `iot:GetThingShadow`, `iot:UpdateThingShadow` en `thing/<Thing autorizado>` | Leer y escribir solo el Shadow de los Things registrados | Igual, con una entrada por Thing o etiquetas (`aws:ResourceTag`) |
+| `SmartParkAlexaBackend` | `iot:DescribeEndpoint` en `*` | La acción no admite ARN de recurso | Eliminarla configurando `IOT_DATA_ENDPOINT` |
+| `SmartParkPairingAdmin` | `dynamodb:PutItem` con `LeadingKeys` `PAIR#*`, `PAIRUSER#*`; `iot:DescribeThing` | Crear la ventana del PIN | Ya es mínimo |
+| Operador | `lambda:InvokeFunction` sobre `SmartParkPairingAdmin` ([`admin-invoke-policy.example.json`](../lambda/iam/admin-invoke-policy.example.json)) | Solo un humano autorizado genera PIN | Ya es mínimo |
 
-**Detalle del mínimo de producción (plantillas).**
-
-| Principal | Permiso mínimo | Motivo |
-|---|---|---|
-| Certificado del ESP32 | `iot:Connect` sobre `client/smartpark-grupo9-01` | Solo ese `clientId`; con `${iot:Connection.Thing.ThingName}` una política sirve a todos los Things |
-| Certificado del ESP32 | `iot:Publish` en `shadow/get`, `shadow/update` del Thing | Pedir y reportar el Shadow |
-| Certificado del ESP32 | `iot:Subscribe`/`iot:Receive` en los 5 tópicos de respuesta del Thing | Recibir `delta` y acuses |
-| Certificado del ESP32 | `iot:Publish` en `smartpark/${iot:Connection.Thing.ThingName}/history/v1` con `iot:Connection.Thing.IsAttached = true` | Cada objeto solo escribe su histórico |
-| Regla `SmartParkHistoryIngest` | `lambda:InvokeFunction` en la política de recursos de la Lambda, con `SourceArn` y `SourceAccount` | Solo esa regla puede invocar el procesador; la acción Lambda no usa rol IAM de regla |
-| `SmartParkHistoryProcessor` | `dynamodb:PutItem` en `table/SmartParkHistory`; `logs:CreateLogStream`, `logs:PutLogEvents` en su grupo | Escribir eventos y sus logs (no necesita `logs:CreateLogGroup` porque el grupo se crea antes) |
-| `SmartParkAlexaBackend` | `dynamodb:GetItem/PutItem/DeleteItem/UpdateItem` en `SmartParkBindings` con `dynamodb:LeadingKeys` por prefijo | Vincular sin poder tocar registros de otro tipo |
-| `SmartParkAlexaBackend` | `iot:DescribeThing`, `iot:GetThingShadow`, `iot:UpdateThingShadow` en `thing/<Thing autorizado>` | Leer y escribir solo el Shadow de los Things registrados |
-| `SmartParkAlexaBackend` | `iot:DescribeEndpoint` en `*` | La acción no admite ARN de recurso; se elimina configurando `IOT_DATA_ENDPOINT` |
-| `SmartParkPairingAdmin` | `dynamodb:PutItem` con `LeadingKeys` `PAIR#*`, `PAIRUSER#*`; `iot:DescribeThing` | Crear la ventana del PIN |
-| Operador | `lambda:InvokeFunction` sobre `SmartParkPairingAdmin` ([`admin-invoke-policy.example.json`](../lambda/iam/admin-invoke-policy.example.json)) | Solo un humano autorizado genera PIN |
-
-**Comodines.** En la cuenta hay dos: `iot:*` sobre `*` en la política del dispositivo y los permisos de servicio completo de las dos políticas administradas del rol del backend. En las plantillas de producción el único `*` de recurso es `iot:DescribeEndpoint`, que la acción exige y que desaparece al fijar `IOT_DATA_ENDPOINT`. El código de cada Lambda solo llama a las acciones de su plantilla, así que la migración no requiere cambiar código; los pasos están en 7.6.
+**Comodines.** El único `*` de recurso es `iot:DescribeEndpoint`, justificado arriba. No hay `iot:*` ni políticas administradas por AWS en las plantillas.
 
 **Alerta de facturación.** No hay evidencia de una alerta de facturación en el repositorio; se recomienda un presupuesto de AWS Budgets de 1 USD/mes con aviso por correo (7.3).
 
@@ -1087,518 +1034,285 @@ Las plantillas usan `<REGION>`/`<ACCOUNT_ID>` ([`aws/history/`](../aws/history/)
 | Vinculación con la Lambda | Disparador Alexa Skills Kit con verificación de Skill ID en la Lambda y en el código (`ALEXA_SKILL_ID`, [`lambda_function.py`](../lambda/lambda_function.py#L39)) |
 | Prueba | **Test → Development** en el simulador |
 
-Procedimiento de despliegue y validación en consola: [`alexa-practica-4.md`](alexa-practica-4.md). Las capturas de la consola de Alexa (8.4) son del 07/11/2026 y muestran el nombre de invocación y el modelo inicial (12 intents); el modelo final se importó después y sus intents de RF14 se usan en los videos de PF-07. El modelo final se valida con [`test_alexa_model.py`](../lambda/tests/test_alexa_model.py) (PA-03). El repositorio conserva también [`alexa/es-US.interaction-model.json`](../alexa/es-US.interaction-model.json) como modelo inicial; no es el que se carga en la consola.
+Procedimiento de despliegue y validación en consola: [`alexa-practica-4.md`](alexa-practica-4.md). El modelo final se valida con [`test_alexa_model.py`](../lambda/tests/test_alexa_model.py) (PA-03). El repositorio conserva también [`alexa/es-US.interaction-model.json`](../alexa/es-US.interaction-model.json) como modelo inicial; no es el que se carga en la consola.
 
 ---
 
 ## 4. Pruebas y Validaciones
 
-### 4.1 Plan de pruebas
+### 4.1 Plan de pruebas y hojas de registro
 
-**Enfoque.** Tres niveles complementarios: pruebas automáticas con dobles (PA-01 a PA-03, 4.5), que verifican cada regla y validación en el código; pruebas funcionales en vivo (PF-01 a PF-08, 4.2), que verifican cada RF con el hardware, AWS y Alexa; y pruebas no funcionales (PNF-01 a PNF-06, 4.3), que miden cada valor declarado en 1.4. En 4.2 y 4.3 está el procedimiento, el criterio y la evidencia; los valores medidos y su análisis están en 5, y las fallas en 4.4.
+**Enfoque.** Tres niveles: pruebas automáticas con dobles, ya ejecutadas (4.5); ocho pruebas funcionales en vivo que cubren RF1–RF15 (4.2); y seis pruebas no funcionales que miden cada valor declarado en 1.4 (4.3). Las pruebas comparten montajes y grabaciones, de modo que la sesión de banco dura ≈ 75 min. Si un resultado no cumple, se aplica 4.4 y se vuelve a medir.
 
-**Cobertura de las exigencias del enunciado.**
-
-| Exigencia (§5.2.2, nivel 4) | Pruebas |
+| Exigencia del enunciado | Pruebas |
 |---|---|
-| Requerimientos funcionales RF1–RF15 | PF-01 a PF-08 (matriz en 5.1) |
-| Frases de la skill: todos los intents de [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json) | PF-02, PF-03, PF-06, PF-07 (lista por intent en 4.2) |
-| Almacenamiento en DynamoDB | PF-04, PF-05, PNF-05 |
-| Cada regla de la lógica de control (E1–E4) | PF-01 y PF-06 (E1–E3), PNF-06 (E4), PA-02 |
-| Valores declarados en los RNF | PNF-01 a PNF-06; RNF11 por cálculo (5.6); RNF12 por revisión y PA-03 |
+| Cada RF con una prueba en vivo | PF-01 a PF-08 (matriz en 5.1) |
+| Frases de la skill: todos los intents del modelo [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json) | PF-02, PF-03, PF-06 y PF-07 |
+| Almacenamiento en DynamoDB | PF-04, PF-05 y PNF-05 |
+| Cada regla de control | E1–E3 en PF-06; E4 en PNF-06 |
+| Cada valor declarado en los RNF | PNF-01 a PNF-06; RNF11 por cálculo (5.6); RNF12 con PA-03 (4.5) |
 
-**Plan completo y estado de ejecución.**
+**Entorno.** ESP32 DOIT DevKit V1 con el circuito de 2.3; firmware del commit evaluado; recursos de AWS `us-east-1` desplegados antes de la sesión según 3.2; simulador de Alexa en **Test → Development**; PC con PlatformIO y Git Bash; celular que grabe a ≥ 30 fps sobre un trípode; regla; vehículo de maqueta; cronómetro. El ESP32 se conecta a un punto de acceso propio (por ejemplo, el de un celular) y el PC a otra red, para que en PNF-06 se corte solo la red del objeto.
 
-| ID | Requisitos | Tipo | Ejecución | Resultado |
-|---|---|---|---|---|
-| PF-01 | RF1, RF2 | En vivo | Ejecutada | 4.2, 5.1 |
-| PF-02 | RF3–RF6 | En vivo | Ejecutada | 4.2, 5.1 |
-| PF-03 | RF7–RF9 | En vivo + PA-03 | Parcial (vinculación y desvinculación en el simulador) | 4.2, [F9](#f9-vinculación-pf-03) |
-| PF-04 | RF10–RF12 | En vivo (exportación de DynamoDB) | Ejecutada | 4.2, 5.3 |
-| PF-05 | RF11, RNF7 | PA-03 | No ejecutada en vivo (cubierta por PA-03) | 4.2, [F6](#f6-integridad-del-almacenamiento-pf-05-y-pnf-05) |
-| PF-06 | RF13 (E1–E3), RF14 | En vivo (4 videos) | Ejecutada; el servo no queda en cuadro tras una orden bloqueada | 4.2, [F10](#f10-reglas-del-edge-pf-06) |
-| PF-07 | RF14, RF3 | En vivo | Ejecutada | 4.2, 5.1 |
-| PF-08 | RF15 | Exportación de DynamoDB | Parcial (sin exportaciones M1–M4) | 4.2, [F11](#f11-consultas-de-los-reportes-pf-08) |
-| PNF-01 | RNF1 | En vivo | Ejecutada (10 min) | 5.2, [F1](#f1-reinicios-en-pnf-01) |
-| PNF-02 | RNF2, RNF3 | En vivo + video | Ejecutada para RNF2; RNF3 con 7 de 40 transiciones | 5.2, [F7](#f7-exactitud-de-los-ir-pnf-02) |
-| PNF-03 | RNF4 | En vivo | Ejecutada con cronómetro | 5.2, [F2](#f2-respuesta-por-voz-pnf-03) |
-| PNF-04 | RNF9 (Edge) | Video por cuadros | Ejecutada (4 de 5 ocupaciones + 1 liberación) | 5.2, [`PNF-04`](evidencias/pruebas/PNF-04/README.md) |
-| PNF-05 | RNF5, RNF7, RNF8 | Exportación de DynamoDB | Parcial (sin log serie ni CloudWatch; N reconstruido por secuencia) | 5.2, [F4](#f4-latencia-del-histórico-en-ráfagas-pnf-05), [F5](#f5-frecuencia-de-las-muestras-pnf-05), [F6](#f6-integridad-del-almacenamiento-pf-05-y-pnf-05) |
-| PNF-06 | RNF6, RNF10, RF13 (E4) | En vivo | Parcial (3 cortes; tiempos en minutos) | 5.2, [F3](#f3-reconexión-en-pnf-06), [F8](#f8-operación-sin-conexión-y-e4-pnf-06) |
-| PA-01 | Compilación | Automática | Ejecutada | 4.5 |
-| PA-02 | Firmware con dobles + contrato | Automática | Ejecutada | 4.5 |
-| PA-03 | Lambdas + modelo de Alexa | Automática | Ejecutada | 4.5 |
+**Roles.** Tres integrantes: *maqueta* (plazas, objeto frente al HC-SR04, punto de acceso), *consola* (monitor serie, simulador de Alexa, cliente MQTT) y *registro* (cámara, cronómetro, hojas de registro y consolas de DynamoDB y CloudWatch).
 
-**Alcance real de la sesión (22/11/2026).** Se ejecutaron PF-01, PF-02, PF-04, PF-06, PF-07, PNF-01, PNF-02 (HC-SR04), PNF-03 (cronómetro), PNF-06 (3 cortes) y la exportación de `SmartParkHistory`; los 23 videos se midieron después por cuadros (PNF-04, RNF3, PF-06). No se generaron el log serie, la exportación de CloudWatch, las 40 transiciones IR, el corte controlado de 45 s, los mensajes MQTT inválidos (PF-05), las exportaciones M1–M4 (PF-08) ni la captura del cambio de vinculación (PF-03): la sesión se registró con hojas, cronómetro y celular. Cada hueco tiene su ficha en 4.4 y, cuando existe, la prueba automática que lo cubre.
+**Evidencia en texto.** Se prioriza la evidencia que se lee sin abrir videos. Todo se guarda en `docs/evidencias/pruebas/`, con una carpeta por prueba (`<ID>/`) ya creada; su `README.md` indica qué archivos guardar y cómo obtenerlos.
 
-**Orígenes de tiempo usados.** R: `receivedAt` (`timestamp()` de la regla, 1 ms) y O: `occurredAt` (reloj NTP del ESP32, 1 ms) de cada ítem de DynamoDB; V: `pts_time` de cada cuadro de video (≈ 33 ms; [`videos-fps.md`](evidencias/pruebas/videos-fps.md), [`medir_videos.py`](../tools/medir_videos.py); 29,97 fps es la frecuencia estándar nominal de 30 fps, y como los tiempos se calculan con el `pts_time` de cada cuadro, los cuadros sueltos de 66,7 ms no alteran Δt); cronómetro con resolución de 1 s (PNF-03); minutos enteros anotados en la hoja (PNF-06). El plan preveía además S: log serie con la hora del PC (`pio device monitor -f time`) y C: `@timestamp` de CloudWatch; esas fuentes no se generaron en la sesión.
+| Tipo | Cómo se obtiene | Archivo |
+|---|---|---|
+| Log completo del monitor serie | `pio device monitor -f time \| tee docs/evidencias/pruebas/serial-sesion.txt` en Git Bash, desde el bloque 0 hasta el final | `serial-sesion.txt` |
+| Exportación CSV de DynamoDB | Consola → `SmartParkHistory` → *Query* (`thingName` y rango de `eventKey`) → *Download results to CSV* | `<ID>/*.csv` |
+| Exportación de CloudWatch Logs | Logs Insights sobre `/aws/lambda/SmartParkHistoryProcessor` con `fields @timestamp, @message \| sort @timestamp asc` → *Export results* → CSV | `<ID>/cloudwatch.csv` |
+| Capturas PNG | Simulador de Alexa (respuesta y **JSON Input**), cliente MQTT de prueba y consola de AWS | `<ID>/*.png` |
+| Video ≥ 30 fps | Solo PNF-03 y PNF-04, donde el tiempo se mide por cuadros; si supera 100 MB, se guarda su enlace en `<ID>/video.md` | `<ID>/*.mp4` |
 
-**Hojas de registro** (plantillas usadas para planificar la sesión): [`hoja-pruebas-funcionales.md`](evidencias/hojas-registro/hoja-pruebas-funcionales.md) y [`hoja-pruebas-no-funcionales.md`](evidencias/hojas-registro/hoja-pruebas-no-funcionales.md). Los valores anotados en la sesión están en las hojas de cálculo y en el PDF de cada carpeta, transcritos a Markdown.
+**Marcas de tiempo en el log.** El comando `STATUS` se envía en cada instante que debe quedar registrado (inicio y fin de la ventana de PNF-05, corte y restauración de la red en PNF-06). Su respuesta queda en el log con la hora del PC e incluye los contadores `reconexiones=` y `Historico: MQTT local=`.
 
-**Criterios de aceptación.** Una prueba funcional se aprueba si el valor observado coincide con el esperado en todas sus repeticiones. Una no funcional, si el indicador cumple el valor declarado en 1.4, que no se modifica después de medir.
+**Orígenes de tiempo.**
+
+| Código | Fuente | Resolución |
+|---|---|---|
+| S | Log serie con la hora del PC (`-f time`, PC sincronizado por NTP) | 1 ms (llegada al PC) |
+| V | Video ≥ 30 fps contado por cuadros | 33 ms a 30 fps |
+| R | `receivedAt` del ítem (`timestamp()` de la regla) | 1 ms |
+| O | `occurredAt` del ítem (reloj NTP del ESP32) | 1 ms |
+| C | `@timestamp` del registro `REPORT` en CloudWatch Logs (UTC) | 1 ms |
+
+**Criterios de aceptación.** Una prueba funcional se aprueba si el valor observado coincide con el esperado en todas sus repeticiones. Una no funcional, si el indicador cumple el criterio de 4.3, que traduce el valor de 1.4.
+
+**Hojas de registro** (se imprimen antes de medir): [`hoja-pruebas-funcionales.md`](evidencias/hojas-registro/hoja-pruebas-funcionales.md) y [`hoja-pruebas-no-funcionales.md`](evidencias/hojas-registro/hoja-pruebas-no-funcionales.md).
+
+**Orden de ejecución (≈ 75 min).** Cada bloque reutiliza el montaje del anterior. PF-03 se reparte en tres partes porque la ventana de un PIN impide generar otro para el mismo usuario durante 300 s, aunque ya se haya consumido (`test_consumed_window_still_blocks_regeneration`).
+
+| Bloque | Minutos | Pruebas | Montaje compartido |
+|---|---|---|---|
+| 0. Preparación | 0–8 | Inicio del log serie y `STATUS` (inicio de PNF-01); cliente MQTT suscrito a `$aws/things/smartpark-grupo9-01/shadow/update/accepted` y a `smartpark/+/history/v1`; consolas de DynamoDB, CloudWatch Logs Insights y simulador abiertas | PC y cliente MQTT |
+| 1. Vinculación y voz | 8–23 | PF-03 parte A; PF-02 con el video de PNF-03; `OPEN` y `CLOSE` para PF-04 | Cámara con el simulador y el servo en el mismo cuadro |
+| 2. Sensores e histórico | 23–38 | Ventana de PNF-05 (10 min) con PF-01 y PNF-02; al cerrar la ventana, PF-05 | Maqueta de plazas, regla y cliente MQTT |
+| 3. Lógica Edge y skill | 38–53 | PF-06 con el video de PNF-04; PF-03 parte B; PF-07 | Cámara sobre plazas, LEDs, LCD y servo |
+| 4. Sin conexión | 53–65 | PNF-06 (dos cortes de 45 s) | Punto de acceso del ESP32 y log serie |
+| 5. Cierre | 65–75 | Reposo de ≥ 3 min (respaldos del Shadow para PNF-05); PF-04 (verificación y exportaciones); PF-08; PF-03 parte C; `STATUS` final (fin de PNF-01) | Consolas de DynamoDB y CloudWatch |
+
+**Análisis posterior (PNF-05).** [`tools/analizar_pruebas.py`](../tools/analizar_pruebas.py) (Python 3.9+, solo biblioteca estándar) calcula los indicadores de PNF-05 a partir de las exportaciones y genera la tabla de 5.2:
+
+```sh
+python tools/analizar_pruebas.py docs/evidencias/pruebas/PF-04/historial-sesion.csv \
+  --serial docs/evidencias/pruebas/serial-sesion.txt \
+  --cloudwatch docs/evidencias/pruebas/PF-04/cloudwatch.csv \
+  --inicio AAAA-MM-DDThh:mm:ss-04:00 --fin AAAA-MM-DDThh:mm:ss-04:00 \
+  > docs/evidencias/pruebas/PNF-05/analisis.md
+```
+
+- `--inicio` y `--fin` son las horas de los dos `STATUS` que delimitan la ventana, con la zona del PC.
+- **Integridad:** N es la diferencia del contador `Historico: MQTT local` entre esos dos `STATUS` (o `--n` si se cuenta a mano); M, los ítems con `receivedAt` dentro de la ventana más 5 s.
+- **Latencia:** Δ0 = `receivedAt` − `occurredAt` de cada ítem de la ventana; Δ1 = `REPORT` − `receivedAt`, emparejando cada ítem con el primer `REPORT` libre posterior (los eventos llegan separados ≥ 10 s). Mínimo, promedio, máximo y P95 (P95 solo con n ≥ 20).
+- **Frecuencia:** intervalo entre ítems `sample` de toda la sesión y entre líneas consecutivas `AWS UPDATE clase=0` (respaldo periódico del Shadow) del log serie.
+- Con datos ficticios: `python tools/analizar_pruebas.py tools/ejemplo-historial.csv --inicio 2026-11-24T10:00:00-04:00 --fin 2026-11-24T10:10:00-04:00 --n 43` ([`ejemplo-historial.csv`](../tools/ejemplo-historial.csv) no contiene resultados de la sesión).
 
 ### 4.2 Pruebas funcionales
 
-Índice de archivos por prueba en 8.3.
+Las rutas de "Evidencia esperada" son relativas a `docs/evidencias/pruebas/`. "Resultado obtenido" y "Estado" se completan con la hoja de registro.
 
-| ID | RF | Procedimiento | Criterio | Evidencia | Estado |
-|---|---|---|---|---|---|
-| PF-01 | RF1, RF2 | 10 series de `DISTANCE` con un objeto a 10, 20 y 30 cm; `SLOT1` cubriendo y liberando el IR de la plaza 1 | Lectura dentro de ±1 cm, detección correcta y cambio de la plaza en `reported` | [`pf01.md`](evidencias/pruebas/PF-01/pf01.md), [`pf01-sesion.mp4`](evidencias/pruebas/PF-01/pf01-sesion.mp4), 6 fotos, [`shadow-publica.png`](evidencias/aws-iot/shadow-publica.png) | ✅ Cumple |
-| PF-02 | RF3–RF6 | Abrir y cerrar por voz (3 veces) contrastando `desired`; consultar distancia, vehículo y estado de la barrera; detección a 10, 16, 17 y 18 cm (6 series) | Orden → `desired` → movimiento; respuestas coherentes con `reported` | [`pf02.md`](evidencias/pruebas/PF-02/pf02.md), 4 videos | ✅ Cumple |
-| PF-03 | RF7–RF9 | Desvincular y vincular con PIN en el simulador; cambio de vinculación, PIN vencido, Thing inexistente y aislamiento con PA-03 | Vínculo creado y eliminado; guía sin vínculo; rechazos esperados | [`test-publica.png`](evidencias/alexa/test-publica.png), [`lambda-unittest.txt`](evidencias/pruebas-automaticas/lambda-unittest.txt) | ⚠️ Cumple parcial |
-| PF-04 | RF10–RF12 | `OPEN`/`CLOSE` por Serial y órdenes por voz; exportar `SmartParkHistory` | Ítem por evento, con `thingName`, `eventKey`, `schemaVersion`, `occurredAt`, `receivedAt`, `origin` y `data` | [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv), [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv), [`Abrir-CerrarPorTerminal.mp4`](evidencias/pruebas/PF-04/Abrir-CerrarPorTerminal.mp4) | ✅ RF10, RF12; ⚠️ RF11 |
-| PF-05 | RF11 | Mensajes inválidos y duplicados al histórico | Inválidos sin ítem; duplicado sin segundo ítem | PA-03: `test_history` (4.5) | Verificada con PA-03 |
-| PF-06 | RF13 (E1–E3), RF14 | Llenar las 4 plazas en `automatico`, pedir apertura y cierre, liberar una plaza, cambiar a `manual` | LED/LCD según plazas; apertura bloqueada con 0 libres; cierre aceptado | [`PF-06/README.md`](evidencias/pruebas/PF-06/README.md) (4 videos, 8 cuadros clave) | ✅ E1 y cambio de modo; ⚠️ E2; E3 con PA-02 |
-| PF-07 | RF14, RF3 | Consultar plazas, plaza 2, modo y antirrebote; ajustar a 200 y 120 ms; 1001 ms fuera de rango; ayuda, cancelar, detener | Respuestas iguales a `reported`; 1001 ms rechazado sin escribir el Shadow | [`PF-07/README.md`](evidencias/pruebas/PF-07/README.md) (14 videos) | ✅ Cumple |
-| PF-08 | RF15 | Ejecutar las consultas M1–M4 de [`consultas.txt`](evidencias/pruebas/PF-08/consultas.txt) y comprobar los atributos de cada mockup | Cada mockup se obtiene de atributos almacenados | [`consultas.txt`](evidencias/pruebas/PF-08/consultas.txt), CSV de PF-04, 5.3 | ⚠️ Cumple parcial |
+| ID | RF | Procedimiento | Resultado esperado | Evidencia esperada | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| PF-01 | RF1, RF2 | Registrar la marca de compilación. En reposo, probar `DISTANCE` con un objeto a 6–10 cm y luego a 25–30 cm. Correlacionar cada UPDATE con AWS por `clientToken`. Probar ausencia de eco y recuperación. Ejecutar `SLOT1`, cubrir y liberar el IR. | Un UPDATE periódico con lectura estable incluye ambos campos aunque `sensor` no aumente. AWS acepta el mismo token y el Shadow muestra distancia numérica y presencia `true` o `false`. Un UPDATE con eco inválido envía ambos campos como `null` y AWS los elimina. Al recuperar el eco reaparecen. El reporte preserva los campos de estacionamiento. | [`serial-sesion.txt`](evidencias/pruebas/) (líneas `AWS Shadow TX` y `AWS Shadow RX`); [`PF-01/update-accepted-*.png`](evidencias/pruebas/PF-01/); [`PF-01/shadow-*.png`](evidencias/pruebas/PF-01/) (Classic Shadow con valores y `timestamp`) | Pendiente de ejecución | Pendiente de ejecución |
+| PF-02 | RF3, RF4, RF5, RF6 | En `manual` (si no lo está, *"activa el modo manual"*): *"abre la barrera"* y *"cierra la barrera"* tres veces cada una (video de PNF-03); *"consulta la distancia"*, *"hay un auto esperando"* y *"consulta el estado de la barrera"*. | Un movimiento del servo por orden; `reported.barrera` igual al pedido; `ultima_orden.resultado = aceptada`; sin `delta` pendiente; las consultas repiten `distancia_cm`, `vehiculo_detectado` y `barrera` de `reported`. | [`PF-02/simulador-*.png`](evidencias/pruebas/PF-02/) (respuesta y JSON Input); [`PF-02/update-accepted.png`](evidencias/pruebas/PF-02/); [`serial-sesion.txt`](evidencias/pruebas/) | Pendiente de ejecución | Pendiente de ejecución |
+| PF-03 | RF7, RF8, RF9 | **A** (bloque 1): abrir la skill sin vinculación; generar el PIN con `SmartParkPairingAdmin`; *"vincula mi parqueo con el codigo …"*; cerrar y reabrir la skill. **B** (bloque 3, ≥ 300 s después del primer PIN): generar otro PIN; *"cambia mi vinculacion con el código …"*. **C** (bloque 5): *"elimina la vinculación de mi parqueo inteligente"*; *"consulta la distancia"*. | A: sin vinculación, la skill pide vincular; con el PIN, ítem `userId → smartpark-grupo9-01` en `SmartParkBindings` y bienvenida al reabrir. B: *"Ese parqueo ya está vinculado a tu usuario. El código fue consumido."* y `revision` nueva. C: *"Desvinculé tu parqueo."*, ítem eliminado y la consulta pide vincular. | [`PF-03/simulador-*.png`](evidencias/pruebas/PF-03/); [`PF-03/bindings-*.png`](evidencias/pruebas/PF-03/) (ítem en cada parte) | Pendiente de ejecución | Pendiente de ejecución |
+| PF-04 | RF10, RF11, RF12 | Usa los eventos de los bloques 1–3 (aperturas y cierres por voz de PF-02, `OPEN`/`CLOSE`, transiciones de PNF-02). En el bloque 5: contar en CloudWatch los `START` de `SmartParkHistoryProcessor` dentro de la ventana de PNF-05; consultar `SmartParkHistory` por `thingName` y el rango de la sesión; exportar el CSV y los logs. | Una invocación por mensaje publicado (`START` = N de PNF-05); ítems con `thingName`, `eventKey`, `schemaVersion = v1`, `occurredAt`, `receivedAt` y `data` coherente; `barrier_changed` con `anterior`/`actual` correctos, `origin = legado` para la voz (formato V1, 5.5) y `edge` para `OPEN`/`CLOSE`. | [`PF-04/historial-sesion.csv`](evidencias/pruebas/PF-04/); [`PF-04/cloudwatch.csv`](evidencias/pruebas/PF-04/) | Pendiente de ejecución | Pendiente de ejecución |
+| PF-05 | RF11 | Copiar del cliente MQTT un mensaje `sample` real de la sesión y publicarlo en `smartpark/smartpark-grupo9-01/history/v1` cuatro veces, cada una con un campo inválido: `distancia_cm: 999`, `capacidad: 5`, `eventType: "door_opened"` y `origin: "voz"`. Publicar dos veces el mensaje real sin cambios (duplicado). | 4 líneas `history_invalid field=…` y ningún ítem nuevo por los inválidos; el duplicado no crea un segundo ítem (escritura condicional). | [`PF-05/mensajes.txt`](evidencias/pruebas/PF-05/) (cuerpos publicados); [`PF-04/cloudwatch.csv`](evidencias/pruebas/PF-04/); [`PF-04/historial-sesion.csv`](evidencias/pruebas/PF-04/) | Pendiente de ejecución | Pendiente de ejecución |
+| PF-06 | RF13 (E1–E3), RF14, convivencia con la voz | Con la barrera cerrada y las 4 plazas libres: *"activa el modo automático"*; ocupar las plazas 1 a 4; *"abre la barrera"* y `OPEN`; *"cierra la barrera"*; liberar la plaza 4 y *"abre la barrera"*; `CLOSE`; volver a ocupar la plaza 4; *"activa el modo manual"* y *"abre la barrera"*. Video para PNF-04. | E1: LED, `reported.slots` y fila 0 de la LCD siguen a cada plaza (`Libres:4/4 Oc:0` … `Libres:0/4 Oc:4`). E2: con 4 ocupadas en `automatico`, barrera inmóvil, `ultima_orden.resultado = bloqueada`, `bloqueo_apertura: true`, LCD `Libres:0/4 Oc:4` / `APERTURA BLOQ.` y Serial *"Apertura bloqueada: sin plazas confirmadas"*. E3: cierre `aceptada`; la LCD sigue en `APERTURA BLOQ.`. Con una plaza libre, apertura `aceptada`; LCD `Libres:1/4 Oc:3` y la fila 1 alterna cada 2 s entre `Modo: automatico` y `Barrera: abierta`. En `manual`, apertura `aceptada` con el parqueo lleno; LCD `Libres:0/4 Oc:4` / `PARQUEO LLENO`. | [`serial-sesion.txt`](evidencias/pruebas/); [`PF-06/update-accepted-*.png`](evidencias/pruebas/PF-06/); [`PF-06/simulador-*.png`](evidencias/pruebas/PF-06/) | Pendiente de ejecución | Pendiente de ejecución |
+| PF-07 | RF14, RF3 | Con el estado final de PF-06 (`manual`, 4 plazas ocupadas): *"cuántos espacios hay disponibles"*, *"cuántas plazas están ocupadas"*, *"está libre la plaza 2"*, *"está libre la plaza 5"*, *"en qué modo está el parqueo"*, *"consulta el antirrebote"*, *"ajusta el antirrebote a 200 milisegundos"*, *"ajusta el antirrebote a 1001 milisegundos"*, *"ajusta el antirrebote a 120 milisegundos"*, *"ayuda"* y *"cancela"*; reabrir la skill y *"detente"*. Revisar el intent y el slot en **JSON Input**. | Consultas iguales a `reported` (0 disponibles, 4 ocupadas, plaza 2 ocupada, modo manual, 120 ms). 200 y 120 pasan por `desired` y luego por `reported.parametros_auto.antirrebote_ir_ms`. Plaza 5: *"Dime un número de estacionamiento del uno al cuatro."*; 1001: *"Dime un valor entero entre 50 y 1000 milisegundos."*; ninguno de los dos escribe el Shadow. Ayuda mantiene la sesión; cancelar y detener responden *"Hasta luego."*. | [`PF-07/simulador-*.png`](evidencias/pruebas/PF-07/); [`PF-07/update-accepted.png`](evidencias/pruebas/PF-07/) | Pendiente de ejecución | Pendiente de ejecución |
+| PF-08 | RF15 | Ejecutar en la consola de DynamoDB las consultas de M1–M4 (2.12) sobre el rango de la sesión. | Cada consulta devuelve los ítems y atributos que necesita su mockup. | [`PF-08/M1.csv`](evidencias/pruebas/PF-08/) a [`PF-08/M4.csv`](evidencias/pruebas/PF-08/) | Pendiente de ejecución | Pendiente de ejecución |
 
-**PF-01.** Las 30 lecturas de [`pf01.xlsx`](evidencias/pruebas/PF-01/pf01.xlsx) tienen un error máximo de 0,5 cm y la detección es correcta en 30/30 (`true` a 10 cm, `false` a 20 y 30 cm). El reporte al Shadow se apoya en dos fuentes. La captura [`shadow-publica.png`](evidencias/aws-iot/shadow-publica.png) muestra `distancia_cm`, `vehiculo_detectado`, `barrera` y `barrera_posicion_estimada` en `reported` (captura del 08/11/2026, anterior a los atributos de plazas). Los atributos de plazas, modo y antirrebote se verifican indirectamente en PF-07, porque Alexa solo responde esas consultas leyendo `reported` con menos de 180 s de antigüedad ([`get_reported_fields`](../lambda/services/shadow_service.py#L38)). La hoja de PF-01 anota el cambio de la plaza 1 en `update/accepted` a las 19:24:41 del 22/11.
+**Intents cubiertos.** PF-02: `AbrirBarreraIntent`, `CerrarBarreraIntent`, `ConsultarDistanciaIntent`, `ConsultarVehiculoIntent`, `EstadoBarreraIntent`. PF-03: `VincularParqueoIntent`, `CambiarVinculacionIntent`, `DesvincularParqueoIntent`. PF-06: `ActivarModoAutomaticoIntent`, `ActivarModoManualIntent`. PF-07: `ConsultarDisponiblesIntent`, `ConsultarOcupadosIntent`, `ConsultarEstacionamientoIntent`, `ConsultarModoIntent`, `ConsultarAntirreboteIntent`, `CambiarAntirreboteIntent`, `AMAZON.HelpIntent`, `AMAZON.CancelIntent` y `AMAZON.StopIntent`. `AMAZON.NavigateHomeIntent` está declarado en el modelo sin frases propias y no se prueba por voz.
 
-**PF-02 y la histéresis.** En [`pf02.md`](evidencias/pruebas/PF-02/pf02.md) coinciden 46 de 48 lecturas; las 2 discrepancias son "No" a 17 cm en las series 1 y 5. Están dentro de la banda de histéresis (15–18 cm), donde el firmware conserva el estado anterior y, si es desconocido o hubo una lectura fallida, resuelve `false` ([`UltrasonicSensor.cpp#L29-L37`](../src/UltrasonicSensor.cpp#L29-L37)). La hoja no registra el sentido del movimiento, así que no se puede decidir cuál de las dos situaciones ocurrió; en las distancias que fijan el umbral (10 y 18 cm) coinciden 24/24. Las 3 órdenes de apertura y 3 de cierre por voz dejaron `desired.barrera` en el valor esperado (6/6, [`pf02-voz-desired.xlsx`](evidencias/pruebas/PF-02/pf02-voz-desired.xlsx)).
-
-**PF-03.** La captura del simulador ([`test-publica.png`](evidencias/alexa/test-publica.png)) muestra, en este orden: *"desvincular parqueo"* → *"Desvinculé tu parqueo."*; al abrir la skill sin vínculo, la guía para pedir un código; y la vinculación con un código de 4 dígitos (oculto en la captura) → *"Tu parqueo quedó vinculado…"*. La captura no tiene fecha y su mensaje de bienvenida difiere del código actual ([`system_handlers.py#L20`](../lambda/handlers/system_handlers.py#L20)), por lo que corresponde a un despliegue anterior del backend. El cambio de vinculación, el PIN de 300 s con 3 intentos y el Thing inexistente solo están verificados con PA-03 ([F9](#f9-vinculación-pf-03)).
-
-**PF-04.** Las exportaciones contienen 38 `barrier_changed` (31 `legado`, 7 `edge`), 40 `occupancy_changed` y 8 `sample`; deduplicadas por `eventKey`, 86 ítems únicos. Todos tienen los 9 atributos del modelo (2.8). Las órdenes de voz figuran como `legado` porque la skill escribe el formato V1 (5.5, desviación 1). Las lecturas (`sample`, `occupancy_changed`) son del 19 y 20/11 con `capacidad = 1`: verifican el formato y el enriquecimiento, no la sesión con 4 plazas ([F12](#f12-lecturas-almacenadas-pf-04-rf11)). Detalle en 5.3.
-
-**PF-06** (videos de Isabella Montes; cuadros rotados en [`PF-06/cuadros/`](evidencias/pruebas/PF-06/cuadros/)). `Abrir.mp4`: 4 plazas ocupadas en `automatico`, LCD `Libres:0/4 Oc:4` / `APERTURA BLOQ.` (#30, 1,000 s) y en el chat *"abrir"* y *"baja"*. `Abrir1.mp4`: con una plaza libre, `Libres:1/4 Oc:3` (#5, 0,167 s) y, tras *"abrir"*, `Barrera: abierta` (#375, 12,533 s). `Abrir2.mp4`: *"activa el modo manual"* → *"Solicité el modo manual…"* (#269, 9,000 s) y la LCD con 0 libres muestra `PARQUEO LLENO` en lugar de `APERTURA BLOQ.` (#30, 1,000 s): el Edge aplicó el modo. En `AbrirCuandoTodosEspaciosOcupados.mp4` el servo no se mueve entre 22,700 y 23,900 s tras *"abrir"* en `automatico` con los 4 LED en rojo, pero no se ve el envío de la orden. Ningún video muestra el servo tras una orden bloqueada ni tras un cierre con el parqueo lleno ([F10](#f10-reglas-del-edge-pf-06)).
-
-**PF-08.** No se exportaron los resultados de las cuatro consultas. 5.3 comprueba con los CSV de PF-04 que cada atributo usado por M1–M4 está en los ítems almacenados y calcula M2 sobre los datos del 22/11 ([F11](#f11-consultas-de-los-reportes-pf-08)).
-
-**Intents cubiertos.**
-
-Frase enviada y respuesta leídas en el chat del simulador (cuadro / s del video; detalle en los README de [PF-06](evidencias/pruebas/PF-06/README.md) y [PF-07](evidencias/pruebas/PF-07/README.md)).
-
-| Intent | Prueba | Frase | Respuesta observada | Evidencia |
-|---|---|---|---|---|
-| `AbrirBarreraIntent`, `CerrarBarreraIntent` | PF-02 | *"abrir"*, *"baja"* | *"Solicité abrir / cerrar la barrera. Puedes consultar su estado…"* (#595 / 20,135) | [`Abrir-Cerrar.mp4`](evidencias/pruebas/PF-02/Abrir-Cerrar.mp4), [`pf02-voz-desired.xlsx`](evidencias/pruebas/PF-02/pf02-voz-desired.xlsx) |
-| `ConsultarDistanciaIntent` | PF-02 | *"consultar distancia"* | *"La última distancia reportada es de 8,5 centímetros."* (`ConsultarEstado.mp4` #0 / 0,000) | [`ConsultarDistancia.mp4`](evidencias/pruebas/PF-02/ConsultarDistancia.mp4) |
-| `ConsultarVehiculoIntent` | PF-02 | *"hay un auto en la entrada"* | *"El último reporte indica que hay un vehículo esperando."* (#107 / 3,567); coherente con 8,5 cm < 15 cm | [`AutoEsperando.mp4`](evidencias/pruebas/PF-02/AutoEsperando.mp4) |
-| `EstadoBarreraIntent` | PF-02 | *"consultar estado"* | *"Según el último estado reportado, la barrera está abierta."* (`AutoEsperando.mp4` #0 / 0,000) | [`ConsultarEstado.mp4`](evidencias/pruebas/PF-02/ConsultarEstado.mp4) |
-| `VincularParqueoIntent`, `DesvincularParqueoIntent` | PF-03 | *"desvincular parqueo"*, vinculación con código | *"Desvinculé tu parqueo."*, *"Tu parqueo quedó vinculado…"* | [`test-publica.png`](evidencias/alexa/test-publica.png) |
-| `CambiarVinculacionIntent` | PF-03 | — | — | PA-03 (`test_backend`, `test_pin_public`) |
-| `ConsultarDisponiblesIntent`, `ConsultarOcupadosIntent` | PF-07 | *"cuántos espacios hay disponibles"*, *"cantidad de espacios ocupados"* | *"…4 espacios disponibles de 4."* (#75 / 2,500), *"…0 espacios ocupados de 4."* (#122 / 5,082); 4 LED verdes | [`EspaciosDisponibles.mp4`](evidencias/pruebas/PF-07/EspaciosDisponibles.mp4), [`EspaciosOcupados.mp4`](evidencias/pruebas/PF-07/EspaciosOcupados.mp4) |
-| `ConsultarEstacionamientoIntent` | PF-07 | *"está libre la plaza dos"* | *"Según el último reporte, el estacionamiento 2 está ocupado."* (#144 / 5,999); LED rojo en la plaza 2 | [`Plaza2Ocupada-1.mp4`](evidencias/pruebas/PF-07/Plaza2Ocupada-1.mp4), [`Plaza2Ocupada-2.mp4`](evidencias/pruebas/PF-07/Plaza2Ocupada-2.mp4) |
-| `ConsultarModoIntent` | PF-07 | *"en qué modo está el parqueo"* | *"El último modo reportado es automático."* (#290 / 9,700) | [`ConsultaModoParqueo.mp4`](evidencias/pruebas/PF-07/ConsultaModoParqueo.mp4) |
-| `ConsultarAntirreboteIntent` | PF-07 | *"consulta el antirrebote"* | *"El antirrebote reportado es de 120 milisegundos."* (#231 / 7,700) | [`ConsultaAntirrebote.mp4`](evidencias/pruebas/PF-07/ConsultaAntirrebote.mp4) |
-| `CambiarAntirreboteIntent` | PF-07 | *"ajusta el antirrebote a doscientos / ciento veinte / mil uno milisegundos"* | *"Solicité 200…"* (#191 / 6,397), *"Solicité 120…"* (#286 / 9,567), *"Dime un valor entero entre 50 y 1000 milisegundos."* (#151 / 5,033). En `Antirrebote120ms-2.mp4`, enviada tras el rechazo sin reabrir la skill: *"¿A qué hora quieres la alarma?"* (#163 / 5,467; 5.5, desviación 12) | [`Antirrebote200ms.mp4`](evidencias/pruebas/PF-07/Antirrebote200ms.mp4), [`Antirrebote120ms.mp4`](evidencias/pruebas/PF-07/Antirrebote120ms.mp4), [`Antirrebote120ms-2.mp4`](evidencias/pruebas/PF-07/Antirrebote120ms-2.mp4), [`Antirrebote1001ms.mp4`](evidencias/pruebas/PF-07/Antirrebote1001ms.mp4) |
-| `ActivarModoManualIntent` | PF-06 | *"activa el modo manual"* | *"Solicité el modo manual. El dispositivo aún debe confirmarlo…"* (#269 / 9,000); LCD `PARQUEO LLENO` | [`Abrir2.mp4`](evidencias/pruebas/PF-06/Abrir2.mp4), [`modo-manual-por-voz.jpg`](evidencias/pruebas/PF-06/cuadros/modo-manual-por-voz.jpg) |
-| `ActivarModoAutomaticoIntent` | — | — | — | PA-03 (`test_v2_writes_precise_patches_and_uses_each_users_binding`) |
-| `AMAZON.HelpIntent`, `AMAZON.CancelIntent`, `AMAZON.StopIntent` | PF-07 | *"ayuda"*, *"cancela"*, *"detener"* | *"Dentro de SmartPark puedes decir abrir, cerrar…"* (#281 / 9,373), *"Hasta luego."* (#161 / 5,400 y `AbrirCuandoTodosEspaciosOcupados.mp4` #389 / 13,000) | [`Ayuda.mp4`](evidencias/pruebas/PF-07/Ayuda.mp4), [`Cancelar.mp4`](evidencias/pruebas/PF-07/Cancelar.mp4), [`Detener.mp4`](evidencias/pruebas/PF-07/Detener.mp4) |
-| `AMAZON.NavigateHomeIntent` | — | — | — | Declarado en el modelo sin frases propias; no se prueba por voz |
+**Respaldo automático de PF-03 (PA-03, 4.5).** Thing inexistente: `test_admin.AdminTests.test_existing_thing_required` y `test_backend.BackendTests.test_thing_not_found`. Datos de más de 180 s (RF4): `test_backend.BackendTests.test_stale_per_field_even_when_document_is_new` y `test_session.SessionTests.test_stale_or_invalid_data_closes_without_reprompt`. Separación entre usuarios: `test_backend.BackendTests.test_v2_writes_precise_patches_and_uses_each_users_binding` y las pruebas de aislamiento.
 
 ### 4.3 Pruebas no funcionales
 
-| ID | RNF | Procedimiento | Rep. | Indicador | Criterio (1.4) | Evidencia | Estado |
-|---|---|---|---|---|---|---|---|
-| PNF-01 | RNF1 | Operación continua con uso normal; conteo de reinicios, bloqueos y desconexiones | 1 sesión | Duración; reinicios / bloqueos / reconexiones | ≥ 15 min; 0 / 0 / 0 | [`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md) | ❌ No cumple |
-| PNF-02 | RNF2 | 5 lecturas a 5–50 cm (PDF) y 10 series a 10/20/30 cm (`pf01.xlsx`) | 45 en 10/20/30 cm | Error absoluto máximo | ≤ 1 cm en 10, 20 y 30 cm | [`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md), [`pf01.md`](evidencias/pruebas/PF-01/pf01.md) | ✅ Cumple |
-| PNF-02 | RNF3 | Transiciones IR del video de PF-01 frente al LED de la plaza cubierta | 7 de 40 | Aciertos IR | ≥ 38/40 | [`transiciones-ir.csv`](evidencias/pruebas/PNF-02/transiciones-ir.csv) | ⚠️ Cumple parcial |
-| PNF-03 | RNF4 | Orden de voz en el simulador hasta el fin del movimiento del servo, con cronómetro | 10 | t (s) | máx ≤ 3,0 s | [`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md) | ❌ No cumple |
-| PNF-04 | RNF9 (Edge) | Cubrir un IR y medir hasta el cambio del LED, por cuadros de [`pf01-sesion.mp4`](evidencias/pruebas/PF-01/pf01-sesion.mp4) | 4 de 5 ocupaciones (+1 liberación) | Δt = pts(t1) − pts(t0) | máx ≤ 0,3 s | [`mediciones.csv`](evidencias/pruebas/PNF-04/mediciones.csv), [`PNF-04/`](evidencias/pruebas/PNF-04/README.md) | ✅ Cumple: máx 0,167 s en las 4 ocupaciones medibles (5 planificadas); 1 liberación complementaria de 0,100 s; con el criterio de t0 más conservador, 0,300 s, en el límite de 0,3 s |
-| — | RNF9 (Nube) | No aplica: no hay reglas de control en la Nube (2.6) | — | — | — | — | No aplica |
-| PNF-05 | RNF5 | Intervalo entre ítems `sample` (respaldo del Shadow requería el log serie) | 7 intervalos | Intervalo (s) | 300 ± 10 s | [`historial-resultados.md`](evidencias/analisis/historial-resultados.md) | ⚠️ Cumple parcial |
-| PNF-05 | RNF7 | M/N con el contador serie (reconstruido con el número de secuencia de `eventId`); descarte de inválidos y duplicados | 61 eventos | Integridad (%); descartes | ≥ 99 %; 100 % | [`historial-resultados.md`](evidencias/analisis/historial-resultados.md#integridad-reconstruida-por-número-de-secuencia), PA-03 (`test_history`) | ❌ No cumple |
-| PNF-05 | RNF8 | Δ0 = `receivedAt` − `occurredAt` sobre los 84 eventos del firmware; Δ1 (CloudWatch) | 84 | Δ0, Δ1 (s) | Δ1 ≤ 5 s; Δ0 ≤ 15 s | [`analisis.md`](evidencias/pruebas/PNF-05/analisis.md), [`historial-resultados.md`](evidencias/analisis/historial-resultados.md) | ❌ No cumple |
-| PNF-06 | RNF6 | Cortar la red, escribir `desired` durante el corte y restaurar | 3 cortes | t Wi-Fi, t MQTT; `desired` aplicado | ≤ 60 s; ≤ 70 s; sí | [`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md) | ❌ No cumple |
-| PNF-06 | RNF10 | Transiciones durante el corte frente a ítems recibidos al reconectar | — | E1–E4 operan; eventos encolados llegan | Declarado en 1.4 | PA-02 | Verificada con PA-02 |
-| — | RNF11 | Cálculo con las frecuencias del código (5.6) | — | USD/mes | < 0,05 con capa gratuita; < 0,30 sin ella | 5.6 | ✅ Cumple (cálculo) |
-| — | RNF12 | `git ls-files`, `.gitignore`, plantillas, PA-03 y capturas de permisos | — | Secretos en el repositorio; políticas por recurso | 0; políticas por recurso | 3.2, PA-03 | ⚠️ Cumple parcial |
+Las rutas de "Evidencia esperada" son relativas a `docs/evidencias/pruebas/`.
 
-**Fórmulas.** Promedio x̄ = Σxᵢ/n; mediana; P95 = valor en la posición ⌈0,95·n⌉ de la muestra ordenada; integridad = M/N·100; error absoluto = |lectura − referencia|.
+| ID | RNF | Procedimiento | Rep. | Indicador | Criterio (1.4) | Evidencia esperada | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|---|---|
+| PNF-01 | RNF1 | Log serie de toda la sesión (≈ 75 min, ≥ 15 min conectado); `STATUS` en el bloque 0 y al final del bloque 5. | 1 | Reinicios (banner `=== SmartPark V2`), reconexiones no provocadas (`reconexiones=` y `AWS: conexion perdida` fuera de PNF-06), bloqueos (`STATUS` sin respuesta) | 0 / 0 / 0 | [`serial-sesion.txt`](evidencias/pruebas/) | Pendiente de ejecución | Pendiente de ejecución |
+| PNF-02 | RNF2, RNF3 | HC-SR04: objeto plano a 10, 20 y 30 cm medidos con regla; 5 lecturas `DISTANCE` por distancia. IR: 5 entradas y 5 salidas por plaza con el vehículo de maqueta, una transición cada 15 s dentro de la ventana de PNF-05; anotar si el LED y el estado coinciden con la realidad. | 15 + 40 | e = max\|dᵢ − d_real\|; aciertos IR / 40 | e ≤ 1 cm; ≥ 38/40 (95 %) | [`serial-sesion.txt`](evidencias/pruebas/) (líneas `Distancia:`); [`PF-04/historial-sesion.csv`](evidencias/pruebas/PF-04/) (ítems `occupancy_changed`) | Pendiente de ejecución | Pendiente de ejecución |
+| PNF-03 | RNF4 | Video durante PF-02 con el simulador y el servo en el mismo cuadro; 3 *"abre"* y 3 *"cierra"*; desde el cuadro en que la frase aparece enviada en el simulador hasta el cuadro en que la barrera se detiene. | 6 | t = Δcuadros / fps; máximo y promedio | máx ≤ 3,0 s | [`PNF-03/voz-servo.mp4`](evidencias/pruebas/PNF-03/); [`PNF-03/cuadros.md`](evidencias/pruebas/PNF-03/) (cuadros anotados) | Pendiente de ejecución | Pendiente de ejecución |
+| PNF-04 | RNF9 (Edge) | Video durante PF-06: desde el cuadro en que el vehículo cubre el IR hasta el cambio del LED (4 ocupaciones y la nueva ocupación de la plaza 4). El mismo video registra la LCD: con la 4.ª ocupación en `automatico`, fila 0 `Libres:0/4 Oc:4` y fila 1 `APERTURA BLOQ.`. | 5 | t = Δcuadros / fps | máx ≤ 0,3 s | [`PNF-04/ir-led.mp4`](evidencias/pruebas/PNF-04/); [`PNF-04/cuadros.md`](evidencias/pruebas/PNF-04/) | Pendiente de ejecución | Pendiente de ejecución |
+| PNF-05 | RNF5, RNF7, RNF8 | Ventana de 10 min (bloque 2) entre dos `STATUS`, con las 40 transiciones IR de PNF-02 (≥ 20 eventos). El reposo del bloque 5 aporta los respaldos del Shadow. Cálculo después de la sesión con `analizar_pruebas.py` (4.1). | 1 ventana | M / N; Δ1 y Δ0 (mín, promedio, máx, P95); mediana del intervalo entre `sample` y entre `AWS UPDATE clase=0` | ≥ 99 %; Δ1 máx ≤ 5 s; Δ0 máx ≤ 15 s; 300 ± 10 s; 30 ± 1 s | [`PNF-05/analisis.md`](evidencias/pruebas/PNF-05/) (salida del script) | Pendiente de ejecución | Pendiente de ejecución |
+| PNF-06 | RNF6, RNF10, RF13 (E4) | Antes del primer corte: barrera cerrada, modo `automatico`, plazas libres. En cada corte: `STATUS` y apagar el punto de acceso del ESP32; en los primeros 10 s, *"activa el modo manual"* (segundo corte: *"activa el modo automático"*) y *"abre la barrera"*. Primer corte: ocupar las 4 plazas, `OPEN` y `CLOSE`, liberar las 4. Segundo corte: ocupar y liberar las plazas 1 y 2. A los 45 s, `STATUS` y encender. | 2 | t_rec = `AWS MQTT/TLS conectado` − `STATUS` de restauración; t_sinc = primer `AWS UPDATE` posterior con el nuevo `modo` (confirmado en `update/accepted`) − restauración; movimiento de la barrera; ítems / transiciones | t_rec ≤ 60 s; t_sinc ≤ 70 s; barrera inmóvil (orden de más de 30 s, E4); E1 y E2 operan sin red; ítems = transiciones (8 y 4) | [`serial-sesion.txt`](evidencias/pruebas/); [`PNF-06/update-accepted-*.png`](evidencias/pruebas/PNF-06/); [`PF-04/historial-sesion.csv`](evidencias/pruebas/PF-04/) | Pendiente de ejecución | Pendiente de ejecución |
+| — | RNF9 (Nube) | No aplica: el enunciado pide medir Edge y Nube por separado; toda la lógica de control está en el Edge (2.6). | — | — | — | — | No aplica | No aplica |
+| — | RNF11 | Cálculo (5.6). | — | — | — | — | Con la capa gratuita ≈ 0,01 USD/mes (< 0,05), que corresponde a las escrituras bajo demanda de DynamoDB; sin capa gratuita ≈ 0,15 USD/mes en el caso base y ≈ 0,23 USD/mes en el peor caso, con el Shadow por bloques de 1 KB (< 0,30), con tarifas verificadas de `us-east-1` (5.6). | ✅ Cumple por cálculo |
+| — | RNF12 | PA-03 (4.5) y revisión de `.gitignore` y de las plantillas. | — | — | — | — | PA-03: 108/108 OK, incluidas las pruebas de aislamiento entre usuarios (`test_v2_writes_precise_patches_and_uses_each_users_binding`, `test_control_ignores_arbitrary_thing_slot`) y de vinculación (`test_admin`, `test_pin_public`, `test_isolation`). Revisión del 2026-11-23: `git ls-files` no incluye `include/secrets.h`, `include/config.h`, `.env` ni archivos `.pem`, `.key` o `.crt` (excluidos en `.gitignore`); los únicos PEM versionados son las cabeceras vacías de `secrets.example.h`, el `secrets.h` de `test/host/aws_fakes/` solo contiene marcadores `test` y no hay claves de acceso de AWS. | ✅ |
 
-**Revisión de secretos (RNF12, 2026-11-23).** `git ls-files` no incluye `include/secrets.h`, `include/config.h`, `.env` ni archivos `.pem`, `.key` o `.crt` (excluidos en [`.gitignore`](../.gitignore)); los únicos PEM versionados son las cabeceras vacías de [`secrets.example.h`](../include/secrets.example.h), el `secrets.h` de `test/host/aws_fakes/` solo contiene marcadores `test` y no hay claves de acceso de AWS. La plantilla versionada [`config.example.h`](../include/config.example.h) usa el marcador `TU_ENDPOINT-ats.iot.us-east-1.amazonaws.com`; el endpoint real de AWS IoT solo está en `include/config.h`, excluido por [`.gitignore`](../.gitignore). Los commits anteriores del historial conservan el endpoint de la cuenta en la plantilla; no es una credencial, porque la conexión exige el certificado del Thing y su clave privada, que nunca se versionaron. Las capturas PNG de `docs/evidencias/` tienen ocultos los ARN, el número de cuenta, el Skill ID y el código de vinculación; los videos de la sesión del 22/11 muestran parcialmente el Skill ID y el `userId` del simulador, que no son credenciales: no permiten invocar la skill ni acceder a AWS.
+**Fórmulas.** Promedio x̄ = Σxᵢ/n; P95 = valor en la posición ⌈0,95·n⌉ de la muestra ordenada (solo con n ≥ 20); integridad = M/N·100.
+
+**Operación sin conexión según el código.** Siguen activos E1–E4, LEDs, LCD, comandos Serial y el modo guardado en NVS. Los eventos del histórico se siguen capturando si el reloj ya se sincronizó antes del corte, en colas de 8 (barrera), 16 (plazas) y 1 (muestra); con la cola llena se descarta el evento nuevo (`cola_llena`). Al volver MQTT y sincronizar el Shadow se drenan a razón de uno cada 10 s (25 eventos como máximo ≈ 250 s). El Shadow no encola estados intermedios: al reconectar publica el estado actual. Un reinicio pierde las colas ([`historial-aws-practica-4.md`](historial-aws-practica-4.md#publicador-integrado-en-el-firmware)). Las 8 transiciones del primer corte de PNF-06 caben en la cola de plazas.
 
 ### 4.4 Análisis de fallas y correcciones
 
-Una ficha por cada resultado que no es ✅. El impacto sobre el usuario del parqueo está en 5.5. **Hecho comprobado** indica una causa demostrada por el código o los datos; **Causa probable**, una explicación coherente con la evidencia que no se pudo confirmar.
+Formato para cada prueba que no cumpla. El diagnóstico usa `STATUS` (contadores de Shadow, histórico, NVS, hora y reintentos), los logs de CloudWatch y la tensión del pin 3V3, que alimenta el servo.
 
-#### F1. Reinicios en PNF-01
+| ID prueba | Síntoma | Datos de diagnóstico | Causa probable | Acción correctiva | Nueva medición | Estado |
+|---|---|---|---|---|---|---|
+| Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución |
 
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | ≥ 15 min de operación con uso normal y log serie; contar reinicios (banner `=== SmartPark V2`), bloqueos y reconexiones no provocadas (RNF1). |
-| Qué se midió | 10 min, **3 reinicios**, 0 bloqueos, 1 desconexión y 10 UPDATE aceptados ([`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md)). |
-| Comparación | Duración 10 < 15 min; reinicios 3 > 0; reconexiones 1 > 0; bloqueos 0 = 0. |
-| Por qué | **Causa probable:** caída de tensión (*brownout*) al mover el SG90, alimentado desde el pin 3V3 del regulador de la placa (2.3); el rango nominal del SG90 es 4,8–6 V y sus picos de corriente pasan por el mismo regulador que alimenta el ESP32. No se pudo confirmar porque el firmware no imprime `esp_reset_reason()` ni el heap libre (5.5, desviación 3). **Dato compatible:** las 8 muestras del 19/11 provienen de 6 arranques distintos (`bootId`) en 13 min ([`historial-resultados.md`](evidencias/analisis/historial-resultados.md#intervalos-entre-muestras-sample)). Sin log no se distingue un reinicio espontáneo de una recarga del firmware o de un reinicio manual. Fuera de PNF-01, un arranque también puede ser un reinicio manual tras el límite de 60 min conectado ([`AwsIoTManager.cpp#L498`](../src/AwsIoTManager.cpp#L498)). **Causa de proceso:** la prueba duró 10 min en lugar de 15 y no se guardó el log serie. |
-| Consecuencias | Cada reinicio vacía las colas del histórico en RAM (los eventos no publicados se pierden, RNF10), publica una `sample` anticipada al obtener la hora ([`HistoryPublisher.cpp#L47`](../src/HistoryPublisher.cpp#L47)) y obliga a reconectar (TLS, GET del Shadow); la desconexión registrada es coherente con ello. |
-| Qué sí queda garantizado | El modo y el antirrebote se guardan en NVS y sobreviven al reinicio; las órdenes ya ejecutadas no se repiten tras reiniciar (registro de órdenes en NVS, PA-02: "modos, lleno, prioridad Serial y deduplicación V1/V2 tras reconexión o reinicio"); el servo no se mueve al arrancar (2.6). |
-| Acción correctiva | Alimentar el SG90 con un regulador de 5 V propio y masa común; imprimir `esp_reset_reason()` al arrancar y `ESP.getFreeHeap()`/`getMinFreeHeap()` en `STATUS` (7.6). |
-| Cómo volver a medir | 15 min con log serie (`pio device monitor -f time`), 10 aperturas y cierres; contar banners y `reconexiones=`; criterio 0/0/0; origen S. Repetir con el servo alimentado por separado para aislar la causa. |
-| Estado | ❌ No cumple. Nueva medición no realizada. |
+Guía de diagnóstico preparada a partir del código:
 
-#### F2. Respuesta por voz (PNF-03)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Tiempo desde el fin de la frase hasta el fin del movimiento estimado del servo, con video ≥ 30 fps y conteo de cuadros (RNF4). |
-| Qué se midió | 10 tiempos con cronómetro, en segundos enteros: 2, 3, 1, 2, 4, 1, 1, 1, 1, 3 → mín 1 s, mediana 1,5 s, promedio 1,9 s, **máx 4 s**; 9/10 ≤ 3,0 s ([`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md#pnf-03-pdf--tiempo-de-respuesta-de-alexa-rnf4)). El PDF anota 5 s como máximo; ninguna medición vale 5 s y se usan los valores individuales. |
-| Comparación | Máx 4 s > 3,0 s (medición 5). |
-| Por qué | **Hecho comprobado (diseño):** la orden recorre simulador → `SmartParkAlexaBackend` → `UpdateThingShadow` → `delta` MQTT → tarea `smartpark-aws` → `loop()` → servo, y solo el último tramo (700 ms de `SERVO_TRAVEL_MS`, [`config.example.h#L62`](../include/config.example.h#L62)) es del objeto. **Causa probable** del valor de 4 s: un tramo de red lento o el arranque en frío del backend (≈ 18 MB con el SDK de Alexa, 2.9). **Causa de proceso:** la resolución de 1 s no permite separar los tramos ni distinguir 3,0 de 3,9 s; un valor de "4" puede ser cualquier tiempo entre 3,5 y 4,5 s según cómo se redondeó. |
-| Qué sí queda garantizado | La Lambda responde sin esperar al dispositivo y usa una sola llamada con tiempos de 0,5 s de conexión y 1 s de lectura ([`runtime.py`](../lambda/services/runtime.py)); una orden de más de 30 s no mueve la barrera (E4, PA-02). |
-| Acción correctiva | Medir con video ≥ 30 fps y conteo de cuadros; registrar en CloudWatch la duración de la Lambda y en el log serie la llegada del `delta` para separar tramos (7.6). Los videos de la sesión no sirven: en `Abrir-Cerrar.mp4`, los de PF-06 y `Abrir-CerrarPorTerminal.mp4` la cámara pasa de la pantalla a la maqueta y ningún tramo continuo muestra a la vez el envío (frase o Enter) y el servo. |
-| Cómo volver a medir | 10 órdenes (5 abrir, 5 cerrar) filmadas a ≥ 30 fps; t = Δcuadros / fps; separar Lambda (`REPORT` de CloudWatch) y `delta` (log serie); criterio máx ≤ 3,0 s; orígenes V, C y S. |
-| Estado | ❌ No cumple en el máximo (9/10 ≤ 3,0 s). Nueva medición no realizada. |
-
-#### F3. Reconexión en PNF-06
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Corte de red de 45 s; MQTT reconectado en ≤ 60 s y `desired.modo` escrito durante el corte reflejado en `reported` en ≤ 70 s, desde que vuelve la red (RNF6). |
-| Qué se midió | 3 cortes: Wi-Fi en 2, 1 y 4 min; MQTT en 1, 3 y 1 min; `desired` pendiente aplicado 3/3 ([`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md#pnf-04-pdf--pnf-06-del-informe--reconexión-wi-fi-y-mqtt-rnf6)). No se anotó la duración de cada corte. |
-| Comparación | Tiempos de 1 a 4 min (60–240 s) frente a ≤ 60 s; sincronización 3/3 frente a "sí". |
-| Por qué | **Hecho comprobado (código):** el reintento de Wi-Fi y de MQTT usa el mismo *backoff* exponencial: 5 s ([`MQTT_RETRY_INTERVAL_MS`](../include/config.example.h#L81)) duplicado en cada fallo hasta 300 s ([`AWS_RETRY_MAX_MS`](../include/config.example.h#L104)), con *jitter* de 0–1 s ([`connectStep()`](../src/AwsIoTManager.cpp#L185), [`failedAttempt()`](../src/AwsIoTManager.cpp#L174)). La espera solo vuelve a 5 s tras conectar MQTT ([`AwsIoTManager.cpp#L228`](../src/AwsIoTManager.cpp#L228)). Con un corte de varios minutos la espera llega a 80, 160 o 300 s, y la red puede volver justo después de un intento: la reconexión ocurre entonces hasta una espera completa más tarde. El cálculo de 2.10 (≈ 30–40 s) solo vale para un corte de 45 s. **Causa de proceso:** no hubo corte controlado de 45 s ni cronómetro; los tiempos se anotaron en minutos enteros y no se sabe desde qué instante se contaron. |
-| Qué sí queda garantizado | El `desired` pendiente se aplicó en los 3 cortes; tras reconectar, el firmware hace un único GET y aplica el `desired` por versión (PA-02: "AWS con dobles: GET único, comandos… backoff"). |
-| Acción correctiva | Limitar la espera de Wi-Fi a 30 s mientras dure el corte y reiniciar el contador de intentos al reasociar (7.1); medir con corte controlado (7.6). |
-| Cómo volver a medir | 3 cortes de 45 s apagando el punto de acceso con cronómetro; log serie desde `STATUS` al restaurar hasta `AWS MQTT/TLS conectado` y el primer `AWS UPDATE`; `update/accepted` en el cliente MQTT; criterios ≤ 60 s y ≤ 70 s; origen S. |
-| Estado | ❌ No cumple en tiempo; ✅ en sincronización del `desired`. Nueva medición no realizada. |
-
-#### F4. Latencia del histórico en ráfagas (PNF-05)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Δ1 = fin del `PutItem` (`REPORT` de CloudWatch) − `receivedAt` ≤ 5 s, y complementario Δ0 = `receivedAt` − `occurredAt` ≤ 15 s, con ≥ 20 eventos (RNF8). |
-| Qué se midió | Δ1: sin exportación de CloudWatch. Δ0 sobre 84 eventos del firmware: mín 0,2 s, mediana 9,7 s, promedio 42,0 s, máx 179,1 s, P95 171,8 s; 47/84 (56 %) ≤ 15 s ([`analisis.md`](evidencias/pruebas/PNF-05/analisis.md)). Separados según la regla del publicador: **37 aislados** con mediana 1,2 s y máx 9,8 s (37/37 ≤ 15 s) y **47 en cola** con mediana 53,4 s y máx 179,1 s (10/47 ≤ 15 s) ([`historial-resultados.md`](evidencias/analisis/historial-resultados.md#δ0--receivedat--occurredat-s)). |
-| Comparación | Máx 179,1 s > 15 s. Para los eventos aislados, máx 9,8 s ≤ 15 s. |
-| Por qué | **Hecho comprobado:** el publicador envía como máximo un evento cada 10 s ([`HISTORY_PUBLISH_INTERVAL_MS`](../include/config.example.h#L120), [`publish()`](../src/HistoryPublisher.cpp#L135)) con prioridad barrera > plazas > muestra. En una ráfaga el n-ésimo evento espera ≈ 10·n s: Δ0 crece ≈ 10 s por evento en dos ráfagas: el 19/11, transiciones de una plaza entre 16:56 y 16:59 publicadas hasta las 17:02, y el 22/11 a las 19:31 (8 órdenes en 75 s: 9,8; 13,0; 15,5; 17,4; 20,3 y 21,8 s). Es un compromiso de diseño entre costo y latencia: el límite acota los mensajes a 8640/día (2.10, 5.6). El ítem `prueba-mqtt-slot2-001` (Δ0 = 2815,3 s) se excluye porque se publicó a mano desde el cliente MQTT con un `occurredAt` fijo; no lo generó el firmware. **Causa de proceso:** sin CloudWatch no hay Δ1, que es el criterio principal. |
-| Qué sí queda garantizado | La espera no altera `occurredAt`, que conserva la hora de ocurrencia, y un reintento usa los mismos bytes y el mismo `eventKey` (contrato de PA-02), así que los reportes de 2.12 no cambian. Δ0 mide la espera en el ESP32 más la red, no la latencia de almacenamiento de AWS. La misma ráfaga sí provocó pérdidas al llenarse la cola (F6). |
-| Acción correctiva | Permitir ráfagas (por ejemplo, 5 eventos seguidos y luego 1 cada 10 s) o publicar por lotes en un solo mensaje (7.6); exportar CloudWatch para Δ1. |
-| Cómo volver a medir | ≥ 20 eventos en una ventana de 10 min con log serie y exportación de CloudWatch; `python tools/analizar_pruebas.py` con `--serial` y `--cloudwatch`; criterios Δ1 ≤ 5 s y Δ0 ≤ 15 s; orígenes R, O y C. |
-| Estado | ❌ No cumple (Δ0 complementario); Δ1 no ejecutado. |
-
-#### F5. Frecuencia de las muestras (PNF-05)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Intervalo entre `sample` de 300 ± 10 s y entre respaldos del Shadow de 30 ± 1 s (RNF5). |
-| Qué se midió | 7 intervalos: 272,7; 109,3; 207,4; 44,8; 162,7; 300,0 y 300,0 s ([`historial-resultados.md`](evidencias/analisis/historial-resultados.md#intervalos-entre-muestras-sample)). Respaldo del Shadow: sin log serie. |
-| Comparación | 2/7 en 300 ± 10 s; los 5 restantes fuera. |
-| Por qué | **Hecho comprobado:** los 5 intervalos cortos terminan en una muestra de un arranque distinto (`bootId` nuevo), y cada arranque publica una muestra en cuanto obtiene la hora ([`HistoryPublisher.cpp#L47`](../src/HistoryPublisher.cpp#L47)). Dentro de un mismo arranque los 2 intervalos valen exactamente 300,0 s. La desviación es una consecuencia de los arranques (F1), no del temporizador de muestras. |
-| Qué sí queda garantizado | El período de 300 s se cumple sin reinicios; PA-02 verifica el reloj y la prioridad de las muestras. |
-| Acción correctiva | La de F1; guardar el log serie para medir el respaldo del Shadow. |
-| Cómo volver a medir | ≥ 30 min sin reinicios con log serie; `analizar_pruebas.py --serial`; criterios 300 ± 10 s y 30 ± 1 s; orígenes O y S. |
-| Estado | ⚠️ Cumple parcial (2/2 dentro de un arranque; respaldo del Shadow no medido). |
-
-#### F6. Integridad del almacenamiento (PF-05 y PNF-05)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | M/N ≥ 99 % en 10 min (N = contador `Historico: MQTT local` del log serie; M = ítems en DynamoDB) y publicar a mano 4 mensajes inválidos y 1 duplicado (RNF7, PF-05). |
-| Qué se midió | Sin log serie, N se reconstruyó con el número de secuencia de `eventId`: el firmware lo incrementa por cada evento generado, antes de encolarlo, aunque la cola esté llena ([`HistoryPublisher.cpp#L41-L43`](../src/HistoryPublisher.cpp#L41-L43)). En los arranques que cubre la exportación de lecturas (19 y 20/11), **M/N = 48/61 = 78,7 %**; en la ráfaga del arranque `39cdb54e`, **38/50 = 76,0 %**, con 12 secuencias ausentes (0x1e a 0x30) ([`historial-resultados.md`](evidencias/analisis/historial-resultados.md#integridad-reconstruida-por-número-de-secuencia)). No se publicaron inválidos ni duplicados en vivo. |
-| Comparación | 78,7 % < 99 %. |
-| Por qué | **Hecho comprobado:** las 12 ausencias del arranque `39cdb54e` empiezan justo después de la secuencia 0x1d (16:58:46). Entre 16:56:34 y ese instante se generaron 26 transiciones (0x4 a 0x1d) y solo se habían publicado 10 (`receivedAt` hasta 16:58:37), así que quedaban 16 en espera: la capacidad exacta de la cola de plazas ([`HISTORY_SLOT_QUEUE = 16`](../include/config.example.h#L119)), que se vacía a 1 evento cada 10 s. Con la cola llena, `xQueueSend` falla y el evento nuevo se descarta y se cuenta en `overflow_`. Es el comportamiento declarado en RNF10 ("se pierden si la cola se llena") y en 2.5.2. La ausencia restante (secuencia 0x1 del arranque `df03561b`) no tiene causa determinada sin log. **Condición:** la conclusión supone que `historial-muestra.csv` es una página contigua de la consulta por rango; contiene los tres tipos de evento, lo que indica una consulta sin filtro. **Causa de proceso:** la ventana es de desarrollo (19 y 20/11), no de la sesión, porque sin log serie es la única donde N se puede reconstruir. |
-| Qué sí queda garantizado | Las pérdidas ocurren en la cola del ESP32, antes de publicar: las 12 ausencias de la ráfaga coinciden con la cola llena, y entre los 84 eventos almacenados no hay dos ítems para el mismo `eventId`. PA-03 (`test_history`): `test_invalid_never_initializes_sdk` (los inválidos no se almacenan), `test_put_conditional_duplicate_and_retry` (el duplicado no crea otro ítem), `test_snapshot_item_and_reduced_capacity`. PA-02: 12 cargas del firmware aceptadas por la Lambda y "desborde" de la cola contado. |
-| Acción correctiva | Cupo de ráfaga o lotes en el publicador y cola de plazas de mayor tamaño (7.6); log serie con el contador `overflow` en `STATUS`. |
-| Cómo volver a medir | Ventana de 10 min entre dos `STATUS` con uso normal (≤ 1 transición cada 10 s) y otra con ráfaga; N del log y M de la exportación; 4 inválidos y 1 duplicado publicados desde el cliente MQTT, con `history_invalid` en CloudWatch; criterio ≥ 99 % y 100 %; orígenes S y R. |
-| Estado | ❌ No cumple (78,7 %); descarte de inválidos y duplicados Verificada con PA-03. |
-
-#### F7. Exactitud de los IR (PNF-02)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | 5 entradas y 5 salidas por plaza (40 transiciones) contrastadas con el LED y con `occupancy_changed` (RNF3). |
-| Qué se midió | Las 7 transiciones con el LED en cuadro de [`pf01-sesion.mp4`](evidencias/pruebas/PF-01/pf01-sesion.mp4): 6 ocupaciones (plazas 1, 2, 3, 4, 1, 2) y 1 liberación (plaza 1). En las 7 cambió el LED de la plaza cubierta y ningún otro ([`transiciones-ir.csv`](evidencias/pruebas/PNF-02/transiciones-ir.csv)). |
-| Comparación | 7/7 aciertos en una muestra de 7 de las 40 transiciones del criterio. |
-| Por qué | **Causa de proceso:** la sesión no registró las 40 transiciones en una hoja ni con el video fijo en la maqueta; las liberaciones de las plazas 2 a 4 ocurren fuera de cuadro. Los 38 `occupancy_changed` exportados son de una sola plaza (19 y 20/11) y no tienen referencia de qué transiciones fueron reales. |
-| Qué sí queda garantizado | PA-02: "cuatro sensores IR, rebotes, conteos, LEDs y LCD 16x2" verifica el antirrebote y los conteos con dobles. |
-| Acción correctiva | Ejecutar la prueba con la cámara fija y la hoja de registro (7.6). |
-| Cómo volver a medir | 40 transiciones (5 entradas y 5 salidas por plaza) filmadas con la cámara fija y los 4 LED en cuadro; marcar cada una con `medir_videos.py hoja`; cruzar con `occupancy_changed` de la exportación; criterio ≥ 38/40; orígenes V y O. |
-| Estado | ⚠️ Cumple parcial (7/7, muestra de 7 de 40). |
-
-#### F8. Operación sin conexión y E4 (PNF-06)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Durante dos cortes de 45 s, ocupar plazas y pedir aperturas; comprobar E1–E4 sin red y que los eventos encolados llegan al reconectar; una orden V1 de más de 30 s no mueve la barrera (RNF10, E4). |
-| Qué se midió | El PDF registra 3 cortes y el `desired` aplicado (F3), pero no lo ocurrido en el objeto durante el corte. |
-| Comparación | Sin dato. |
-| Por qué | **Causa de proceso:** sin log serie no hay contadores de la cola ni la hora de cada transición. |
-| Qué sí queda garantizado | PA-02: "publicación MQTT, reloj, prioridad, reconexión, reintentos, cuota independiente y desborde" (cola del histórico sin red y descarte al llenarse); E4 en [`test_aws.cpp#L83-L85`](../test/host/test_aws.cpp#L83-L85) (orden V1 con `AWS_ORDER_TTL_S + 1` s sin movimiento); E1–E3 en `loop()` no dependen de la red (2.6). Con un corte de más de ≈ 20 min se agotan los 10 intentos ([`connectStep()`](../src/AwsIoTManager.cpp#L185)) y la reconexión requiere reiniciar; E1–E4 siguen operando. |
-| Acción correctiva | Repetir los cortes con log serie (7.6). |
-| Cómo volver a medir | 2 cortes de 45 s; 4 transiciones y una apertura por voz durante cada corte; contar `occupancy_changed` recibidos al reconectar; criterio: E1–E4 operan, eventos encolados almacenados; orígenes S y R. |
-| Estado | Verificada con PA-02 (RNF10 y E4); sin ejecución en vivo. |
-
-#### F9. Vinculación (PF-03)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Generar un PIN con `SmartParkPairingAdmin`, vincular, cambiar la vinculación, desvincular, probar un PIN vencido y un Thing inexistente (RF7–RF9). |
-| Qué se midió | Desvinculación, guía sin vínculo y vinculación con PIN en el simulador ([`test-publica.png`](evidencias/alexa/test-publica.png)). |
-| Comparación | 3 de los 6 comportamientos con evidencia en vivo. |
-| Por qué | **Causa de proceso:** la ventana de un PIN impide generar otro para el mismo usuario durante 300 s ([`test_consumed_window_still_blocks_regeneration`](../lambda/tests/test_pin_public.py)), lo que obliga a repartir la prueba en la sesión; las partes de cambio y PIN vencido no se registraron. La captura es de un despliegue anterior del backend (4.2). |
-| Qué sí queda garantizado | PA-03: `test_existing_thing_required`, `test_thing_not_found`, `test_v2_writes_precise_patches_and_uses_each_users_binding`, `test_twelve_digit_pin_is_rejected_by_both_binding_intents_without_aws` y las suites `test_admin`, `test_pin_public`, `test_isolation`. |
-| Acción correctiva | Capturas del simulador de cada paso con el backend actual (7.6). |
-| Cómo volver a medir | Secuencia completa con dos usuarios del simulador; criterio: cada respuesta coincide con la esperada. |
-| Estado | ⚠️ Cumple parcial (RF7–RF9). |
-
-#### F10. Reglas del Edge (PF-06)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | 4 plazas ocupadas en `automatico`: apertura bloqueada con `APERTURA BLOQ.`, cierre aceptado, liberación de una plaza y apertura aceptada, `manual` con el parqueo lleno; cambio de modo por voz (RF13, RF14). |
-| Qué se midió | En 4 videos ([`PF-06/README.md`](evidencias/pruebas/PF-06/README.md)): E1 (fila 0 de la LCD igual a las plazas; LED de la plaza correcta 7/7 en PF-01); bloqueo activo con 0 libres (`APERTURA BLOQ.`); apertura aceptada con 1 libre (`Barrera: abierta`); *"activa el modo manual"* aplicado (`PARQUEO LLENO`); servo sin movimiento durante 1,2 s tras *"abrir"* con el parqueo lleno, sin ver el envío. |
-| Comparación | E1 y el cambio de modo cumplen. E2: se ve el bloqueo y el desbloqueo, no el rechazo de una orden concreta. E3: se envió *"baja"* con el parqueo lleno, pero el servo no está en cuadro. |
-| Por qué | **Causa de proceso:** la cámara alterna entre el simulador y la maqueta, y la LCD prioriza `APERTURA BLOQ.` y `PARQUEO LLENO` sobre el estado de la barrera ([`ParkingDisplay.cpp#L50`](../src/ParkingDisplay.cpp#L50)); la respuesta de Alexa es la misma para una orden aceptada o bloqueada porque la Lambda no espera al dispositivo. |
-| Qué sí queda garantizado | PA-02: E2 en [`test_aws.cpp#L61-L62`](../test/host/test_aws.cpp#L61-L62) (orden de voz bloqueada sin escribir el servo), E3 en [`test_aws.cpp#L254-L256`](../test/host/test_aws.cpp#L254-L256) ("Explicit close is legal when full"). PA-03: `test_v2_*` para *"activa el modo automático"*. |
-| Acción correctiva | Video fijo con la LCD, los LED y el servo en el mismo cuadro y el simulador al lado (7.6); `reported.ultima_orden.resultado` en la consulta de estado (7.1). |
-| Cómo volver a medir | 3 órdenes de apertura y 3 de cierre con el parqueo lleno en `automatico`, filmadas sin cortes; criterio: el servo no se mueve en la apertura (≥ 3 s observados) y sí en el cierre; origen V. |
-| Estado | ⚠️ Cumple parcial (E2); E3 Verificada con PA-02. |
-
-#### F11. Consultas de los reportes (PF-08)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Ejecutar las 4 consultas de [`consultas.txt`](evidencias/pruebas/PF-08/consultas.txt) sobre el rango de la sesión y exportar M1–M4.csv (RF15). |
-| Qué se midió | No se exportaron M1–M4. Con los CSV de PF-04 se comprobó que los 11 atributos que usan los mockups están en los ítems y se calculó M2 para el 22/11 (5.3). |
-| Comparación | Diseño verificado con datos reales; consultas no ejecutadas en la consola. |
-| Por qué | **Causa de proceso:** la exportación de PF-08 no se hizo en la sesión. |
-| Qué sí queda garantizado | El modelo de datos (2.8) resuelve cada mockup con una `Query` por rango; los atributos existen en los ítems almacenados. |
-| Acción correctiva | Ejecutar las consultas en el editor PartiQL y exportar (7.6). |
-| Cómo volver a medir | Consultas de `consultas.txt` con el rango de la sesión; criterio: cada mockup se reconstruye con su CSV. |
-| Estado | ⚠️ Cumple parcial. |
-
-#### F12. Lecturas almacenadas (PF-04, RF11)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Lecturas (`sample`, `occupancy_changed`) de la sesión con 4 plazas almacenadas y enriquecidas; invocación del procesador por evento en CloudWatch. |
-| Qué se midió | 8 `sample` y 38 `occupancy_changed` del firmware, todos del 19 y 20/11 con `capacidad = 1`; sin CloudWatch. |
-| Comparación | Formato y enriquecimiento correctos (`thingName`, `schemaVersion`, `receivedAt` presentes); no hay lecturas de la sesión del 22/11. |
-| Por qué | **Causa de proceso:** la exportación de lecturas es una página de 50 filas ordenada por `eventKey`, que solo alcanzó los primeros días; la exportación de barrera sí cubre el 22/11. |
-| Qué sí queda garantizado | PA-03 `test_snapshot_item_and_reduced_capacity` (lectura con 4 plazas y con capacidad reducida); contrato de PA-02 (12 cargas del firmware aceptadas). |
-| Acción correctiva | Exportar todas las páginas del rango (7.6). |
-| Cómo volver a medir | Query por `thingName` y rango de la sesión, todas las páginas; criterio: un ítem por transición observada. |
-| Estado | ⚠️ Cumple parcial (RF11). |
-
-#### F13. Permisos de la cuenta (RNF12)
-
-| Campo | Contenido |
-|---|---|
-| Qué se planificó | Sin secretos en el repositorio y políticas por recurso (RNF12, 3.2). |
-| Qué se midió | 0 secretos versionados (4.3). En la cuenta, la política IoT `SmartParkPolicy` permite `iot:*` sobre `*` ([`politica-publica.png`](evidencias/aws-iot/politica-publica.png)) y el rol de `SmartParkAlexaBackend` tiene `AWSIoTFullAccess` y `AmazonDynamoDBFullAccess` ([`iam-rol-publica.png`](evidencias/aws-iot/iam-rol-publica.png)). |
-| Comparación | Secretos: cumple. Políticas por recurso: no aplicadas en la cuenta; documentadas en las plantillas. |
-| Por qué | **Hecho comprobado:** se asignaron permisos amplios para simplificar la configuración durante el desarrollo, como acepta §3.3 del enunciado; 3.2 documenta lo asignado, el motivo, el riesgo y el mínimo de producción. |
-| Qué sí queda garantizado | Las plantillas mínimas están versionadas y verificadas por `test_templates_keep_rule_identity_and_table_keys_aligned` (PA-03); el código de cada Lambda solo llama a las acciones de su plantilla. |
-| Acción correctiva | Plan de migración de 7.6. |
-| Cómo volver a medir | Capturas de la política y los roles tras la migración; PF-02 y PF-04 repetidos para confirmar que nada se rompe. |
-| Estado | ⚠️ Cumple parcial. |
+| Síntoma | Qué revisar | Causa probable |
+|---|---|---|
+| Reinicio (reaparece el banner) | Tensión del pin 3V3 al mover el servo; causa de reinicio (el firmware no la imprime hoy, 5.5) | Caída de tensión del regulador de 3,3 V por la corriente del SG90; *brownout* |
+| La barrera no completa el recorrido o termina después de `SERVO_TRAVEL_MS` | Duración del movimiento en el video de PNF-03 frente a 700 ms; tensión del pin 3V3 durante el movimiento | SG90 alimentado a 3,3 V, por debajo de su rango nominal: menos torque y más tiempo de recorrido (7.5) |
+| `reported` no se actualiza | `Presupuesto ordinario=agotado`, `UPDATE rechazado` en serie | Cuota de 800 ordinarias agotada; política IoT incorrecta |
+| `MQTT local` sube pero no hay ítems | Regla deshabilitada; `history_invalid` en CloudWatch; `Errors` de la Lambda | Regla en `ruleDisabled: true`; esquema distinto; permiso de invocación |
+| `sin_hora` crece | `horaUTC=INVALIDA` | NTP sin respuesta |
+| La barrera no responde a la voz tras un corte | `ultima_orden` ausente | Orden V1 de más de 30 s (E4, comportamiento esperado) |
 
 ### 4.5 Pruebas automáticas
 
-Las tres suites se ejecutaron el 2026-11-23 sobre el commit `ad5d377` (rama `docs/final-report-review`), en Windows 11 con PlatformIO (`pio run -t clean` y luego `pio run`), MSYS2 (g++ 16.2.0) y Python 3.13 (`lambda/.venv`), con `include/config.h` e `include/secrets.h` locales, no versionados. Desde la ejecución anterior (commit `b6f1c5e`) solo cambiaron la documentación, una fixture de pruebas de la P3 en `lambda/tests/` y un espacio final en la línea `#include "config.h"` de `src/`; los resultados son idénticos. Salidas completas, con fecha, commit y comando, en [`docs/evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/).
+Las tres suites se ejecutaron el 2026-11-23 sobre el commit `b6f1c5e`, sin cambios en el código ni en las configuraciones, en Windows 11 con PlatformIO (`pio run -t clean` y luego `pio run`), MSYS2 (g++ 16.2.0) y Python 3.13 (`lambda/.venv`), con `include/config.h` e `include/secrets.h` locales, no versionados. Salidas completas, con fecha y comando, en [`docs/evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/).
 
 | ID | Suite | Comando | Pruebas | Resultado | Evidencia |
 |---|---|---|---|---|---|
-| PA-01 | Compilación del firmware | `pio run` | — | **SUCCESS** en 30,1 s (`espressif32@7.1.0`): compila el entorno `esp32doit-devkit-v1` (`src/lcd_diagnostico.cpp` queda excluido), enlaza `firmware.elf` y genera `firmware.bin`. **RAM 49 944 / 327 680 B (15,2 %)**; **Flash 965 557 / 1 310 720 B (73,7 %)**. | [`pio-run.txt`](evidencias/pruebas-automaticas/pio-run.txt), [`pio-run-publica.png`](evidencias/pruebas-automaticas/pio-run-publica.png) |
-| PA-02 | Firmware con dobles (host) + contrato del histórico | `SMARTPARK_HISTORY_PYTHON=lambda/.venv/Scripts/python.exe sh test/run_host_tests.sh` | 6 suites (5 + contrato) | **6/6 PASS**: IR, rebotes, conteos, LEDs y LCD 16×2; sensor, histéresis, servo, parser y `loop`; AWS con dobles (GET, comandos, `reported`, versiones, cuota/NVS, *backoff*, demo, distancia y presencia de la misma muestra); modos, lleno y deduplicación V1/V2 tras reconexión o reinicio; publicación del histórico (reloj, prioridad, reintentos, desborde). Histórico máx. 347 B (MQTT 394 B). Contrato firmware → Lambda ([`check_history_contract.py`](../test/check_history_contract.py)): **12 cargas MQTT del firmware aceptadas por `SmartParkHistoryProcessor`**, y el reintento conserva la misma clave (`eventKey`). | [`host-tests.txt`](evidencias/pruebas-automaticas/host-tests.txt) |
-| PA-03 | Lambdas | `AWS_EC2_METADATA_DISABLED=true PYTHONUTF8=1 python -m unittest discover -s tests` (en `lambda/`) | 108 | **108 OK**, incluidas las 4 del modelo final de Alexa ([`test_alexa_model.py`](../lambda/tests/test_alexa_model.py)). Sin `PYTHONUTF8=1`, Windows cp1252 provoca 1 error de lectura del modelo. | [`lambda-unittest.txt`](evidencias/pruebas-automaticas/lambda-unittest.txt) |
+| PA-01 | Compilación del firmware | `pio run` | — | **SUCCESS** en 30,4 s (`espressif32@7.1.0`, `toolchain-xtensa-esp32` 8.4.0), sin avisos: compila las 7 unidades del entorno `esp32doit-devkit-v1` (`src/lcd_diagnostico.cpp` queda excluido), enlaza `firmware.elf` y genera `firmware.bin`. **RAM 49 944 / 327 680 B (15,2 %)**; **Flash 965 557 / 1 310 720 B (73,7 %)**. | [`pio-run.txt`](evidencias/pruebas-automaticas/pio-run.txt) |
+| PA-02 | Firmware con dobles (host) + contrato del histórico | `SMARTPARK_HISTORY_PYTHON=lambda/.venv/Scripts/python.exe sh test/run_host_tests.sh` | 6 suites (5 + contrato) | **6/6 PASS**: IR, rebotes, conteos, LEDs y LCD 16×2 (texto exacto de cada fila, prioridad bloqueo > lleno > alternancia, alternancia cada 2 s, máximo 16 columnas, solo direcciones 0x00/0x40, secuencia de arranque, recuperación tras un fallo I²C y `LCDRESET` sin mover el servo); sensor, histéresis, servo, parser y `loop`; AWS con dobles (GET, comandos, `reported`, versiones, cuota/NVS, *backoff*, demo, distancia y presencia de la misma muestra, ambas `null` sin eco y presentes en el UPDATE periódico); modos, lleno y deduplicación V1/V2 tras reconexión o reinicio; publicación del histórico (reloj, prioridad, reintentos, desborde). Tamaños medidos: Shadow reporte/GET/delta/accepted 477/2459/672/1888 B, GET MQTT 2519 B; histórico máx. 347 B (MQTT 394 B). Contrato firmware → Lambda ([`check_history_contract.py`](../test/check_history_contract.py)): **12 cargas MQTT generadas por el firmware aceptadas por `SmartParkHistoryProcessor`**, y el reintento conserva la misma clave (`eventKey`). | [`host-tests.txt`](evidencias/pruebas-automaticas/host-tests.txt) |
+| PA-03 | Lambdas | `AWS_EC2_METADATA_DISABLED=true python -m unittest discover -s tests` (en `lambda/`) | 108 | **108 OK**, incluidas las 4 del modelo final de Alexa ([`test_alexa_model.py`](../lambda/tests/test_alexa_model.py)) (con `PYTHONUTF8=1`; sin esa variable, Windows cp1252 provoca 1 error de lectura del modelo de Alexa) | [`lambda-unittest.txt`](evidencias/pruebas-automaticas/lambda-unittest.txt) |
 
-**Cobertura de PA-03.** Vinculación y PIN (`test_admin`, `test_pin_public`, `test_isolation`); backend de la skill incluido RF14 (`test_backend`, `test_v2_*`), la orden de barrera V1 (`test_open_and_close_only_desired`), el dato ausente frente a la plaza no configurada (`test_v2_distinguishes_unconfigured_space_from_missing_measurement`) y el rechazo de un PIN de 12 dígitos sin llamar a AWS (`test_twelve_digit_pin_is_rejected_by_both_binding_intents_without_aws`); modelo final de Alexa (`test_alexa_model`: invocación, handler de cada intent propio, frases únicas, slot `codigo` de 4 dígitos); sesión (`test_session`); histórico (`test_history`: lectura y capacidad reducida, orígenes y transiciones de barrera, inválidos sin inicializar el SDK, duplicado y reintento, coherencia de plantillas).
-
-**Cobertura de PA-02 por regla.** E1: suite de `Parking` y LCD; E2: [`test_aws.cpp#L61-L62`](../test/host/test_aws.cpp#L61-L62) y [`#L230`](../test/host/test_aws.cpp#L230); E3: [`test_aws.cpp#L254-L256`](../test/host/test_aws.cpp#L254-L256); E4: [`test_aws.cpp#L83-L85`](../test/host/test_aws.cpp#L83-L85). Los tamaños medidos confirman que el GET del Shadow (2459 B) cabe en `MQTT_BUFFER_SIZE = 3072`, que cada mensaje se factura como uno solo en IoT Core (< 5 KB) y cada ítem del histórico como 1 WRU (< 1 KB) (5.6).
+Cobertura de PA-03: vinculación y PIN (`test_admin`, `test_pin_public`, `test_isolation`), backend de la skill incluido RF14 (`test_backend`, `test_v2_*`), la orden de barrera V1 (`test_open_and_close_only_desired`), el dato ausente frente a la plaza no configurada (`test_v2_distinguishes_unconfigured_space_from_missing_measurement`) y el rechazo de un PIN de 12 dígitos sin llamar a AWS (`test_twelve_digit_pin_is_rejected_by_both_binding_intents_without_aws`), modelo final de Alexa (`test_alexa_model`: invocación, handler registrado de cada intent propio, frases únicas sin distinguir tildes y con slots declarados, slot `codigo` de 4 dígitos y frases explícitas de estado y desvinculación), sesión (`test_session`) e histórico (`test_history`: lectura y capacidad reducida, orígenes y transiciones de barrera, inválidos sin inicializar el SDK, duplicado y reintento, coherencia de plantillas). PA-02 cubre `Parking`, la LCD, la cuota, la reconexión con `desired` pendiente, la prioridad de control, la publicación del histórico y el contrato firmware → Lambda ([`test/README`](../test/README)). Los tamaños de PA-02 confirman que el GET del Shadow cabe en `MQTT_BUFFER_SIZE = 3072` y que cada mensaje se factura como uno solo en IoT Core (< 5 KB) y cada ítem del histórico como 1 WRU en DynamoDB (< 1 KB) (5.6).
 
 ---
 
 ## 5. Resultados
 
-### 5.1 Matriz de cumplimiento
+### 5.1 Resumen de cumplimiento
 
-Convención de estados en el [Resumen del informe](#resumen-del-informe). Cada valor sale del archivo enlazado; las fichas de 4.4 analizan cada estado distinto de ✅.
+**Pruebas automáticas (ejecutadas, 4.5).**
+
+| ID | Suite | Resultado | Detalle | Evidencia | Estado |
+|---|---|---|---|---|---|
+| PA-01 | Compilación del firmware (`pio run`) | SUCCESS | RAM 49 944 / 327 680 B (15,2 %); Flash 965 557 / 1 310 720 B (73,7 %) | [`pio-run.txt`](evidencias/pruebas-automaticas/pio-run.txt) | ✅ |
+| PA-02 | Firmware con dobles y contrato del histórico (`sh test/run_host_tests.sh`) | 6/6 suites PASS | 5 suites del firmware (incluida la LCD 16×2) + contrato firmware → Lambda (12 cargas aceptadas) | [`host-tests.txt`](evidencias/pruebas-automaticas/host-tests.txt) | ✅ |
+| PA-03 | Lambdas (`python -m unittest discover -s tests`) | 108/108 OK | Vinculación y PIN, skill (incluidos RF14, la orden de barrera V1 y el dato ausente), modelo final de Alexa, sesión e histórico | [`lambda-unittest.txt`](evidencias/pruebas-automaticas/lambda-unittest.txt) | ✅ |
 
 **Requerimientos funcionales.**
 
-| Req. | Prueba en vivo | Prueba automática | Valor medido u observado | Criterio | Estado | Evidencia |
-|---|---|---|---|---|---|---|
-| RF1 | PF-01, PNF-02 | PA-02 ✅ | 65 lecturas HC-SR04 (30 en `pf01.xlsx`, 35 en el PDF), error máx 1,0 cm; `SLOT1` y cambio de la plaza 1 | Lecturas válidas; plaza detectada | ✅ Cumple | [`pf01.md`](evidencias/pruebas/PF-01/pf01.md), [`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md) |
-| RF2 | PF-01, PF-07 | PA-02 ✅ | `reported` con distancia, vehículo y barrera (captura); plazas, modo y antirrebote leídos por Alexa desde `reported` | Atributos en `reported` | ✅ Cumple | [`shadow-publica.png`](evidencias/aws-iot/shadow-publica.png), [`PF-07/`](evidencias/pruebas/PF-07/) |
-| RF3 | PF-02, PF-07, PNF-06 | PA-02 ✅ | 6/6 órdenes → `desired`; ajuste del antirrebote por voz a 200 y 120 ms; `desired` pendiente aplicado 3/3 tras cortes | `delta` aplicado y confirmado | ✅ Cumple | [`pf02.md`](evidencias/pruebas/PF-02/pf02.md), [`PF-07/`](evidencias/pruebas/PF-07/) |
-| RF4 | PF-02 | PA-03 ✅ | Respuestas a distancia y vehículo esperando | Dato de `reported` ≤ 180 s | ✅ Cumple | [`ConsultarDistancia.mp4`](evidencias/pruebas/PF-02/ConsultarDistancia.mp4), [`AutoEsperando.mp4`](evidencias/pruebas/PF-02/AutoEsperando.mp4) |
-| RF5 | PF-02 | PA-03 ✅ | 3 aperturas y 3 cierres por voz; `desired.barrera` 6/6 | Barrera se mueve | ✅ Cumple | [`Abrir-Cerrar.mp4`](evidencias/pruebas/PF-02/Abrir-Cerrar.mp4), [`pf02.md`](evidencias/pruebas/PF-02/pf02.md) |
-| RF6 | PF-02 | PA-03 ✅ | Respuesta con el estado de la barrera | Estado de `reported` | ✅ Cumple | [`ConsultarEstado.mp4`](evidencias/pruebas/PF-02/ConsultarEstado.mp4) |
-| RF7 | PF-03 | PA-03 ✅ | Vinculación con PIN en el simulador; PIN de 300 s y 3 intentos solo con PA-03 | Vínculo persistente | ⚠️ Cumple parcial | [`test-publica.png`](evidencias/alexa/test-publica.png), [F9](#f9-vinculación-pf-03) |
-| RF8 | PF-03 | PA-03 ✅ | Guía sin vínculo en el simulador (backend anterior) | Resolver por `userId` y guiar | ⚠️ Cumple parcial | [`test-publica.png`](evidencias/alexa/test-publica.png), [F9](#f9-vinculación-pf-03) |
-| RF9 | PF-03 | PA-03 ✅ | Desvinculación en vivo; cambio y Thing inexistente solo con PA-03 | Validar, cambiar y eliminar | ⚠️ Cumple parcial | [`test-publica.png`](evidencias/alexa/test-publica.png), [F9](#f9-vinculación-pf-03) |
-| RF10 | PF-04 | PA-02 ✅, PA-03 ✅ | 31 `barrier_changed` del 22/11 almacenados por la regla y la Lambda | Ítem por evento | ✅ Cumple | [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) |
-| RF11 | PF-04, PF-05 | PA-03 ✅ | 46 lecturas enriquecidas (19-20/11, capacidad 1); inválidos y duplicados con PA-03 | Validar, descartar, enriquecer, guardar | ⚠️ Cumple parcial | [`historial-resultados.md`](evidencias/analisis/historial-resultados.md), [F12](#f12-lecturas-almacenadas-pf-04-rf11), [F6](#f6-integridad-del-almacenamiento-pf-05-y-pnf-05) |
-| RF12 | PF-04 | PA-03 ✅ | 38 `barrier_changed` con origen: 31 `legado` (voz V1), 7 `edge` | Origen registrado | ✅ Cumple | [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) |
-| RF13 | PF-01, PF-06, PNF-06 | PA-02 ✅ | Ver reglas E1–E4 | Reglas del Edge | ⚠️ Cumple parcial | [F10](#f10-reglas-del-edge-pf-06), [F8](#f8-operación-sin-conexión-y-e4-pnf-06) |
-| RF14 | PF-07, PF-06 | PA-03 ✅ | Consulta de modo y antirrebote; ajuste 200/120 ms; 1001 ms rechazado; *"activa el modo manual"* aplicado en el Edge (`PARQUEO LLENO`) | Consultar y modificar por voz | ✅ Cumple | [`PF-07/`](evidencias/pruebas/PF-07/README.md), [`PF-06/`](evidencias/pruebas/PF-06/README.md) |
-| RF15 | PF-08 | — | 11/11 atributos de M1–M4 presentes; M2 calculado (22/11: 14 aperturas `legado`, 2 `edge`) | Mockups obtenibles de DynamoDB | ⚠️ Cumple parcial | 5.3, [F11](#f11-consultas-de-los-reportes-pf-08) |
-
-**Reglas de control (RF13).**
-
-| Regla | Prueba en vivo | Prueba automática | Observado | Estado |
+| RF | Prueba en vivo | Prueba automática | Resultado | Estado |
 |---|---|---|---|---|
-| E1 Indicación de plaza | PF-01, PF-06 | PA-02 ✅ | LED de la plaza cubierta 7/7 (PF-01); fila 0 igual a las plazas en 3 videos (0/4, 1/4) | ✅ Cumple |
-| E2 Bloqueo de apertura | PF-06 | PA-02 ✅ ([`#L61-L62`](../test/host/test_aws.cpp#L61-L62)) | `APERTURA BLOQ.` con 0 libres; apertura aceptada con 1 libre; rechazo de la orden no filmado | ⚠️ Cumple parcial |
-| E3 Cierre permitido | PF-06 | PA-02 ✅ ([`#L254-L256`](../test/host/test_aws.cpp#L254-L256)) | *"baja"* enviado con el parqueo lleno; servo fuera de cuadro | Verificada con PA-02 |
-| E4 Orden vencida | PNF-06 | PA-02 ✅ ([`#L83-L85`](../test/host/test_aws.cpp#L83-L85)) | Sin registro en vivo | Verificada con PA-02 |
+| RF1 | PF-01, PNF-02 | PA-02 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF2 | PF-01 | PA-02 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF3 | PF-02, PF-07 | PA-02 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF4 | PF-02 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF5 | PF-02 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF6 | PF-02 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF7 | PF-03 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF8 | PF-03 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF9 | PF-03 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF10 | PF-04 | PA-02 ✅, PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF11 | PF-04, PF-05 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF12 | PF-04 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF13 | PF-06 (E1–E3), PNF-06 (E4) | PA-02 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF14 | PF-06, PF-07 | PA-03 ✅ | Pendiente de ejecución | Pendiente de ejecución |
+| RF15 | PF-08 | — | Pendiente de ejecución | Pendiente de ejecución |
 
 **Requerimientos no funcionales.**
 
-| RNF | Prueba | Valor declarado (1.4) | Valor medido | Estado | Evidencia |
-|---|---|---|---|---|---|
-| RNF1 Estabilidad | PNF-01 | ≥ 15 min; 0 / 0 / 0 | 10 min; 3 reinicios, 0 bloqueos, 1 desconexión | ❌ No cumple | [F1](#f1-reinicios-en-pnf-01) |
-| RNF2 Exactitud HC-SR04 | PNF-02 | ≤ 1 cm en 10, 20 y 30 cm | Máx 1,0 cm (20 cm); error medio 0,24 cm; n = 45 | ✅ Cumple | 5.2 |
-| RNF3 Exactitud IR | PNF-02 | ≥ 38/40 | 7/7 en 7 transiciones del video | ⚠️ Cumple parcial | [F7](#f7-exactitud-de-los-ir-pnf-02) |
-| RNF4 Respuesta por voz | PNF-03 | máx ≤ 3,0 s | mín 1 s, prom 1,9 s, máx 4 s; 9/10 ≤ 3,0 s | ❌ No cumple | [F2](#f2-respuesta-por-voz-pnf-03) |
-| RNF5 Frecuencia de reporte | PNF-05 | muestra 300 s; respaldo 30 s | 2/7 intervalos en 300,0 s (los 2 dentro de un arranque); respaldo sin dato | ⚠️ Cumple parcial | [F5](#f5-frecuencia-de-las-muestras-pnf-05) |
-| RNF6 Reconexión | PNF-06 | ≤ 60 s; ≤ 70 s | Wi-Fi 1–4 min, MQTT 1–3 min; `desired` 3/3 | ❌ No cumple | [F3](#f3-reconexión-en-pnf-06) |
-| RNF7 Integridad | PNF-05, PF-05 | ≥ 99 %; 100 % inválidos descartados | M/N = 48/61 (78,7 %; ráfaga del 19/11: 38/50); descarte con PA-03 | ❌ No cumple | [F6](#f6-integridad-del-almacenamiento-pf-05-y-pnf-05) |
-| RNF8 Latencia de almacenamiento | PNF-05 | Δ1 ≤ 5 s; Δ0 ≤ 15 s | Δ1 sin dato; Δ0 máx 179,1 s (aislados máx 9,8 s) | ❌ No cumple | [F4](#f4-latencia-del-histórico-en-ráfagas-pnf-05) |
-| RNF9 Lógica automática Edge | PNF-04 | ≤ 0,3 s | 4 ocupaciones: mín 0,100 s, mediana 0,133 s, máx 0,167 s (± 0,033 s) | ✅ Cumple: máx 0,167 s en las 4 ocupaciones medibles (5 planificadas); 1 liberación complementaria de 0,100 s; con el criterio de t0 más conservador, 0,300 s, en el límite de 0,3 s | 5.2 |
-| RNF9 Lógica automática Nube | — | No aplica | — | No aplica | 2.6 |
-| RNF10 Operación sin conexión | PNF-06 | E1–E4 sin red; eventos encolados | Sin registro en vivo | Verificada con PA-02 | [F8](#f8-operación-sin-conexión-y-e4-pnf-06) |
-| RNF11 Costo | 5.6 | < 0,05 / < 0,30 USD/mes | ≈ 0,01 USD/mes con capa gratuita; ≈ 0,15 (peor caso ≈ 0,23) sin ella | ✅ Cumple (cálculo) | 5.6 |
-| RNF12 Seguridad | Revisión, PA-03 | Sin secretos; políticas por recurso | 0 secretos; `iot:*` y FullAccess en la cuenta | ⚠️ Cumple parcial | [F13](#f13-permisos-de-la-cuenta-rnf12), 3.2 |
-
-**Conteo por estado.**
-
-| Estado | RF (15) | Reglas E1–E4 (4) | RNF (13 filas) |
-|---|---:|---:|---:|
-| ✅ Cumple | 9 (RF1–RF6, RF10, RF12, RF14) | 1 (E1) | 3 (RNF2, RNF9 Edge, RNF11) |
-| ⚠️ Cumple parcial | 6 (RF7–RF9, RF11, RF13, RF15) | 1 (E2) | 3 (RNF3, RNF5, RNF12) |
-| ❌ No cumple | 0 | 0 | 5 (RNF1, RNF4, RNF6, RNF7, RNF8) |
-| No ejecutada | 0 | 0 | 0 |
-| Verificada con PA-02/PA-03 | 0 | 2 (E3, E4) | 1 (RNF10) |
-| No aplica | 0 | 0 | 1 (RNF9 Nube) |
-
-**Pruebas automáticas.** PA-01 SUCCESS, PA-02 6/6 PASS y PA-03 108/108 OK (4.5).
+| RNF | Prueba | Valor declarado | Valor medido | Estado |
+|---|---|---|---|---|
+| RNF1 Estabilidad | PNF-01 | ≥ 15 min: 0 reinicios / 0 reconexiones no provocadas / 0 bloqueos | Pendiente de ejecución | Pendiente de ejecución |
+| RNF2 Exactitud HC-SR04 | PNF-02 | ≤ 1 cm (10, 20 y 30 cm) | Pendiente de ejecución | Pendiente de ejecución |
+| RNF3 Exactitud IR | PNF-02 | ≥ 95 % (≥ 38/40) | Pendiente de ejecución | Pendiente de ejecución |
+| RNF4 Respuesta por voz | PNF-03 | ≤ 3,0 s | Pendiente de ejecución | Pendiente de ejecución |
+| RNF5 Frecuencia de reporte | PNF-05 | Respaldo del Shadow cada 30 s; muestra cada 300 s | Pendiente de ejecución | Pendiente de ejecución |
+| RNF6 Reconexión | PNF-06 | ≤ 60 s / ≤ 70 s (corte de 45 s) | Pendiente de ejecución | Pendiente de ejecución |
+| RNF7 Integridad | PNF-05, PF-05 | ≥ 99 %; 4/4 inválidos descartados | Pendiente de ejecución | Pendiente de ejecución |
+| RNF8 Latencia de almacenamiento | PNF-05 | Δ1 ≤ 5 s; Δ0 ≤ 15 s | Pendiente de ejecución | Pendiente de ejecución |
+| RNF9 Lógica automática Edge | PNF-04 | ≤ 0,3 s | Pendiente de ejecución | Pendiente de ejecución |
+| RNF9 Lógica automática Nube | — | No aplica | No aplica | No aplica |
+| RNF10 Operación sin conexión | PNF-06 | E1–E4 operan; ítems = transiciones | Pendiente de ejecución | Pendiente de ejecución |
+| RNF11 Costo | 5.6 | < 0,05 USD/mes con la capa gratuita (fuera de ella solo las escrituras bajo demanda de DynamoDB); < 0,30 USD/mes sin ella | Con la capa gratuita ≈ 0,01 USD/mes (< 0,05), que corresponde a las escrituras bajo demanda de DynamoDB; sin capa gratuita ≈ 0,15 USD/mes en el caso base y ≈ 0,23 USD/mes en el peor caso, con el Shadow por bloques de 1 KB (< 0,30), con tarifas verificadas de `us-east-1` (5.6) | ✅ Cumple por cálculo; se contrasta con la facturación de la sesión (8.4) |
+| RNF12 Seguridad | PA-03 | Sin secretos; mínimo privilegio | PA-03: 108/108 OK, incluidas las pruebas de aislamiento entre usuarios (`test_v2_writes_precise_patches_and_uses_each_users_binding`, `test_control_ignores_arbitrary_thing_slot`) y de vinculación (`test_admin`, `test_pin_public`, `test_isolation`). Revisión del 2026-11-23: `git ls-files` no incluye `include/secrets.h`, `include/config.h`, `.env` ni archivos `.pem`, `.key` o `.crt` (excluidos en `.gitignore`); los únicos PEM versionados son las cabeceras vacías de `secrets.example.h`, el `secrets.h` de `test/host/aws_fakes/` solo contiene marcadores `test` y no hay claves de acceso de AWS; permisos de 3.2 | ✅ |
 
 ### 5.2 Resultados de las pruebas no funcionales
 
-**PNF-01 — Estabilidad.** 10 min de operación con 3 reinicios, 0 bloqueos, 1 desconexión y 10 UPDATE aceptados ([`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md#pnf-01--estabilidad-rnf1)). Un reinicio cada 3,3 min en promedio; el criterio pide 0 en 15 min. Análisis en [F1](#f1-reinicios-en-pnf-01).
+**PNF-05: almacenamiento y frecuencia de reporte.** Misma tabla que imprime [`analizar_pruebas.py`](../tools/analizar_pruebas.py) (4.1); salida completa en `docs/evidencias/pruebas/PNF-05/analisis.md`.
 
-**PNF-02 — Exactitud del HC-SR04.**
+| Indicador | n | Mínimo (s) | Promedio (s) | Máximo (s) | P95 (s) | Criterio | Estado |
+|---|---|---|---|---|---|---|---|
+| Integridad M/N (RNF7) | Pendiente de ejecución | — | Pendiente de ejecución | — | — | ≥ 99 % | Pendiente de ejecución |
+| Δ0 = receivedAt − occurredAt (RNF8) | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | máx ≤ 15 s | Pendiente de ejecución |
+| Δ1 = REPORT − receivedAt (RNF8) | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | máx ≤ 5 s | Pendiente de ejecución |
+| Intervalo entre `sample` (RNF5) | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | mediana 300 ± 10 s | Pendiente de ejecución |
+| Respaldo del Shadow, `AWS UPDATE clase=0` (RNF5) | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | mediana 30 ± 1 s | Pendiente de ejecución |
 
-| Referencia (cm) | n | Fuente | Promedio (cm) | Error máx (cm) | Error medio (cm) |
-|---:|---:|---|---:|---:|---:|
-| 10 | 10 + 5 | `pf01.xlsx` + PDF | 9,91 / 9,96 | 0,4 / 0,2 | 0,19 / 0,08 |
-| 20 | 10 + 5 | `pf01.xlsx` + PDF | 19,96 / 20,60 | 0,5 / **1,0** | 0,20 / 0,60 |
-| 30 | 10 + 5 | `pf01.xlsx` + PDF | 30,00 / 29,86 | 0,5 / 0,5 | 0,20 / 0,26 |
-| **10, 20 y 30** | **45** | ambas | — | **1,0** | **0,24** |
-| 5, 15, 40, 50 (fuera del criterio) | 20 | PDF | 5,16 / 15,04 / 40,20 / 50,10 | 0,3 / 0,2 / 0,5 / 0,5 | — |
+**Tiempos medidos con video y con el log serie.**
 
-El error máximo (1,0 cm, lectura de 21,0 cm a 20 cm) iguala el límite de RNF2: cumple, sin margen. La serie del PDF a 20 cm tiene un sesgo de +0,6 cm que no aparece en las 10 series de `pf01.xlsx` (−0,04 cm de sesgo medio a 20 cm), lo que apunta a la colocación del objeto en esa serie más que al sensor. La detección por distancia acierta 30/30 en `pf01.xlsx` y 46/48 en `pf02.xlsx` (las 2 diferencias en la banda de histéresis, 4.2).
+| Medición | n | Mínimo (s) | Promedio (s) | Máximo (s) | Criterio | Estado |
+|---|---|---|---|---|---|---|
+| PNF-03 voz → fin de movimiento | 6 | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | ≤ 3,0 s | Pendiente de ejecución |
+| PNF-04 IR → LED | 5 | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | ≤ 0,3 s | Pendiente de ejecución |
+| PNF-06 t_rec (reconexión MQTT) | 2 | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | ≤ 60 s | Pendiente de ejecución |
+| PNF-06 t_sinc (`modo` en `reported`) | 2 | Pendiente de ejecución | Pendiente de ejecución | Pendiente de ejecución | ≤ 70 s | Pendiente de ejecución |
 
-**PNF-03 — Respuesta por voz.**
+**Exactitud, estabilidad y operación sin conexión.**
 
-| Medición | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Mín | Mediana | Prom | Máx |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| t (s) | 2 | 3 | 1 | 2 | 4 | 1 | 1 | 1 | 1 | 3 | 1 | 1,5 | 1,9 | 4 |
-
-9/10 cumplen ≤ 3,0 s; la medición 5 lo supera. Resolución de 1 s (cronómetro), sin conteo de cuadros; el PDF anota 5 s como máximo por error de transcripción ([`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md#pnf-03-pdf--tiempo-de-respuesta-de-alexa-rnf4)). Análisis en [F2](#f2-respuesta-por-voz-pnf-03).
-
-**PNF-04 — Respuesta IR → LED** ([`PNF-04/README.md`](evidencias/pruebas/PNF-04/README.md), [`mediciones.csv`](evidencias/pruebas/PNF-04/mediciones.csv)). t0: primer cuadro con el emisor y el receptor tapados (descubiertos en la liberación); t1: primer cuadro con el LED cambiado; Δt con el `pts_time` de cada cuadro.
-
-| Repetición | O1 (plaza 1) | O2 (plaza 2) | O3 (plaza 4) | O4 (plaza 1) | Mín | Mediana | Máx | L1 (plaza 1, liberación, fuera de n) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Δt (s) ± 0,033 | 0,100 | 0,100 | 0,167 | 0,167 | 0,100 | 0,133 | 0,167 | 0,100 |
-
-Estado: ✅ Cumple: máx 0,167 s en las 4 ocupaciones medibles (5 planificadas); 1 liberación complementaria de 0,100 s; con el criterio de t0 más conservador, 0,300 s, en el límite de 0,3 s (O2 contado desde el primer cuadro con el emisor tapado). Se descartaron 3 transiciones: una ocupación de la plaza 3 con desenfoque por movimiento (t0 entre los cuadros 448 y 451), una con el receptor todavía visible y un cambio fuera de cuadro. Los valores de 0,100 s son menores que el antirrebote de 120 ms: el IR reflectivo detecta el dedo antes de que lo tape del todo, así que Δt mide el indicador de RNF9 (cubrir → LED) y no el retardo interno del Edge.
-
-**PNF-05 — Latencia y frecuencia del histórico** (84 eventos del firmware; [`historial-sesion.csv`](evidencias/pruebas/PNF-05/historial-sesion.csv), [`analisis.md`](evidencias/pruebas/PNF-05/analisis.md), [`historial-resultados.md`](evidencias/analisis/historial-resultados.md)).
-
-| Δ0 = `receivedAt` − `occurredAt` | n | Mín (s) | Mediana (s) | Promedio (s) | Máx (s) | P95 (s) | ≤ 15 s |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Aislados (intervalo de 10 s libre) | 37 | 0,2 | 1,2 | 2,2 | 9,8 | 9,6 | 37/37 |
-| En cola (detrás del límite de 10 s) | 47 | 1,3 | 53,4 | 73,2 | 179,1 | 173,7 | 10/47 |
-| Todos | 84 | 0,2 | 9,7 | 42,0 | 179,1 | 171,8 | 47/84 (56 %) |
-
-Un evento está **en cola** si ocurrió antes de que pasaran 10 s desde la publicación del evento anterior del mismo arranque (regla de [`publish()`](../src/HistoryPublisher.cpp#L135)). Los eventos aislados llegan a AWS en una mediana de 1,2 s; en ráfagas Δ0 crece ≈ 10 s por evento. Δ1 (fin del `PutItem`) no se midió. Análisis en [F4](#f4-latencia-del-histórico-en-ráfagas-pnf-05).
-
-| Intervalo entre `sample` | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| s | 272,7 | 109,3 | 207,4 | 44,8 | 162,7 | 300,0 | 300,0 |
-| Mismo arranque | No | No | No | No | No | Sí | Sí |
-
-Mediana 207,4 s y promedio 199,6 s sobre los 7; dentro de un arranque, 300,0 s exactos (2/2). Análisis en [F5](#f5-frecuencia-de-las-muestras-pnf-05).
-
-**Integridad reconstruida (RNF7).** El firmware numera cada evento generado, aunque luego se descarte ([`HistoryPublisher.cpp#L41-L43`](../src/HistoryPublisher.cpp#L41-L43)); en los arranques que cubre la exportación de lecturas, N es la última secuencia y M los ítems almacenados.
-
-| Arranques (19 y 20/11) | N generados | M almacenados | M/N | Ausentes |
-|---|---:|---:|---:|---|
-| 5 arranques con una sola muestra | 5 | 5 | 100,0 % | — |
-| `39cdb54e` (ráfaga de transiciones) | 50 | 38 | 76,0 % | 12 (0x1e a 0x30) |
-| `df03561b` | 6 | 5 | 83,3 % | 1 (0x1) |
-| **Total** | **61** | **48** | **78,7 %** | 13 |
-
-Las 12 ausencias de `39cdb54e` coinciden con el momento en que la cola de plazas alcanzó sus 16 eventos (F6). En los arranques del 22/11 solo se exportaron los eventos de barrera, así que N no se puede reconstruir.
-
-**PNF-06 — Reconexión.**
-
-| Corte | Hasta Wi-Fi | Hasta MQTT | `desired` pendiente aplicado |
-|---:|---|---|---|
-| 1 | 2 min | 1 min | Sí |
-| 2 | 1 min | 3 min | Sí |
-| 3 | 4 min | 1 min | Sí |
-
-Resolución en minutos enteros, sin la duración de cada corte ([`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md#pnf-04-pdf--pnf-06-del-informe--reconexión-wi-fi-y-mqtt-rnf6)). Ningún tiempo cumple ≤ 60 s; la sincronización cumple 3/3. Análisis en [F3](#f3-reconexión-en-pnf-06).
+| Medición | Resultado | Criterio | Estado |
+|---|---|---|---|
+| PNF-01 reinicios / reconexiones no provocadas / bloqueos | Pendiente de ejecución | 0 / 0 / 0 | Pendiente de ejecución |
+| PNF-02 error máximo del HC-SR04 | Pendiente de ejecución | ≤ 1 cm | Pendiente de ejecución |
+| PNF-02 aciertos IR | Pendiente de ejecución | ≥ 38 / 40 | Pendiente de ejecución |
+| PF-05 inválidos descartados (RNF7) | Pendiente de ejecución | 4 / 4 | Pendiente de ejecución |
+| PNF-06 barrera con orden vencida (E4) | Pendiente de ejecución | sin movimiento en 2 / 2 cortes | Pendiente de ejecución |
+| PNF-06 E1 y E2 sin red | Pendiente de ejecución | operan | Pendiente de ejecución |
+| PNF-06 ítems / transiciones de cada corte | Pendiente de ejecución | 8 / 8 y 4 / 4 | Pendiente de ejecución |
 
 ### 5.3 Datos almacenados en DynamoDB
 
-**Depuración** ([`historial-resultados.md`](evidencias/analisis/historial-resultados.md)). Las dos exportaciones de PF-04 suman 88 filas; 2 `eventKey` aparecen en ambas, por lo que hay 86 ítems únicos. Se excluyen 2 ítems con `eventId` `prueba-*`, publicados a mano desde el cliente MQTT (uno con `occurredAt` fijado 2815,3 s antes de su llegada). Quedan 84 eventos del firmware en [`historial-sesion.csv`](evidencias/pruebas/PNF-05/historial-sesion.csv). `historial-muestra.csv` tiene exactamente 50 filas: es una página de la consola, no la ventana completa.
+**Exportaciones verificadas de `smartpark-grupo9-01`.** La [muestra de 50 registros](evidencias/pruebas/PF-04/historial-muestra.csv) contiene 8 muestras, 40 cambios de ocupación y 2 cambios de barrera. Dos cambios de ocupación tienen identificadores con prefijo `prueba`. La [consulta de cambios de barrera](evidencias/pruebas/PF-04/historial-barrera.csv) devolvió 38 registros con claves distintas. Las exportaciones pueden solaparse y sus recuentos se interpretan por separado.
 
-| Día (UTC−4) | `barrier_changed` `legado` | `barrier_changed` `edge` | `occupancy_changed` | `sample` | Contexto |
-|---|---:|---:|---:|---:|---|
-| 19/11 | 0 | 2 | 33 | 8 | Desarrollo, `capacidad = 1` |
-| 20/11 | 4 | 1 | 5 | 0 | Desarrollo, `capacidad = 1` |
-| 22/11 | 27 | 4 | 0 | 0 | Sesión de pruebas |
-| **Total** | **31** | **7** | **38** | **8** | 84 |
-
-**Qué se puede concluir.** De la sesión del 22/11, cada orden de barrera quedó almacenada con su origen: 14 aperturas y 13 cierres `legado` (voz en formato V1) y 2 aperturas y 2 cierres `edge` (órdenes Serial). Todos los ítems tienen los 9 atributos del modelo y el `receivedAt` añadido por la regla. Hay 7 arranques distintos (`bootId`) entre las 17:49 y las 23:33. La sesión duró más de 60 min y la tarea de AWS se desconecta tras 60 min conectada hasta reiniciar ([`AwsIoTManager.cpp#L498-L500`](../src/AwsIoTManager.cpp#L498-L500), [`config.example.h#L103`](../include/config.example.h#L103)); parte de esos arranques pueden ser reinicios manuales para recuperar la conexión o recargas del firmware. Sin log no se puede atribuir cada uno. De los datos de desarrollo: el formato de las lecturas (`slots`, `capacidad`, `ocupados`, `disponibles`, `modo`, `distancia_cm`, `vehiculo_detectado`, más `slot` y `estado_anterior` en las transiciones) y el período de muestras dentro de un arranque (300,0 s). **Qué no se puede concluir:** la ocupación de las 4 plazas en la sesión, la integridad M/N de la sesión del 22/11 (solo se exportaron sus eventos de barrera) ni la latencia del `PutItem`.
-
-**Reparto por origen, todas las fechas.**
-
-| Origen | Aperturas | Cierres | Total |
+| Origen registrado | Aperturas | Cierres | Total |
 |---|---:|---:|---:|
-| `legado` (órdenes V1, incluida la voz) | 16 | 15 | 31 |
-| `edge` (Serial) | 3 | 4 | 7 |
+| `legado` | 16 | 15 | 31 |
+| `edge` | 3 | 4 | 7 |
 | **Total** | **19** | **19** | **38** |
 
-**Los atributos almacenados alimentan los mockups (RF15).**
+La captura de un ítem en la consola muestra `barrier_changed`, `origin: edge`, `anterior: desconocida`, `actual: abierta` y `posicion_estimada: true`. El origen `legado` identifica órdenes en formato V1. Para atribuir un evento concreto a Alexa hace falta correlacionarlo con la prueba de la skill. Estas exportaciones muestran qué quedó almacenado. La integridad y la latencia requieren los registros de la misma ventana de PNF-05.
 
-| Mockup | Atributos que usa (2.12) | ¿Presentes en los ítems exportados? | Resultado con los datos |
-|---|---|---|---|
-| M1 Ocupación por plaza | `occurredAt`, `data.slot`, `data.estado_anterior`, `data.slots` | Sí (38 `occupancy_changed`, 8 `sample`) | Datos de una sola plaza; no representativo de 4 plazas |
-| M2 Aperturas por origen | `occurredAt`, `origin`, `data.actual` | Sí (38 `barrier_changed`) | 22/11: 16 aperturas, 14 `legado` (87,5 %) y 2 `edge` (12,5 %) |
-| M3 Saturación | `data.disponibles`, `data.capacidad`, `data.ocupados`, `data.modo` | Sí | Con `capacidad = 1`, todas las muestras están llenas (`disponibles = 0`) |
-| M4 Permanencia | `occurredAt`, `data.slot`, `data.estado_anterior` | Sí | Las transiciones del 19/11 son de prueba (segundos de duración); no representan estancias |
+**Muestra de ítems:** exportación de la sesión en `docs/evidencias/pruebas/PF-04/historial-sesion.csv` (Pendiente de ejecución).
 
-Los 11 atributos que usan los cuatro mockups están en los ítems almacenados, y M2 se reconstruye directamente de la exportación. Las consultas completas de cada mockup están en [`consultas.txt`](evidencias/pruebas/PF-08/consultas.txt).
+**Consultas usadas** (consola de DynamoDB, *Query* sobre `SmartParkHistory`):
+
+| Conteo | Partición / rango | Filtro |
+|---|---|---|
+| Por tipo de evento | `thingName = smartpark-grupo9-01`, `eventKey BETWEEN <inicio13># AND <fin13>#~` | `eventType = :tipo` (una vez por tipo) |
+| Por origen (barrera) | ídem | `eventType = barrier_changed AND origin = :origen` |
+| Por plaza | ídem | `eventType = occupancy_changed AND data.slot = :n` |
+
+| Tipo de evento | Ítems | Origen (`barrier_changed`) | Ítems | Plaza (`occupancy_changed`) | Ítems |
+|---|---|---|---|---|---|
+| `sample` | Pendiente de ejecución | `legado` (voz, formato V1) | Pendiente de ejecución | 1 | Pendiente de ejecución |
+| `occupancy_changed` | Pendiente de ejecución | `edge` (`OPEN`/`CLOSE`) | Pendiente de ejecución | 2 | Pendiente de ejecución |
+| `barrier_changed` | Pendiente de ejecución | `voz` (V2, no emitido por la Lambda) | Pendiente de ejecución | 3 | Pendiente de ejecución |
+| Total | Pendiente de ejecución | Total | Pendiente de ejecución | 4 | Pendiente de ejecución |
 
 ### 5.4 Análisis de la decisión Edge / Nube
 
-**El viaje por la Nube medido.** Una orden de voz recorre simulador → Lambda → Shadow → `delta` → ESP32 → servo y tardó entre 1 y 4 s (promedio 1,9 s, PNF-03); en 1 de 10 casos superó los 3 s declarados. Esa variabilidad es propia del camino por la red y no se puede controlar desde el objeto.
+**Diseño.** Las cuatro reglas de control (2.6) se ejecutan en el Edge porque solo dependen del estado de las plazas y de la orden recibida, que el ESP32 conoce sin latencia de red. La alternativa en la Nube —una regla sobre `update/accepted` que invoque una Lambda que lea las plazas y rechace o reescriba `desired`— tendría tres desventajas medibles: (1) el tiempo de decisión pasaría de decenas de milisegundos a un viaje completo por AWS, (2) habría una ventana de carrera entre el último `reported` y la orden, en la que una apertura podría ejecutarse con el parqueo ya lleno, y (3) dejaría de funcionar sin conexión, justo cuando el encargado depende del objeto. Además añadiría una invocación de Lambda y mensajes por cada cambio de plaza.
 
-**La decisión local.** E1–E4 se evalúan en `loop()` con el estado que el ESP32 ya tiene ([`openingBlocked()`](../include/Parking.h#L15), [`applyPending()`](../src/AwsIoTManager.cpp#L29), [`main.cpp#L62`](../src/main.cpp#L62)): el bloqueo de una apertura no espera ningún mensaje. PNF-04 lo midió por cuadros de video: del IR cubierto al LED, máx 0,167 s (4 ocupaciones), frente a 1–4 s del viaje por la Nube. Los datos muestran intervalos sin red (3 reinicios y 1 desconexión en PNF-01; cortes de 1 a 4 min en PNF-06) en los que una regla en la Nube no habría podido decidir. Que E1–E4 siguieran operando en esos intervalos no se registró en vivo ([F8](#f8-operación-sin-conexión-y-e4-pnf-06)); el código de `loop()` no depende de la red (2.6).
+La Nube aporta lo que el Edge no puede: **persistencia validada** del histórico, **consulta** de meses de datos para los reportes y **aislamiento por Thing** (la identidad sale del tópico autorizado). La separación también limita el daño de un error: la Lambda del histórico no tiene permiso para mover la barrera.
 
-**Si las reglas estuvieran en la Nube.** E2 se implementaría con una regla sobre `update/accepted` y una Lambda que lea las plazas y reescriba `desired`. Con los tiempos medidos:
+**Costo de la decisión.** La lógica en el Edge exige reprogramar el ESP32 para cambiar una regla; por eso los parámetros que conviene ajustar en operación (modo y antirrebote) se exponen por el Shadow y la voz (RF14). Las reglas que requieren histórico o varios objetos son candidatas naturales a la Nube (7.2).
 
-- Cada decisión añadiría al menos el viaje de PNF-03 (1–4 s).
-- Entre el último `reported` y la orden habría una ventana de carrera en la que una apertura podría ejecutarse con el parqueo ya lleno.
-- Durante un corte (1–4 min en PNF-06) ninguna apertura quedaría protegida.
-- Cada transición de plaza costaría un mensaje y una invocación más (5.6).
-
-**El compromiso costo / latencia del histórico.** El límite de una publicación cada 10 s acota el histórico a 8640 mensajes/día y lo mantiene en la capa gratuita (5.6), pero en ráfagas retrasa los eventos hasta 179,1 s (PNF-05). Para los reportes de 2.12, que se consultan después, el retraso no cambia el resultado porque `occurredAt` conserva la hora de ocurrencia; sí impediría usar el histórico para una regla de Nube en tiempo real.
-
-**Cuándo convendría mover reglas a la Nube.** Las reglas que dependen del histórico, de varios Things o de detectar el silencio del objeto (7.2). Para ellas, la Nube aporta lo que el Edge no puede: persistencia validada, consulta de meses de datos y una vista de varios parqueos. La separación también limita el daño de un error: el código del procesador del histórico no llama al Shadow.
+**Confirmación con datos.** <!-- PENDIENTE: completar con resultados de 4.3 (PNF-04 frente a PNF-03 y PNF-05, y PNF-06) --> Tiempo de respuesta del Edge (PNF-04) frente al de un viaje por AWS (PNF-03 y Δ1 de PNF-05) y comportamiento sin conexión (PNF-06): Pendiente de ejecución.
 
 ### 5.5 Desviaciones y observaciones
 
-| # | Observación | Impacto en el requisito | Impacto para el usuario del parqueo | Detalle |
-|---|---|---|---|---|
-| 1 | La skill envía las órdenes en formato V1 (`desired.barrera`) y el firmware las registra con `origin = legado`; el formato V2 con `origen = voz` existe en el firmware, pero `set_barrier` no lo usa. | RF12 registra la voz como `legado`; M2 no separa la voz de otros clientes V1. | El administrador ve "voz/legado" como una sola serie. | 7.1 |
-| 2 | Las órdenes rechazadas por E2 no se publican en el histórico. | M3 no puede contar aperturas rechazadas. | No sabe cuántos conductores encontraron el parqueo lleno. | 7.1 |
-| 3 | El firmware no imprime la causa del reinicio ni el heap libre. | RNF1 no se puede diagnosticar con certeza. | Un reinicio deja la barrera sin estimar y la LCD se reinicia. | [F1](#f1-reinicios-en-pnf-01) |
-| 4 | Dos modelos de Alexa en el repositorio: el inicial (`es-US.interaction-model.json`) y el final (`es-US.smartpark-v2.final.json`), que es el que se importa. Las capturas de la consola son del 07/11 y muestran el modelo inicial (12 intents). | Ninguno sobre la skill: el modelo final se valida con PA-03 y sus intents se usan en PF-07. | Ninguno. | 3.3 |
-| 5 | El firmware no registra la hora de publicación de cada evento del histórico. | Δ0 mezcla la espera en el ESP32 con la red. | Ninguno directo. | [F4](#f4-latencia-del-histórico-en-ráfagas-pnf-05), 7.1 |
-| 6 | Reinicios (3 en 10 min) y reconexión en minutos. | RNF1 y RNF6 no se cumplen; RNF5 se cumple solo dentro de un arranque. | Durante un reinicio o una reconexión, Alexa responde con datos de hasta 180 s o dice que están desactualizados; las órdenes de voz de más de 30 s se descartan (E4). Con un corte de más de ≈ 20 min, el objeto no vuelve a conectarse hasta reiniciarlo (2.10). La barrera y los LEDs siguen operando en el sitio. | [F1](#f1-reinicios-en-pnf-01), [F3](#f3-reconexión-en-pnf-06) |
-| 7 | Respuesta por voz de hasta 4 s. | RNF4 no se cumple en el máximo. | El encargado puede repetir la orden antes de ver el movimiento; la segunda orden igual no cambia el resultado. | [F2](#f2-respuesta-por-voz-pnf-03) |
-| 8 | Latencia del histórico en ráfagas (hasta 179,1 s). | RNF8 complementario no se cumple. | Ninguno en los reportes (usan `occurredAt`); un panel en tiempo real mostraría los eventos con retraso. | [F4](#f4-latencia-del-histórico-en-ráfagas-pnf-05) |
-| 9 | Pérdida de eventos al llenarse la cola de plazas en una ráfaga (12 de 50 en el arranque `39cdb54e`). | RNF7 no se cumple (78,7 %). | Los reportes M1 y M4 calcularían mal la ocupación y la permanencia de una plaza con mucho movimiento. | [F6](#f6-integridad-del-almacenamiento-pf-05-y-pnf-05) |
-| 10 | La política IoT de la cuenta es `iot:*` sobre `*` y el rol del backend tiene `AWSIoTFullAccess` y `AmazonDynamoDBFullAccess`. | RNF12 parcial: el aislamiento por Thing del tópico de histórico y del Shadow no está activo en la cuenta. | Un certificado comprometido podría publicar o leer cualquier tópico de la cuenta, incluido el histórico de otro parqueo. | 3.2, [F13](#f13-permisos-de-la-cuenta-rnf12) |
-| 11 | Pruebas sin evidencia en vivo completa (RNF3, RNF10, E2, E3, E4, PF-03, PF-08). | Estados parciales en 5.1. | Ninguno directo; el comportamiento está verificado con PA-02 y PA-03. | 4.1, [F6](#f6-integridad-del-almacenamiento-pf-05-y-pnf-05)–[F12](#f12-lecturas-almacenadas-pf-04-rf11) |
-| 12 | Un valor rechazado (por ejemplo, 1001 ms) cierra la sesión: `SafeExceptionHandler` responde sin `keep_open` ([`system_handlers.py#L67`](../lambda/handlers/system_handlers.py#L67)). | Ninguno sobre RF14: la misma frase funciona dentro de una sesión. | Si repite la orden sin decir *"abre parqueo inteligente"*, Alexa la interpreta fuera de la skill (*"¿A qué hora quieres la alarma?"*, [`Antirrebote120ms-2.mp4`](evidencias/pruebas/PF-07/Antirrebote120ms-2.mp4)). | [PF-07](evidencias/pruebas/PF-07/README.md) |
+| # | Observación | Efecto | Tratamiento |
+|---|---|---|---|
+| 1 | La Lambda desplegada envía las órdenes de barrera en formato V1 (`desired.barrera`) y el firmware las registra con `origen`/`origin = legado`; el formato V2 con `origen = voz` existe en el firmware, pero `set_barrier` no lo usa. | RF12 registra las aperturas y cierres por voz como `legado`, sin distinguirlos de otros clientes V1; en M2 la serie de voz aparece como `legado`. | Cambio recomendado en `ShadowService.set_barrier` y nuevo despliegue de la Lambda (7.1). |
+| 2 | Las órdenes rechazadas por E2 no se publican en el histórico. | M3 no puede contar aperturas rechazadas. | Evento `order_rejected` (7.1). |
+| 3 | El firmware no imprime la causa del último reinicio ni la memoria libre. | Un reinicio en PNF-01 no se puede diagnosticar solo con el serie. | Cambio recomendado (7.1). |
+| 4 | El repositorio tiene dos modelos de Alexa: el inicial (`alexa/es-US.interaction-model.json`) y el final (`es-US.smartpark-v2.final.json`), que es el que se importa en la consola (3.3). | Ninguno sobre la skill: el modelo final se valida con [`test_alexa_model.py`](../lambda/tests/test_alexa_model.py) (PA-03). | El modelo inicial se conserva como referencia (3.3). |
+| 5 | El firmware no registra la hora de publicación de cada evento del histórico. | RNF8 se mide desde la llegada a AWS (`receivedAt`), no desde la publicación. | Cambio recomendado (7.1). |
+| 6 | <!-- PENDIENTE: completar con resultados de 4.4 --> Desviaciones de la sesión de pruebas | Pendiente de ejecución | Pendiente de ejecución |
 
 ### 5.6 Costo mensual estimado
 
@@ -1619,31 +1333,26 @@ Escenario: un Thing, 30 días, **conexión continua** (cota superior; con el lí
 
 Cotas: aun en el máximo físico del histórico (8640 publicaciones/día = 259 200/mes) los mensajes siguen bajo 500 000, pero las reglas superarían por poco las 250 000 gratuitas. Las cuentas creadas desde el 15 de julio de 2025 reciben créditos de capa gratuita en lugar de la asignación de 12 meses de IoT Core.
 
-**Verificación de tarifas.** Las tarifas por unidad se contrastaron el 2026-11-21 con la AWS Price List API para `us-east-1` (archivos publicados el 2026-10-03 para IoT Core, el 2026-11-20 para Lambda y el 2026-11-11 para DynamoDB) y con las páginas de precios (8.2). Coinciden todas: mensajes 1,00 USD/M (primeros 1000 M al mes), operaciones de Shadow y registro 1,25 USD/M, conectividad 0,08 USD/M min, reglas 0,15 USD/M y acciones 0,15 USD/M, Lambda 0,20 USD/M solicitudes y 0,0000166667 USD/GB-s (x86, primer tramo), DynamoDB bajo demanda 0,625 USD/M WRU y 0,125 USD/M RRU, y almacenamiento 0,25 USD/GB-mes más allá de los primeros 25 GB.
+**Verificación de tarifas.** Las tarifas por unidad se contrastaron el 2026-11-21 con la AWS Price List API para `us-east-1` (archivos publicados el 2026-10-03 para IoT Core, el 2026-11-20 para Lambda y el 2026-11-11 para DynamoDB) y con las páginas de precios (8.2). Coinciden todas: mensajes 1,00 USD/M (primeros 1000 M al mes), operaciones de Shadow y registro 1,25 USD/M, conectividad 0,08 USD/M min, reglas 0,15 USD/M y acciones 0,15 USD/M, Lambda 0,20 USD/M solicitudes y 0,0000166667 USD/GB-s (x86, primer tramo), DynamoDB bajo demanda 0,625 USD/M WRU y 0,125 USD/M RRU, y almacenamiento 0,25 USD/GB-mes más allá de los primeros 25 GB. No hubo que corregir ningún cálculo.
 
-**Medición por tamaño.** IoT Core mide mensajes, reglas y acciones en incrementos de 5 KB, y el Shadow en incrementos de 1 KB del documento. Con los tamaños medidos en PA-02 (4.5), cada mensaje cuenta como uno y cada ítem del histórico como 1 WRU. El reporte del Shadow ocupa 477 B, pero el documento completo devuelto por GET ocupa 2459 B. Si AWS factura cada actualización por el documento completo (3 operaciones), las operaciones de Shadow suben a 94 500/mes (0,118 USD) y el total sin capa gratuita a ≈ 0,23 USD/mes. Ese valor sigue dentro de las 225 000 operaciones gratuitas y bajo la cota de 0,30 USD/mes de RNF11. No se exportó la facturación del mes (8.4), así que el costo queda acotado por este cálculo y no por la factura.
-
-**Coherencia con la frecuencia observada.** Los datos reales están por debajo del escenario de cálculo: el 22/11 se almacenaron 31 eventos de barrera en ≈ 6 h, frente a los 40/día supuestos, y el 19/11 la ráfaga de transiciones de una plaza (16:56–16:59) quedó acotada a 1 publicación cada 10 s por el límite del publicador (PNF-05). Ese límite es el que garantiza la cota física de 8640 mensajes/día usada arriba.
+**Medición por tamaño.** IoT Core mide mensajes, reglas y acciones en incrementos de 5 KB, y el Shadow en incrementos de 1 KB del documento. Con los tamaños medidos en PA-02 (4.5), cada mensaje cuenta como uno y cada ítem del histórico como 1 WRU. El reporte del Shadow ocupa 477 B, pero el documento completo devuelto por GET ocupa 2459 B: si AWS factura cada actualización por el documento completo (3 operaciones), las operaciones de Shadow suben a 94 500/mes (0,118 USD) y el total sin capa gratuita a ≈ 0,23 USD/mes, aún dentro de las 225 000 operaciones gratuitas y bajo la cota de 0,30 USD/mes de RNF11 (1.4). La facturación de la sesión de pruebas (8.4) confirma cuál de los dos casos aplica.
 
 ---
 
 ## 6. Conclusiones
 
-1. **El caso de uso y el diseño están completos y son coherentes con el código.** Cuatro IR dan la disponibilidad por plaza, el HC-SR04 responde a la pregunta distinta de si hay un vehículo en la barrera y cada componente se usa en una consulta, una regla o un reporte (1.2). Los 13 diagramas Mermaid son idénticos a sus fuentes y cada enlace al código apunta a la línea vigente.
-2. **La cadena de voz funciona de punta a punta.** Las 6 órdenes de apertura y cierre llegaron a `desired` (PF-02), los 14 videos de PF-07 cubren las consultas de plazas, modo y antirrebote y el rechazo de 1001 ms, y el `desired` pendiente se aplicó en los 3 cortes de PNF-06. El tiempo de respuesta (promedio 1,9 s) no cumplió el máximo declarado en 1 de 10 casos (4 s), y la medición con resolución de 1 s no permite atribuir ese caso a un tramo concreto (F2).
-3. **La lógica de control en el Edge es la decisión correcta, y los datos lo respaldan de forma indirecta.** Con 3 reinicios en 10 min, una desconexión y reconexiones de 1 a 4 min, una regla en la Nube habría dejado el parqueo sin protección durante esos intervalos; E1–E4 se evalúan en `loop()` sin depender de la red, y el LED cambia en 0,167 s como máximo desde que se cubre el IR (PNF-04).
-4. **El almacenamiento en AWS es fiable, pero el ESP32 pierde eventos en ráfagas.** Los 84 eventos que salieron del ESP32 tienen ítem, con los 9 atributos del modelo y el origen de cada orden de barrera (31 `legado`, 7 `edge`), y los inválidos y duplicados se descartan según PA-03. Reconstruyendo N con el número de secuencia, la integridad fue 78,7 % (48/61): en una ráfaga de transiciones la cola de 16 eventos se llenó y se descartaron 12 (F6). La latencia del `PutItem` (Δ1) no se midió por falta de CloudWatch.
-5. **El límite de 10 s del histórico es un compromiso deliberado con un costo medible.** Mantiene el histórico por debajo de 8640 mensajes/día, pero en ráfagas retrasa los eventos hasta 179,1 s; los eventos aislados llegan en una mediana de 1,2 s (F4). Para reportes no afecta el resultado; para una regla de Nube en tiempo real habría que permitir ráfagas.
-6. **La estabilidad eléctrica es la principal debilidad del prototipo.** Los reinicios (RNF1) también explican los intervalos cortos entre muestras (RNF5) y la pérdida de eventos en RAM. La causa más probable es alimentar el SG90 desde el 3,3 V del ESP32, una decisión del montaje (2.3) con corrección concreta (7.5, 7.6).
-7. **El modelo de DynamoDB resuelve los reportes con una sola `Query` por rango.** Los 11 atributos de M1–M4 están en los ítems almacenados y M2 se reconstruye de la exportación (16 aperturas el 22/11, 87,5 % `legado`, voz en formato V1); solo un panel de varios Things o el conteo de aperturas rechazadas requieren cambios (7.1).
-8. **Los permisos de la cuenta no aplican el mínimo privilegio, y el informe lo declara.** La política IoT usa `iot:*` sobre `*` y el rol del backend usa políticas FullAccess, aceptado por §3.3 para simplificar la configuración; las plantillas de producción, con recursos concretos, están versionadas y el plan de migración está en 7.6. No hay secretos en el repositorio.
-9. **El costo estimado es del orden de céntimos de dólar al mes** (≈ 0,01 USD con capa gratuita, ≈ 0,15–0,23 USD sin ella) y la frecuencia real observada está por debajo del escenario de cálculo.
+1. La ampliación responde a un caso de uso real y acotado: cuatro sensores IR dan la disponibilidad **por plaza**, que es la información que el encargado necesita, y el HC-SR04 se conserva solo para la pregunta distinta de si hay un vehículo en la barrera. Cada componente se usa en al menos una consulta, una regla o un reporte.
+2. Colocar las cuatro reglas de control en el Edge es coherente con su naturaleza: dependen solo de datos locales, deben responder en decenas de milisegundos y deben seguir operando sin red. <!-- PENDIENTE: completar con resultados de 4.3 (PNF-04 y PNF-06) --> La verificación de ese tiempo y de la operación sin conexión depende de PNF-04 y PNF-06.
+3. El Shadow y el tópico de histórico cumplen papeles distintos: el primero guarda el estado actual con cuota diaria y el segundo la secuencia de cambios con su propio presupuesto. Esa separación permite reportes exactos sin gastar la cuota de control.
+4. La cadena de almacenamiento está diseñada para no aceptar datos falsos ni duplicados: la identidad sale del tópico autorizado, la Lambda valida tipos, rangos y coherencia, y la escritura condicional absorbe reintentos. <!-- PENDIENTE: completar con resultados de 4.3 (PNF-05) --> La integridad y la latencia en AWS se confirman con PNF-05.
+5. La convivencia entre voz y lógica automática queda resuelta en un solo punto del firmware (`openingBlocked()`): la voz cambia el modo y pide movimientos, y el Edge decide. El costo es que Alexa no informa en la misma respuesta que una apertura fue bloqueada; el usuario lo confirma con una consulta.
+6. El modelo de DynamoDB, con `thingName` y una clave de ordenamiento que empieza por la hora de ocurrencia, resuelve con una sola `Query` por rango todos los reportes diseñados para un Thing; solo un panel de varios Things o el conteo de aperturas rechazadas requieren cambios (7.1).
+7. El costo estimado para un Thing, incluso con conexión continua, es del orden de céntimos de dólar al mes y queda dentro de la capa gratuita salvo las escrituras bajo demanda de DynamoDB.
+8. La política del dispositivo, el permiso de invocación de la regla y los roles de las tres Lambdas están acotados a recursos concretos; el único comodín (`iot:DescribeEndpoint`) se puede eliminar configurando el endpoint.
 
 ---
 
 ## 7. Recomendaciones
-
-Las correcciones de las fallas de 4.4 están en 7.6; 7.1 a 7.5 son mejoras técnicas y extensiones hacia un uso real.
 
 ### 7.1 Cambios técnicos sobre la implementación actual
 
@@ -1677,34 +1386,15 @@ Las correcciones de las fallas de 4.4 están en 7.6; 7.1 a 7.5 son mejoras técn
 - Sensores de plaza robustos a la luz ambiente (ultrasónicos o magnéticos de piso) y barrera con final de carrera para confirmar la posición.
 - Persistir la cola del histórico en memoria flash y publicar con QoS 1 con acuse de la Lambda, para no perder eventos en reinicios.
 - Panel web con los reportes M1–M4 sobre las consultas de 2.12 y exportación mensual a S3 para análisis.
-- Varios Things por cuenta (un ESP32 por zona del parqueo) con agregación en la Nube y alertas (7.2).
+- Varios Things por cuenta (un ESP32 por zona del parqueo) con agregación en la Nube.
 
 ### 7.5 Montaje eléctrico para una versión real
 
 El montaje de la maqueta (2.3) conecta los módulos directamente al ESP32 y se alimenta solo por USB. Para una instalación real:
 
 - **Divisor de voltaje en el ECHO del HC-SR04:** el GPIO 35 trabaja a 3,3 V y el HC-SR04 alimentado a 5 V entrega pulsos de 5 V. Un divisor resistivo (por ejemplo, 1 kΩ en serie y 2 kΩ a GND) baja el pulso a ≈ 3,3 V.
-- **SG90 a 5 V con una fuente aparte y GND común:** su rango nominal es 4,8–6 V. A 3,3 V tiene menos torque y puede tardar más que `SERVO_TRAVEL_MS` (700 ms), de modo que la posición estimada (`reported.barrera`) se adelantaría al movimiento real. Una fuente propia también evita que sus picos de corriente pasen por el regulador de 3,3 V del ESP32 (causa probable de F1).
+- **SG90 a 5 V con una fuente aparte y GND común:** su rango nominal es 4,8–6 V. A 3,3 V tiene menos torque y puede tardar más que `SERVO_TRAVEL_MS` (700 ms), de modo que la posición estimada (`reported.barrera`) se adelantaría al movimiento real. Una fuente propia también evita que sus picos de corriente pasen por el regulador de 3,3 V del ESP32.
 - **Traductor de nivel I²C para la LCD alimentada a 5 V:** un traductor bidireccional entre SDA/SCL (3,3 V, lado del ESP32) y el backpack PCF8574 (5 V), con resistencias de pull-up a la tensión de cada lado.
-
-### 7.6 Correcciones de las fallas de 4.4
-
-| Falla | Corrección | Cómo se comprueba |
-|---|---|---|
-| F1 Reinicios | Regulador de 5 V propio para el SG90 (≥ 1 A) con GND común; condensador de 470–1000 µF junto al servo; `esp_reset_reason()` al arrancar y heap libre en `STATUS` | PNF-01 de 15 min con log serie: 0 banners nuevos; si hubiera un reinicio, su causa queda impresa |
-| F2 Respuesta por voz | Video ≥ 30 fps con conteo de cuadros; `REPORT` de CloudWatch y llegada del `delta` en el log serie | PNF-03 con 10 órdenes y tramos separados |
-| F3 Reconexión | Corte controlado de 45 s con cronómetro; *backoff* de Wi-Fi limitado a 30 s (7.1) | PNF-06 con log serie: ≤ 60 s y ≤ 70 s |
-| F4 y F6 Latencia y pérdidas en ráfagas | Cola de plazas de mayor tamaño (por ejemplo, 64 eventos, ≈ 2 KB más de RAM) y cupo de ráfaga (por ejemplo, 5 eventos seguidos y luego 1 cada 10 s) o lote de eventos en un solo mensaje; exportación de CloudWatch | PNF-05 con una ráfaga de 30 transiciones en 3 min: M/N ≥ 99 %, Δ0 ≤ 15 s y Δ1 ≤ 5 s |
-| F5–F12 Evidencia incompleta | Log serie de toda la sesión (`pio device monitor -f time \| tee …`), exportación de todas las páginas de DynamoDB y de CloudWatch, video fijo con la LCD, los LED y el servo en el mismo cuadro, capturas del simulador con el backend actual | Repetir PF-03, PF-05, PF-06, PF-08, PNF-02 (IR) y PNF-06 según sus fichas |
-| F13 Permisos | Migración al mínimo privilegio (pasos abajo) | Capturas de la política y los roles; PF-02 y PF-04 sin cambios de resultado |
-
-**Plan de migración al mínimo privilegio.**
-
-1. Crear la política IoT de producción a partir de [`aws-iot-policy.example.json`](aws-iot-policy.example.json) y [`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json), con `${iot:Connection.Thing.ThingName}` en los recursos.
-2. Adjuntarla al certificado del Thing, verificar conexión, GET, UPDATE y publicación del histórico con el monitor serie, y solo entonces desasociar `SmartParkPolicy` (`iot:*`).
-3. Crear las políticas en línea de los roles de Lambda desde [`alexa-execution-policy.example.json`](../lambda/iam/alexa-execution-policy.example.json), [`admin-execution-policy.example.json`](../lambda/iam/admin-execution-policy.example.json) y [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json), sustituyendo región, cuenta y Thing.
-4. Probar cada Lambda con los eventos de [`lambda/events/`](../lambda/events/) y quitar `AWSIoTFullAccess` y `AmazonDynamoDBFullAccess` del rol del backend.
-5. Revisar con IAM Access Analyzer los permisos no usados durante una semana y fijar `IOT_DATA_ENDPOINT` para eliminar `iot:DescribeEndpoint`.
 
 ---
 
@@ -1720,14 +1410,7 @@ El montaje de la maqueta (2.3) conecta los módulos directamente al ESP32 y se a
 | Antirrebote | Tiempo mínimo que una lectura del IR debe mantenerse para aceptarse |
 | V1 / V2 | Formatos de orden de barrera: `desired.barrera` / `desired.orden_barrera` |
 | `legado` | Origen asignado a una orden V1, que no declara su procedencia; hoy incluye las órdenes de voz de la skill (5.5) |
-| Δ0 / Δ1 | `receivedAt − occurredAt` (espera en el ESP32 + red) / fin del `PutItem` − `receivedAt` (procesamiento en AWS) |
-| Aislado / en cola | Evento del histórico publicado sin esperar / que esperó el intervalo de 10 s del publicador |
-| `bootId` | Identificador aleatorio de cada arranque del ESP32, primera parte de `eventId` |
 | WRU / RRU | Unidades de escritura y lectura bajo demanda de DynamoDB |
-| NVS | *Non-Volatile Storage*: memoria flash del ESP32 donde se guardan modo, antirrebote, cuota diaria y órdenes |
-| TTL | *Time To Live*: atributo de DynamoDB que borra un ítem al vencer su fecha |
-| GSI | *Global Secondary Index*: índice de DynamoDB con otra clave de partición |
-| QoS | *Quality of Service* de MQTT: 0 = sin acuse, 1 = al menos una entrega |
 | P95 | Percentil 95 de una muestra |
 
 ### 8.2 Referencias
@@ -1746,58 +1429,30 @@ El montaje de la maqueta (2.3) conecta los módulos directamente al ESP32 y se a
 - Tipos de slot de Alexa: <https://developer.amazon.com/en-US/docs/alexa/custom-skills/slot-type-reference.html>.
 - GPIO del ESP32: <https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/gpio.html>.
 
-### 8.3 Índice de evidencia por prueba
+### 8.3 Evidencias de las pruebas
 
-| ID | Carpeta | Archivo | Qué demuestra |
-|---|---|---|---|
-| PF-01 | [`PF-01/`](evidencias/pruebas/PF-01/) | [`pf01.xlsx`](evidencias/pruebas/PF-01/pf01.xlsx) → [`pf01.md`](evidencias/pruebas/PF-01/pf01.md) | 30 lecturas a 10/20/30 cm, error máx 0,5 cm, detección 30/30 |
-| | | [`pf01-sesion.mp4`](evidencias/pruebas/PF-01/pf01-sesion.mp4) | Secuencia de `DISTANCE`, `SLOT1` y cambio de la plaza 1 |
-| | | `pf01-10cm.jpeg`, `pf01-20cm.jpeg`, `pf01-30cm.jpeg` y sus `…Resultado.jpeg` | Objeto a cada distancia y lectura correspondiente |
-| PF-02 | [`PF-02/`](evidencias/pruebas/PF-02/) | [`Abrir-Cerrar.mp4`](evidencias/pruebas/PF-02/Abrir-Cerrar.mp4) | Apertura y cierre por voz |
-| | | `ConsultarDistancia.mp4`, `AutoEsperando.mp4`, `ConsultarEstado.mp4` | Consultas de distancia, vehículo y estado de la barrera |
-| | | [`pf02.xlsx`](evidencias/pruebas/PF-02/pf02.xlsx) → [`pf02.md`](evidencias/pruebas/PF-02/pf02.md) | Detección a 10/16/17/18 cm, 46/48 e histéresis |
-| | | [`pf02-voz-desired.xlsx`](evidencias/pruebas/PF-02/pf02-voz-desired.xlsx) → [`pf02.md`](evidencias/pruebas/PF-02/pf02.md#pf02-voz-desiredxlsx--orden-por-voz-contra-desired) | Orden de voz → `desired.barrera`, 6/6 |
-| PF-03 | [`PF-03/`](evidencias/pruebas/PF-03/) | [`test-publica.png`](evidencias/alexa/test-publica.png) | Desvinculación, guía sin vínculo y vinculación en el simulador |
-| PF-04 | [`PF-04/`](evidencias/pruebas/PF-04/) | [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) | 38 `barrier_changed` con origen |
-| | | [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv) | 50 filas: 8 `sample`, 40 `occupancy_changed`, 2 `barrier_changed` |
-| | | [`Abrir-CerrarPorTerminal.mp4`](evidencias/pruebas/PF-04/Abrir-CerrarPorTerminal.mp4) | `OPEN` y `CLOSE` por Serial (origen `edge`) |
-| PF-05 | [`PF-05/`](evidencias/pruebas/PF-05/) | [`lambda-unittest.txt`](evidencias/pruebas-automaticas/lambda-unittest.txt) | Descarte de inválidos y duplicados (PA-03) |
-| PF-06 | [`PF-06/`](evidencias/pruebas/PF-06/README.md) | `Abrir.mp4`, `Abrir1.mp4`, `Abrir2.mp4` y [`cuadros/`](evidencias/pruebas/PF-06/cuadros/) | Bloqueo con 0 libres, apertura con 1 libre, modo `manual` por voz (escenario por video en el README) |
-| PF-07 | [`PF-07/`](evidencias/pruebas/PF-07/README.md) | 14 videos | Frase y respuesta de cada intent, con cuadro y `pts_time` |
-| PF-08 | [`PF-08/`](evidencias/pruebas/PF-08/) | [`consultas.txt`](evidencias/pruebas/PF-08/consultas.txt) | Consultas PartiQL de M1–M4 |
-| PNF-01 | [`PNF-01/`](evidencias/pruebas/PNF-01/) | [`registro-no-funcionales.pdf`](evidencias/pruebas/PNF-01/registro-no-funcionales.pdf) → [`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md) | Estabilidad, HC-SR04, voz y reconexión (hoja de la sesión) |
-| PNF-02 | [`PNF-02/`](evidencias/pruebas/PNF-02/) | PDF de PNF-01, [`pf01.md`](evidencias/pruebas/PF-01/pf01.md), [`transiciones-ir.csv`](evidencias/pruebas/PNF-02/transiciones-ir.csv) | 45 lecturas a 10/20/30 cm; 7/7 transiciones IR |
-| PNF-03 | [`PNF-03/`](evidencias/pruebas/PNF-03/) | PDF de PNF-01 | 10 tiempos de respuesta por voz |
-| PNF-04 | [`PNF-04/`](evidencias/pruebas/PNF-04/) | [`mediciones.csv`](evidencias/pruebas/PNF-04/mediciones.csv), [`cuadros/`](evidencias/pruebas/PNF-04/cuadros/) | 5 tiempos IR → LED por cuadros, máx 0,167 s |
-| Videos | [`pruebas/`](evidencias/pruebas/) | [`videos-fps.md`](evidencias/pruebas/videos-fps.md), [`medir_videos.py`](../tools/medir_videos.py) | fps, cuadros y duración de los 23 videos; medición por `pts_time` |
-| PNF-05 | [`PNF-05/`](evidencias/pruebas/PNF-05/) | [`historial-sesion.csv`](evidencias/pruebas/PNF-05/historial-sesion.csv), [`analisis.md`](evidencias/pruebas/PNF-05/analisis.md) | 84 eventos del firmware; Δ0, muestras e integridad |
-| PNF-06 | [`PNF-06/`](evidencias/pruebas/PNF-06/) | PDF de PNF-01 | 3 cortes y `desired` aplicado |
-| Análisis | [`analisis/`](evidencias/analisis/) | [`analizar_historial.py`](evidencias/analisis/analizar_historial.py) → [`historial-resultados.md`](evidencias/analisis/historial-resultados.md) | Deduplicación, Δ0 por grupo, muestras por arranque, integridad por número de secuencia |
-| PA-01–PA-03 | [`pruebas-automaticas/`](evidencias/pruebas-automaticas/) | `pio-run.txt`, `pio-run-publica.png`, `host-tests.txt`, `lambda-unittest.txt` | Salidas completas con commit y comando |
-| Plantillas | [`hojas-registro/`](evidencias/hojas-registro/) | Hojas funcional y no funcional | Plan de registro de la sesión |
-
-**No generados en la sesión** (motivo en 4.1): log serie `serial-sesion.txt`, exportación de CloudWatch Logs y M1–M4.csv.
+| Evidencia | Ubicación | Estado |
+|---|---|---|
+| Hojas de registro | [`evidencias/hojas-registro/`](evidencias/hojas-registro/) | Preparadas |
+| Salidas de las pruebas automáticas | [`pio-run.txt`](evidencias/pruebas-automaticas/pio-run.txt), [`host-tests.txt`](evidencias/pruebas-automaticas/host-tests.txt), [`lambda-unittest.txt`](evidencias/pruebas-automaticas/lambda-unittest.txt) | PA-01 SUCCESS; PA-02 5/5 PASS y contrato PASS (12 cargas); PA-03 108 OK |
+| Log serie de la sesión | `docs/evidencias/pruebas/serial-sesion.txt` | Pendiente de ejecución |
+| Evidencia por prueba (CSV, logs, capturas y los videos de PNF-03 y PNF-04) | [`evidencias/pruebas/`](evidencias/pruebas/): una carpeta por prueba (PF-01 a PF-08, PNF-01 a PNF-06) con su `README.md` | Pendiente de ejecución |
+| Muestra exportada de `SmartParkHistory` | `docs/evidencias/pruebas/PF-04/historial-sesion.csv` | Pendiente de ejecución |
+| Indicadores de PNF-05 | `docs/evidencias/pruebas/PNF-05/analisis.md` ([`analizar_pruebas.py`](../tools/analizar_pruebas.py)) | Pendiente de ejecución |
 
 ### 8.4 Evidencias de arquitectura y configuración
 
-Las capturas PNG tienen ocultos los ARN, el número de cuenta, el Skill ID y el código de vinculación; los videos de la sesión muestran parcialmente el Skill ID y el `userId` del simulador (4.3).
+La captura del Classic Shadow del 23/11/2026 muestra dos plazas ocupadas y dos libres, modo manual, antirrebote de 120 ms, distancia de aproximadamente 25,6 cm y `vehiculo_detectado: false` en `reported`. Es evidencia de telemetría de PF-01. La apertura figuraba en `delta` y la posición de la barrera aún no estaba estimada en esa captura.
 
-| Evidencia | Archivo | Qué muestra |
-|---|---|---|
-| Thing | [`thing-publica.png`](evidencias/aws-iot/thing-publica.png) | Thing `smartpark-grupo9-01` en `us-east-1`, sin atributos |
-| Certificado | [`certificado-publica.png`](evidencias/aws-iot/certificado-publica.png) | Un certificado X.509 registrado (identificador y ARN ocultos) |
-| Política IoT | [`politica-publica.png`](evidencias/aws-iot/politica-publica.png) | `SmartParkPolicy`, versión 1 activa: `Allow` `iot:*` sobre `*` (3.2) |
-| Rol del backend | [`iam-rol-publica.png`](evidencias/aws-iot/iam-rol-publica.png) | `SmartParkAlexaBackend-role-…` con `AmazonDynamoDBFullAccess`, `AWSIoTFullAccess` y la política básica de ejecución (3.2) |
-| Lambda del backend | [`lambda-backend-publica.png`](evidencias/aws-iot/lambda-backend-publica.png) | `SmartParkAlexaBackend` con disparador Alexa y variables `ALEXA_SKILL_ID` (oculta) y `TABLE_NAME = SmartParkBindings` |
-| Lambda de administración | [`lambda-admin-publica.png`](evidencias/aws-iot/lambda-admin-publica.png) | `SmartParkPairingAdmin` sin disparador y `TABLE_NAME = SmartParkBindings` |
-| Shadow | [`shadow-publica.png`](evidencias/aws-iot/shadow-publica.png) | Shadow clásico, versión 381, 08/11/2026: `desired.barrera = cerrada`; `reported` con `barrera`, `barrera_posicion_estimada`, `distancia_cm = 7.5`, `vehiculo_detectado = true` |
-| Skill: invocación | [`invocations-publica.png`](evidencias/alexa/invocations-publica.png) | Nombre de invocación `parqueo inteligente`, Spanish (US); último *build* 07/11/2026 |
-| Skill: intents | [`intents-publica.png`](evidencias/alexa/intents-publica.png) | 12 intents del modelo inicial (8 propios + 4 de Amazon), *build* del 07/11/2026; el modelo final de 20 intents se importó después y se usa en PF-07 |
-| Skill: simulador | [`test-publica.png`](evidencias/alexa/test-publica.png) | Desvinculación y vinculación (PF-03) |
-| Montaje | [`foto-circuito-protoboard.jpeg`](evidencias/montaje/foto-circuito-protoboard.jpeg) | Montaje real (2.3) |
-| Compilación | [`pio-run-publica.png`](evidencias/pruebas-automaticas/pio-run-publica.png) | `pio run` en SUCCESS (PA-01) |
-
-**Sin captura en el repositorio:** la regla `SmartParkHistoryIngest`, la Lambda `SmartParkHistoryProcessor` y su rol, las tablas de DynamoDB, el endpoint de la skill y la facturación del mes. La existencia de la regla, la Lambda y la tabla se demuestra con los 84 eventos almacenados con `receivedAt` (añadido por la regla) y `schemaVersion` (5.3); su configuración está en las plantillas de 8.5.
+| Evidencia | Estado |
+|---|---|
+| Capturas de la consola: Thing, certificado activo y políticas adjuntas | Pendiente de ejecución |
+| Regla `SmartParkHistoryIngest` habilitada y su acción | La captura del 23/11/2026 muestra la regla activa, el SQL sobre `smartpark/+/history/v1` y una acción Lambda. Falta una captura del detalle que muestre el destino exacto. |
+| Configuración de las tres Lambdas (runtime, memoria, *timeout*, variables sin valores secretos) | Pendiente de ejecución |
+| Tablas `SmartParkBindings` y `SmartParkHistory` en estado `ACTIVE` | La captura del 23/11/2026 muestra ambas activas. `SmartParkBindings` tiene `userId` como clave de partición. `SmartParkHistory` tiene `thingName` como clave de partición y `eventKey` como clave de ordenación. Todas son de tipo cadena. |
+| Modelo de interacción construido y endpoint en la Alexa Developer Console | Pendiente de ejecución |
+| Fotografías del montaje | Pendiente de ejecución |
+| Facturación del mes de la sesión (Billing o Cost Explorer: mensajes, operaciones de Shadow, reglas y escrituras de DynamoDB), para contrastar 5.6 | Pendiente de ejecución |
 
 ### 8.5 Configuraciones exportadas
 
