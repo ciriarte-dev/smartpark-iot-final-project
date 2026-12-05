@@ -1,5 +1,82 @@
-.pio
-.vscode/.browse.c_cpp.db*
-.vscode/c_cpp_properties.json
-.vscode/launch.json
-.vscode/ipch
+# ============================================================
+# Secrets and credentials (never commit these)
+# ============================================================
+include/secrets.h
+include/config.h
+firmware/include/secrets.h
+firmware/include/config.h
+*.pem
+*.key
+*.crt
+*.cert
+*.csr
+*.p12
+*.pfx
+certs/
+.aws/
+.env
+.env.*
+!.env.example
+aws-credentials*
+*.local.json
+
+# ============================================================
+# Firmware (C++ / PlatformIO)
+# ============================================================
+.pio/
+.pioenvs/
+.piolibdeps/
+*.elf
+*.bin
+*.map
+compile_commands.json
+
+# ============================================================
+# Cloud (Python / AWS Lambda)
+# ============================================================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Lambda build output
+lambda/build/
+lambda/dist/
+cloud/lambdas/**/build/
+cloud/lambdas/**/dist/
+cloud/lambdas/**/*.zip
+cloud/lambdas/**/package/
+
+# ============================================================
+# Editors and IDEs
+# ============================================================
+.idea/
+.vscode/
+!.vscode/extensions.json
+*.iml
+*.swp
+.codex/
+.agents/
+
+# ============================================================
+# Operating system files
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Logs and temporary files
+# ============================================================
+*.log
+tmp/
+temp/
+
+# ============================================================
+# LOCAL agent guidelines
+# ============================================================
+AGENTS.md

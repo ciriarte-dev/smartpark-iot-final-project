@@ -1,0 +1,22 @@
+Fecha: 2026-11-23 17:59:43 -0400
+Commit: ad5d377 (rama docs/final-report-review)
+Cambios desde b6f1c5e: solo documentación, la fixture de pruebas de la P3 (lambda/tests) y un espacio final en '#include "config.h"' de src/
+Comando: cd lambda && AWS_EC2_METADATA_DISABLED=true PYTHONUTF8=1 .venv/Scripts/python.exe -m unittest discover -s tests
+Configuración: include/config.h e include/secrets.h locales (no versionados)
+
+............................request_failed type=ServiceError
+.request_failed type=ServiceError
+..........request_failed type=ServiceError
+.request_failed type=ServiceError
+..........................request_failed type=ServiceError
+....request_failed type=RuntimeError
+.....request_failed type=MissingReportedField
+request_failed type=MissingReportedField
+.request_failed type=MissingReportedField
+request_failed type=ServiceError
+..............................request_failed type=ServiceError
+..
+----------------------------------------------------------------------
+Ran 108 tests in 0.635s
+
+OK
