@@ -5,6 +5,7 @@
 #include "SerialCommands.h"
 #include "AwsIoTManager.h"
 #include "ParkingDisplay.h"
+#include "AutomaticBarrier.h"
 namespace {
 UltrasonicSensor sensor;
 BarrierServo barrier;
@@ -12,8 +13,38 @@ SerialCommands commands;
 AwsIoTManager aws;
 Parking parking;
 ParkingDisplay display;
+AutomaticBarrier automaticBarrier;
 uint32_t lastAwsStatusMs = 0;
 uint32_t lastSampleMs = 0;
+
+void printCloseDiagnostics(bool force = false, bool explicitOrder = false) {
+    using State = AutomaticBarrier::State;
+    constexpr const char* states[] = {"ESPERANDO_VEHICULO", "CONFIRMANDO_PRESENCIA", "ABRIENDO", "ABIERTA",
+        "CERRANDO", "ESPERANDO_REARME"};
+    constexpr const char* entranceReasons[] = {"SIN_MEDICION", "LECTURA_VENCIDA", "TIMEOUT", "FUERA_DE_RANGO",
+        "DISTANCIA_AMBIGUA", "VEHICULO_DETECTADO", "FALTA_CONFIRMAR_AUSENCIA", "AUSENCIA_CONFIRMADA"};
+    const uint32_t now = millis();
+    const auto state = automaticBarrier.state();
+    const auto entrance = automaticBarrier.entranceStatus(sensor, now);
+    const auto mode = parking.state().mode;
+    static auto lastState = state;
+    static auto lastEntrance = entrance;
+    static auto lastMode = mode;
+    static uint32_t lastPrintedAt = 0;
+    const bool monitoring = state == State::Open;
+    const bool changed = state != lastState || mode != lastMode || (monitoring && entrance != lastEntrance);
+    if (!force && !changed && (!monitoring || now - lastPrintedAt < 1000)) return;
+    lastState = state;
+    lastEntrance = entrance;
+    lastMode = mode;
+    lastPrintedAt = now;
+    Serial.printf("CIERRE t_ms=%lu estado=%s modo=%s entrada=%s orden_explicita=%s\n",
+                  static_cast<unsigned long>(now), states[static_cast<unsigned>(state)], parkingMode(mode),
+                  entranceReasons[static_cast<unsigned>(entrance)],
+                  explicitOrder ? "SI" : "NO");
+
+}
+
 void printBarrier() {
     if (!barrier.initialized()) { Serial.println("Barrera: sin posicion estimada"); return; }
     Serial.print("Barrera ordenada: ");
@@ -62,6 +93,13 @@ void execute(SerialCommands::Command cmd) {
         if (open && parking.state().openingBlocked()) {
             aws.noteSerialCommand(open, true);
             Serial.println("Apertura bloqueada: sin plazas confirmadas");
+        } else if (!open && !automaticBarrier.entranceClear(millis())) {
+            aws.noteSerialCommand(open, true);
+            Serial.println("Cierre bloqueado: entrada no confirmada libre");
+            printCloseDiagnostics(true, true);
+        } else if (barrier.moving() && open != (barrier.commandedState() == BarrierServo::State::Open)) {
+            aws.noteSerialCommand(open, true);
+            Serial.println("Orden bloqueada: barrera en movimiento");
         } else {
             const bool moved = open ? barrier.open() : barrier.close();
             aws.noteSerialCommand(open, false, barrier.initialized(), moved);
@@ -69,7 +107,7 @@ void execute(SerialCommands::Command cmd) {
         printBarrier();
         break;
     }
-    case C::Status: printDistance(); printBarrier(); aws.printStatus(); break;
+    case C::Status: printDistance(); printBarrier(); printCloseDiagnostics(true); aws.printStatus(); break;
     case C::Distance: printDistance(); break;
     case C::Slot1: printSlot1(); break;
     case C::LcdReset:
@@ -85,6 +123,7 @@ void execute(SerialCommands::Command cmd) {
 void setup() {
     Serial.begin(SERIAL_BAUD);
     sensor.begin();
+    automaticBarrier = AutomaticBarrier{};
     barrier.begin();
     parking.begin();
     display.begin();
@@ -99,6 +138,13 @@ void loop() {
     barrier.update();
     aws.observeBarrier(barrier);
     parking.update(millis());
+    const uint32_t now = millis();
+    if (now - lastSampleMs >= SENSOR_INTERVAL_MS) {
+        lastSampleMs = now;
+        sensor.measure();
+        automaticBarrier.sample(sensor);
+        printDistance();
+    }
     // One explicit local barrier request per loop, prioritizing the newest.
     using C = SerialCommands::Command;
     C serialBarrier = C::None;
@@ -107,14 +153,18 @@ void loop() {
         if (command == C::Open || command == C::Close) serialBarrier = command;
         else execute(command);
     }
-    aws.applyPending(barrier, parking, serialBarrier != C::None);
+    const bool awsOrder = aws.applyPending(barrier, parking, serialBarrier != C::None,
+                                          automaticBarrier.entranceClear(millis()));
     execute(serialBarrier);
-    const uint32_t now = millis();
-    if (static_cast<uint32_t>(now - lastSampleMs) >= SENSOR_INTERVAL_MS) {
-        lastSampleMs = now;
-        sensor.measure();
-        printDistance();
+    using Movement = AutomaticBarrier::Movement;
+    const bool explicitOrder = awsOrder || serialBarrier != C::None;
+    const auto motion = automaticBarrier.update(millis(), parking, barrier, explicitOrder);
+    if (motion != Movement::None) {
+        aws.noteAutomaticMotion();
+        Serial.println(motion == Movement::Closing ? "Cierre automatico: ausencia detectada"
+                                                    : "Apertura automatica");
     }
+    printCloseDiagnostics(false, explicitOrder);
     aws.tick(barrier, sensor, parking);
     display.update(millis(), parking.state(), barrier);
     if (static_cast<uint32_t>(now-lastAwsStatusMs) >= AWS_STATUS_INTERVAL_MS) {

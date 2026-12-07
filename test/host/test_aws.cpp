@@ -1,4 +1,5 @@
 #include "AwsIoTManager.h"
+#include "AutomaticBarrier.h"
 #include "config.h"
 #include <WiFi.h>
 #include <cassert>
@@ -56,7 +57,7 @@ struct AwsIoTManagerTest {
         const auto open = modern(longId, "abierta", 1);
         receive(a, TOPIC_SHADOW_DELTA, "{\"version\":1,\"state\":{\"modo\":\"automatico\","
             "\"parametros_auto\":{\"antirrebote_ir_ms\":50},\"orden_barrera\":" + open + "}}");
-        a.applyPending(barrier, parking, false);
+        a.applyPending(barrier, parking, false, true);
         assert(parking.state().mode == Parking::Mode::Automatic && parking.state().debounceMs == 50);
         assert(parking.state().openingBlocked() && Fake::writes == writes);
         assert(a.mainOrder_.outcome == AwsIoTManager::Outcome::Blocked && a.mainOrder_.origin == AwsIoTManager::Origin::Voice);
@@ -72,28 +73,28 @@ struct AwsIoTManagerTest {
         for (unsigned i = 0; i <= 6; ++i) { Fake::now += IR_SAMPLE_MS; parking.update(Fake::now); }
         assert(parking.state().full());
         legacy(a, 2, "abierta", 1); // older than the consumed V2 order
-        a.applyPending(barrier, parking, false);
+        a.applyPending(barrier, parking, false, true);
         assert(Fake::writes == writes);
         Fake::levels[SLOT_PINS[0].ir] = !IR_OCCUPIED_LEVEL;
         for (unsigned i = 0; i <= 6; ++i) { Fake::now += IR_SAMPLE_MS; parking.update(Fake::now); }
         assert(parking.state().available == 1);
         receive(a, TOPIC_SHADOW_DELTA, "{\"version\":3,\"state\":{\"orden_barrera\":" + open + "}}");
-        a.applyPending(barrier, parking, false);
+        a.applyPending(barrier, parking, false, true);
         assert(Fake::writes == writes);
         legacy(a, 4, "abierta", AWS_ORDER_TTL_S + 1);
-        a.applyPending(barrier, parking, false);
+        a.applyPending(barrier, parking, false, true);
         assert(Fake::writes == writes);
 
         const auto freshOpen = modern("otra-apertura", "abierta", 2);
         receive(a, TOPIC_SHADOW_DELTA, "{\"version\":5,\"state\":{\"orden_barrera\":" + freshOpen + "}}");
         receive(a, TOPIC_SHADOW_DELTA, "{\"version\":6,\"state\":{\"modo\":\"manual\"}}");
-        a.applyPending(barrier, parking, false);
+        a.applyPending(barrier, parking, false, true);
         assert(Fake::writes == writes + 1 && a.mainOrder_.outcome == AwsIoTManager::Outcome::Accepted);
         assert(parking.state().mode == Parking::Mode::Manual);
         const auto close = modern("orden-cierre", "cerrada", 3);
         receive(a, TOPIC_SHADOW_DELTA, "{\"version\":7,\"state\":{\"orden_barrera\":" + close + "}}");
         a.disconnect();
-        a.applyPending(barrier, parking, false);
+        a.applyPending(barrier, parking, false, true);
         assert(Fake::writes == writes + 1); // Disconnect invalidates unexecuted commands.
 
         AwsIoTManager rebooted;
@@ -105,7 +106,7 @@ struct AwsIoTManagerTest {
         strcpy(rebooted.token_, "reconnect");
         receive(rebooted, TOPIC_SHADOW_GET_ACCEPTED,
             "{\"clientToken\":\"reconnect\",\"version\":8,\"state\":{\"desired\":{\"orden_barrera\":" + close + "}}}");
-        rebooted.applyPending(barrier, restored, false);
+        rebooted.applyPending(barrier, restored, false, true);
         assert(Fake::writes == writes + 1); // NVS consumes a motion before it reaches the servo.
 
         // Measure exact payloads serialized by the firmware and representative AWS responses.
@@ -226,41 +227,59 @@ struct AwsIoTManagerTest {
         assert(parking.state().full());
         receive(a, TOPIC_SHADOW_DELTA, "{\"version\":1,\"state\":{\"modo\":\"automatico\"}}");
         legacy(a, 2, "abierta", 4);
-        a.applyPending(barrier, parking, false);
+        a.applyPending(barrier, parking, false, true);
         assert(Fake::writes == initialWrites && a.mainOrder_.outcome == AwsIoTManager::Outcome::Blocked);
         Fake::levels[SLOT_PINS[0].ir] = !IR_OCCUPIED_LEVEL;
         settle();
         assert(parking.state().available == 1);
-        a.applyPending(barrier, parking, false);
+        a.applyPending(barrier, parking, false, true);
         assert(Fake::writes == initialWrites);
 
         AwsIoTManager rebooted;
         assert(rebooted.begin(parking) && parking.state().mode == Parking::Mode::Automatic);
         rebooted.synced_ = true;
         legacy(rebooted, 3, "abierta", 4);
-        rebooted.applyPending(barrier, parking, false);
+        rebooted.applyPending(barrier, parking, false, true);
         assert(Fake::writes == initialWrites);
         legacy(rebooted, 4, "abierta", 3);
-        rebooted.applyPending(barrier, parking, true); // An explicit Serial order wins this loop.
+        rebooted.applyPending(barrier, parking, true, true); // An explicit Serial order wins this loop.
         assert(Fake::writes == initialWrites);
-        rebooted.applyPending(barrier, parking, false);
+        rebooted.applyPending(barrier, parking, false, true);
         assert(Fake::writes == initialWrites);
+        AutomaticBarrier automatic;
+        UltrasonicSensor incoming;
+        incoming.begin();
+        Fake::echo = 700;
+        for (unsigned sample = 0; sample < 3; ++sample) {
+            Fake::now += SENSOR_INTERVAL_MS;
+            incoming.measure();
+            automatic.sample(incoming);
+        }
         legacy(rebooted, 5, "abierta", 2);
-        rebooted.applyPending(barrier, parking, false);
+        const bool alexaOrder = rebooted.applyPending(barrier, parking, false, automatic.entranceClear(Fake::now));
+        assert(alexaOrder && automatic.update(Fake::now, parking, barrier, alexaOrder) == AutomaticBarrier::Movement::None);
         assert(Fake::writes == initialWrites + 1);
         Fake::levels[SLOT_PINS[0].ir] = IR_OCCUPIED_LEVEL;
         settle();
         assert(parking.state().full() && Fake::writes == initialWrites + 1);
+        Fake::now += SERVO_TRAVEL_MS;
+        barrier.update();
         legacy(rebooted, 6, "cerrada", 2);
-        rebooted.applyPending(barrier, parking, false);
+        assert(rebooted.applyPending(barrier, parking, false, false));
+        assert(rebooted.mainOrder_.outcome == AwsIoTManager::Outcome::Blocked);
+        assert(Fake::writes == initialWrites + 1);
+        legacy(rebooted, 7, "cerrada", 1);
+        rebooted.applyPending(barrier, parking, false, true);
         assert(Fake::writes == initialWrites + 2); // Explicit close is legal when full.
-        receive(rebooted, TOPIC_SHADOW_DELTA, "{\"version\":7,\"state\":{\"modo\":\"manual\","
+        receive(rebooted, TOPIC_SHADOW_DELTA, "{\"version\":8,\"state\":{\"modo\":\"manual\","
             "\"parametros_auto\":{\"antirrebote_ir_ms\":2001}}}");
-        rebooted.applyPending(barrier, parking, false);
+        rebooted.applyPending(barrier, parking, false, true);
         assert(parking.state().mode == Parking::Mode::Automatic);
-        receive(rebooted, TOPIC_SHADOW_DELTA, "{\"version\":8,\"state\":{\"modo\":\"manual\"}}");
-        legacy(rebooted, 9, "abierta", 1);
-        rebooted.applyPending(barrier, parking, false);
+        receive(rebooted, TOPIC_SHADOW_DELTA, "{\"version\":9,\"state\":{\"modo\":\"manual\"}}");
+        Fake::now += SERVO_TRAVEL_MS;
+        barrier.update();
+        legacy(rebooted, 10, "abierta", 0);
+        rebooted.applyPending(barrier, parking, false, true);
         assert(parking.state().full() && parking.state().mode == Parking::Mode::Manual);
         assert(Fake::writes == initialWrites + 3);
         std::cout << "PASS: modos, lleno, prioridad Serial y deduplicacion V1/V2 tras reconexion o reinicio\n";
@@ -302,7 +321,7 @@ struct AwsIoTManagerTest {
         a.synced_ = a.timeReady_ = a.mqtt_.online = true;
         WiFi.state = WL_CONNECTED;
         assert(barrier.open());
-        a.noteSerialCommand(true, false, true, true);
+        a.noteAutomaticMotion();
         a.observeBarrier(barrier); // Still in travel.
         assert(!barrier.open());
         a.noteSerialCommand(false, true); // A later rejected request cannot replace the origin.
@@ -314,7 +333,7 @@ struct AwsIoTManagerTest {
                 "\",\"origen\":\"" + origin + "\",\"solicitada_ms\":" +
                 std::to_string(uint64_t{now} * 1000 + version) + ",\"vence_s\":" +
                 std::to_string(now + 29) + "}}}");
-            a.applyPending(barrier, parking, false);
+            a.applyPending(barrier, parking, false, true);
         };
         command(1, "voice-close", "cerrada", "voz");
         settleBarrier();
@@ -357,9 +376,10 @@ struct AwsIoTManagerTest {
         size_t maxSize = 0;
         std::vector<std::string> payloads{firstAttempt};
         auto next = [&] {
+            const auto published = a.mqtt_.topics.size();
             Fake::now += HISTORY_PUBLISH_INTERVAL_MS;
             a.step();
-            assert(a.mqtt_.topics.back() == historyTopic);
+            assert(a.mqtt_.topics.size() == published + 1 && a.mqtt_.topics.back() == historyTopic);
             payloads.push_back(a.mqtt_.bodies.back());
             maxSize = std::max(maxSize, payloads.back().size());
             assert(maxSize + strlen(historyTopic) + 7 <= MQTT_BUFFER_SIZE);
@@ -399,6 +419,19 @@ struct AwsIoTManagerTest {
         assert(reading["eventType"] == "sample" && reading["data"]["vehiculo_detectado"] == true);
         assert(reading["data"]["distancia_cm"].as<float>() > 11.0f);
 
+        assert(barrier.close());
+        a.noteAutomaticMotion();
+        a.observeBarrier(barrier); // Only the completed, estimated transition is recorded.
+        settleBarrier();
+        a.tick(barrier, sensor, parking);
+        auto edgeClose = next();
+        assert(edgeClose["eventType"] == "barrier_changed" && edgeClose["origin"] == "edge");
+        assert(edgeClose["data"]["anterior"] == "abierta" && edgeClose["data"]["actual"] == "cerrada");
+        assert(edgeClose["data"]["requestId"].isNull() && a.current_.ready && !a.current_.open);
+        command(6, "cloud-reopen", "abierta", "nube");
+        settleBarrier();
+        assert(next()["data"]["actual"] == "abierta");
+
         // Saturate the slot lane and prove that a new barrier entry still gets through first.
         for (unsigned i = 0; i <= HISTORY_SLOT_QUEUE; ++i) {
             Fake::levels[SLOT_PINS[0].ir] = (i % 2 == 0) ? IR_OCCUPIED_LEVEL : !IR_OCCUPIED_LEVEL;
@@ -406,7 +439,7 @@ struct AwsIoTManagerTest {
         }
         assert(a.history_.stats().overflow >= 1);
         const char* maxRequest = "12345678901234567890123456789012";
-        command(6, maxRequest, "cerrada", "voz");
+        command(7, maxRequest, "cerrada", "voz");
         settleBarrier();
         auto priority = next();
         assert(priority["data"]["requestId"] == maxRequest && priority["eventType"] == "barrier_changed");
@@ -600,7 +633,7 @@ struct AwsIoTManagerTest {
         BarrierServo physicalDouble; assert(physicalDouble.begin());
         Parking parkingDouble; parkingDouble.begin();
         UltrasonicSensor sensorDouble; sensorDouble.begin();
-        stable.applyPending(physicalDouble, parkingDouble, false);
+        stable.applyPending(physicalDouble, parkingDouble, false, true);
         stable.tick(physicalDouble,sensorDouble,parkingDouble);
         assert(physicalDouble.commandedState()==BarrierServo::State::Closed);
         Fake::now+=SERVO_TRAVEL_MS; physicalDouble.update(); stable.tick(physicalDouble,sensorDouble,parkingDouble);

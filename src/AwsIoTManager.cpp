@@ -26,8 +26,9 @@ bool AwsIoTManager::begin(Parking& parking) {
     history_.begin();
     return xTaskCreate(taskEntry, "smartpark-aws", 12288, this, 1, &task_) == pdPASS;
 }
-void AwsIoTManager::applyPending(BarrierServo& barrier, Parking& parking, bool serialPending) {
-    if (!task_) return;
+bool AwsIoTManager::applyPending(BarrierServo& barrier, Parking& parking, bool serialPending, bool entranceClear) {
+    if (!task_) return false;
+    bool motionOrder = false;
     Command cmd;
     if (xQueuePeek(commands_, &cmd, 0) == pdTRUE && cmd.sequence > mainApplied_) {
         if (cmd.configure) parking.configure(cmd.mode, cmd.debounceMs);
@@ -35,11 +36,16 @@ void AwsIoTManager::applyPending(BarrierServo& barrier, Parking& parking, bool s
             if (cmd.motionSequence > mainMotion_) {
                 mainMotion_ = cmd.motionSequence;
                 if (!serialPending) {
+                    motionOrder = true;
                     mainOrder_ = cmd.order;
                     const auto now = time(nullptr);
                     if (now < AWS_MIN_VALID_EPOCH || now >= cmd.expiresAt ||
                         cmd.expiresAt - now > AWS_ORDER_TTL_S + 5) mainOrder_.outcome = Outcome::Expired;
-                    else if (cmd.order.open && parking.state().openingBlocked()) mainOrder_.outcome = Outcome::Blocked;
+                    else if (cmd.order.open ? parking.state().openingBlocked() : !entranceClear)
+                        mainOrder_.outcome = Outcome::Blocked;
+                    else if (barrier.moving() &&
+                             cmd.order.open != (barrier.commandedState() == BarrierServo::State::Open))
+                        mainOrder_.outcome = Outcome::Blocked;
                     else {
                         const bool moved = cmd.order.open ? barrier.open() : barrier.close();
                         if (moved) history_.motionStarted(cmd.order.origin, cmd.order.id);
@@ -50,6 +56,7 @@ void AwsIoTManager::applyPending(BarrierServo& barrier, Parking& parking, bool s
         }
         mainApplied_ = cmd.sequence;
     }
+    return motionOrder;
 }
 void AwsIoTManager::tick(const BarrierServo& barrier, const UltrasonicSensor& sensor, const Parking& parking) {
     if (!task_) return;
@@ -77,6 +84,9 @@ void AwsIoTManager::noteSerialCommand(bool open, bool blocked, bool available, b
     mainOrder_.origin = Origin::Edge;
     mainOrder_.open = open;
     mainOrder_.outcome = blocked ? Outcome::Blocked : (available ? Outcome::Accepted : Outcome::Unavailable);
+}
+void AwsIoTManager::noteAutomaticMotion() {
+    history_.motionStarted(Origin::Edge, "");
 }
 void AwsIoTManager::observeBarrier(const BarrierServo& barrier) {
     if (task_) history_.observeBarrier(barrier);
