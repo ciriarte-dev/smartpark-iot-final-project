@@ -13,7 +13,7 @@ trap 'rm -rf "$build_dir"' EXIT HUP INT TERM
     -DARDUINOJSON_ENABLE_PROGMEM=0 \
     -Itest/host/aws_fakes -Itest/host/fakes -Iinclude \
     -I.pio/libdeps/esp32doit-devkit-v1/ArduinoJson/src \
-    test/host/test_aws.cpp src/AwsIoTManager.cpp src/HistoryPublisher.cpp src/Parking.cpp src/BarrierServo.cpp src/UltrasonicSensor.cpp -o "$build_dir/aws-tests"
+    test/host/test_aws.cpp src/AwsIoTManager.cpp src/WifiProvisioning.cpp src/HistoryPublisher.cpp src/Parking.cpp src/BarrierServo.cpp src/UltrasonicSensor.cpp -o "$build_dir/aws-tests"
 if [ -n "${SMARTPARK_HISTORY_PYTHON:-}" ]; then
     SMARTPARK_HISTORY_FIXTURES="$build_dir/history.jsonl" "$build_dir/aws-tests"
     AWS_EC2_METADATA_DISABLED=true PYTHONDONTWRITEBYTECODE=1 "$SMARTPARK_HISTORY_PYTHON" \

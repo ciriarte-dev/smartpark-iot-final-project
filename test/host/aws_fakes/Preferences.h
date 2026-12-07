@@ -10,6 +10,11 @@ public:
     inline static bool writable=true;
     bool begin(const char*,bool) { return true; }
     bool isKey(const char* key) { return !record(key).empty(); }
+    bool remove(const char* key) {
+        if (!writable) return false;
+        record(key).clear();
+        return true;
+    }
     size_t getBytesLength(const char* key) { return record(key).size(); }
     size_t getBytes(const char* key,void* p,size_t n) {
         auto& bytes = record(key);

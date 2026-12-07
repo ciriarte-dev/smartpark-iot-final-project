@@ -114,7 +114,12 @@ void execute(SerialCommands::Command cmd) {
         display.reinitialize(millis());
         Serial.println("LCD: reinicializacion solicitada. Usa SLOT1 para consultar el estado.");
         break;
-    case C::Help: Serial.println("Comandos: OPEN, CLOSE, STATUS, DISTANCE, SLOT1, LCDRESET, HELP (terminar con CR o LF)"); break;
+    case C::WifiConfig: aws.requestWifiConfiguration(); break;
+    case C::WifiStatus: aws.printWifiStatus(); break;
+    case C::WifiReset: aws.requestWifiConfiguration(true); break;
+    case C::Help:
+        Serial.println("Comandos: OPEN, CLOSE, STATUS, DISTANCE, SLOT1, LCDRESET, WIFI_CONFIG, WIFI_STATUS, WIFI_RESET CONFIRM, HELP");
+        break;
     case C::Invalid: Serial.println("Comando invalido o demasiado largo. Use HELP."); break;
     case C::None: break;
     }

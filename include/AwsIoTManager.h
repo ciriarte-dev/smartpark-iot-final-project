@@ -12,6 +12,7 @@
 #include "ShadowBudget.h"
 #include "Parking.h"
 #include "HistoryPublisher.h"
+#include "WifiProvisioning.h"
 
 // Solo tick() toca hardware. La tarea de red es la unica propietaria de MQTT/NVS.
 class AwsIoTManager {
@@ -21,6 +22,8 @@ public:
     void noteAutomaticMotion();
     void tick(const BarrierServo& barrier, const UltrasonicSensor& sensor, const Parking& parking);
     void printStatus();
+    void requestWifiConfiguration(bool reset = false);
+    void printWifiStatus();
     void noteSerialCommand(bool open, bool blocked, bool available = true, bool moved = false);
     void observeBarrier(const BarrierServo& barrier);
 private:
@@ -73,6 +76,8 @@ private:
         int mqttState = -1;
         uint32_t attempts = 0, retryIn = 0;
         bool wifi = false, mqtt = false, budgetOK = false, demoEnded = false, stopped = false;
+        bool portal = false;
+        uint32_t ip = 0;
         char lastCommand[24] = "ninguno";
     };
     QueueHandle_t snapshots_ = nullptr, commands_ = nullptr, statuses_ = nullptr;
@@ -80,6 +85,10 @@ private:
     WiFiClientSecure tls_;
     PubSubClient mqtt_{tls_};
     Preferences prefs_;
+    WifiProvisioning wifi_;
+    enum class WifiRequest : uint8_t { None, Configure, Reset };
+    std::atomic<WifiRequest> wifiRequest_{WifiRequest::None};
+    bool wifiReady_ = false;
     ShadowBudget budget_;
     Snapshot current_, confirmed_, sent_;
     ShadowBudget::Kind inflightKind_ = ShadowBudget::Periodic;
@@ -99,7 +108,8 @@ private:
     char token_[48] = {};
     static void taskEntry(void* arg);
     void run();
-    void step();
+    void networkStep(uint32_t now);
+    void step(bool linkReady = true);
     void receive(char* topic, uint8_t* payload, unsigned int length);
     void connectStep(uint32_t now);
     void failedAttempt(uint32_t now);
