@@ -464,6 +464,124 @@ struct AwsIoTManagerTest {
                   << maxSize + strlen(historyTopic) + 7 << " B\n";
     }
 
+    static void testWifiProvisioning() {
+        using Action = WiFiManager::Action;
+        Preferences::other.clear();
+        Preferences::disk.clear();
+        WiFi.state = 0;
+        WiFiManager::active = false;
+        Fake::now = 1000;
+        Parking parking;
+        parking.begin();
+        AwsIoTManager aws;
+        assert(aws.begin(parking));
+        aws.wifi_.begin();
+        auto cycle = [&] {
+            aws.networkStep(Fake::now);
+            aws.step(aws.wifiReady_);
+        };
+        auto submit = [&](Action result, const char* ssid) {
+            WiFi.ssid = ssid;
+            WiFi.password = "test-network-password";
+            WiFiManager::action = result;
+            cycle();
+        };
+        cycle();
+        assert(aws.wifi_.portalActive() && !aws.wifiReady_ && aws.mqtt_.connects == 0);
+        Serial.output.clear();
+        aws.printWifiStatus();
+        assert(Serial.output.find("portal=activo IP=192.168.4.1") != std::string::npos);
+        submit(Action::Reject, "rejected-test");
+        assert(aws.wifi_.portalActive() && Preferences::other["profile"].empty());
+        submit(Action::Accept, "first-test");
+        assert(aws.wifiReady_ && !aws.wifi_.portalActive() && aws.getPending_);
+        assert(!Preferences::other["profile"].empty() && aws.mqtt_.topics.back() == TOPIC_SHADOW_GET);
+        auto acknowledgeGet = [&](int version) {
+            receive(aws, TOPIC_SHADOW_GET_ACCEPTED, "{\"clientToken\":\"" + std::string(aws.token_) +
+                "\",\"version\":" + std::to_string(version) + ",\"state\":{}}");
+            assert(aws.synced_);
+        };
+        acknowledgeGet(1);
+        const auto firstProfile = Preferences::other["profile"];
+        Serial.output.clear();
+        aws.printWifiStatus();
+        assert(Serial.output.find("conexion=conectada portal=inactivo IP=192.168.1.2") != std::string::npos);
+
+        const std::string requestTime = std::to_string(time(nullptr));
+        auto replayableOrder = [&](int version) {
+            receive(aws, TOPIC_SHADOW_DELTA, "{\"version\":" + std::to_string(version) +
+                ",\"state\":{\"barrera\":\"abierta\"},\"metadata\":{\"barrera\":{\"timestamp\":" +
+                requestTime + "}}}");
+        };
+        replayableOrder(2);
+        aws.requestWifiConfiguration();
+        BarrierServo barrier;
+        barrier.begin();
+        const auto moves = Fake::writes;
+        assert(!aws.applyPending(barrier, parking, false, false));
+        cycle();
+        assert(aws.wifi_.portalActive() && !aws.synced_ && !aws.mqtt_.online);
+        submit(Action::Reject, "wrong-test");
+        assert(Preferences::other["profile"] == firstProfile);
+        submit(Action::Accept, "second-test");
+        assert(aws.getPending_ && aws.mqtt_.connects == 2);
+        acknowledgeGet(3);
+        replayableOrder(4);
+        aws.applyPending(barrier, parking, false, false);
+        assert(Fake::writes == moves); // Replay of the previously consumed order.
+        assert(Preferences::other["profile"] != firstProfile);
+        const auto secondProfile = Preferences::other["profile"];
+
+        aws.requestWifiConfiguration();
+        cycle();
+        submit(Action::Reject, "interrupted-test");
+        WiFiManager::active = false; // Power loss during configuration.
+        WifiProvisioning rebooted;
+        rebooted.begin();
+        assert(!rebooted.portalActive() && WiFi.ssid == "second-test");
+        assert(Preferences::other["profile"] == secondProfile);
+        WiFi.state = WL_CONNECTED;
+        rebooted.step(Fake::now);
+        assert(rebooted.connected());
+
+        rebooted.openPortal(Fake::now);
+        Preferences::writable = false;
+        WiFi.ssid = "write-failed-test";
+        WiFiManager::action = Action::Accept;
+        rebooted.step(Fake::now);
+        Preferences::writable = true;
+        assert(!rebooted.connected() && Preferences::other["profile"] == secondProfile);
+        Fake::now += 30000;
+        rebooted.step(Fake::now);
+        assert(WiFi.ssid == "second-test");
+        WiFi.state = WL_CONNECTED;
+        rebooted.step(Fake::now);
+        assert(rebooted.connected());
+
+        const auto connectionAttempts = WiFi.begins;
+        WiFi.state = 0;
+        rebooted.step(Fake::now);
+        assert(WiFi.begins == connectionAttempts + 1 && !rebooted.portalActive());
+        Fake::now += 15000;
+        rebooted.step(Fake::now);
+        assert(rebooted.portalActive());
+        WiFiManager::action = Action::Timeout;
+        rebooted.step(Fake::now);
+        assert(!rebooted.portalActive() && Preferences::other["profile"] == secondProfile);
+        Fake::now += 30000;
+        rebooted.step(Fake::now);
+        assert(WiFi.begins == connectionAttempts + 2 && !rebooted.portalActive());
+        WiFi.state = WL_CONNECTED;
+        rebooted.step(Fake::now);
+        assert(rebooted.connected());
+        const auto budget = Preferences::disk;
+        rebooted.resetProfile(Fake::now);
+        assert(rebooted.portalActive() && Preferences::other["profile"].empty() &&
+               Preferences::disk == budget);
+        assert(Serial.output.find("test-network-password") == std::string::npos);
+        std::cout << "PASS: RF16 portal, cambios de red, reinicio, fallos, reset y recuperacion del Shadow\n";
+    }
+
     static void run() {
         ShadowBudget b;
         assert(b.advance(100)); b.record.counts[ShadowBudget::Periodic]=800;
@@ -665,4 +783,10 @@ struct AwsIoTManagerTest {
         std::cout<<"PASS: AWS con dobles: GET unico, comandos, espera, reported, deduplicacion, versiones, distancia, presencia, periodo, cuota/reserva/NVS, backoff y demo\n";
     }
 };
-int main() { AwsIoTManagerTest::run(); AwsIoTManagerTest::testParkingShadow(); AwsIoTManagerTest::testLegacyParking(); AwsIoTManagerTest::testHistoryPublisher(); }
+int main() {
+    AwsIoTManagerTest::run();
+    AwsIoTManagerTest::testParkingShadow();
+    AwsIoTManagerTest::testLegacyParking();
+    AwsIoTManagerTest::testHistoryPublisher();
+    AwsIoTManagerTest::testWifiProvisioning();
+}

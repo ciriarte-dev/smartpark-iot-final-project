@@ -30,5 +30,4 @@ static const char AWS_PRIVATE_KEY[] PROGMEM = R"KEY(
 -----END RSA PRIVATE KEY-----
 )KEY";
 
-#define WIFI_SSID "REEMPLAZAR"
-#define WIFI_PASSWORD "REEMPLAZAR"
+#define WIFI_CONFIG_AP_PASSWORD "" // Define una clave privada de 8 a 63 caracteres en secrets.h.

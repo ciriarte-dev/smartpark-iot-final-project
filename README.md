@@ -80,7 +80,7 @@ cp include/secrets.example.h include/secrets.h
 ```
 
 - En `include/config.h`: `AWS_IOT_ENDPOINT` (endpoint de datos del dispositivo de la cuenta), `THING_NAME` y, si hace falta, pines, `PARKING_CAPACITY` y tiempos.
-- En `include/secrets.h`: `WIFI_SSID`, `WIFI_PASSWORD` y los tres PEM (Amazon Root CA 1, certificado del dispositivo y clave privada).
+- En `include/secrets.h`: `WIFI_CONFIG_AP_PASSWORD` y los tres PEM (Amazon Root CA 1, certificado del dispositivo y clave privada). El SSID y la contraseña de la red se configuran mediante el [portal RF16](docs/rf16-wifimanager.md).
 
 Recursos de AWS, plantillas de políticas y permisos: [sección 3.2 del informe](docs/informe-practica-4.md#32-configuraciones-en-aws-y-permisos-asignados). Configuración de la skill: [sección 3.3](docs/informe-practica-4.md#33-configuraciones-en-alexa).
 

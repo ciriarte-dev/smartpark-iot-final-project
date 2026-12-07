@@ -311,11 +311,18 @@ int main() {
     assert(parse("INVALID\n")==C::Invalid && parse(" \n")==C::None);
     assert(parse(std::string(100,'x')+"OPEN\n")==C::Invalid);
     assert(parse("OPEN\n")==C::Open);
+    assert(parse("wifi_config\n") == C::WifiConfig && parse("WIFI_STATUS\r") == C::WifiStatus);
+    assert(parse("WIFI_RESET\n") == C::Invalid && parse("WIFI_RESET CONFIRM\n") == C::WifiReset);
 
     testParkingAndDisplay();
     Fake::now=0; writes=Fake::writes; setup();
     assert(Fake::writes==writes);
     const auto triggerCount=Fake::triggers;
+    Serial.inject("WIFI_CONFIG\nWIFI_STATUS\nWIFI_RESET CONFIRM\n");
+    loop();
+    assert(AwsIoTManager::wifiConfigs == 1 && AwsIoTManager::wifiStatusRequests == 1 &&
+           AwsIoTManager::wifiResets == 1);
+    assert(Fake::triggers == triggerCount && Fake::writes == writes); // Only dispatches to the network task.
     Serial.output.clear(); Serial.inject("OPEN\n"); loop();
     assert(Fake::pulseUs==1450);
     assert(Fake::triggers==triggerCount); // No medicion antes del intervalo.
@@ -383,7 +390,8 @@ int main() {
     assert(Serial.output.find("inicializada; responde") != std::string::npos);
     std::cout << "PASS: sensor, histeresis, servo, parser e integracion del loop (simulados)\n";
 
-    // Exercise the production loop with no WiFi or MQTT task.
+    // Exercise the production loop while the network double reports a pending portal session.
+    assert(AwsIoTManager::portalActive);
     auto samples = [](unsigned long echo, unsigned count) {
         Fake::echo = echo;
         for (unsigned elapsed = 0; elapsed < SENSOR_INTERVAL_MS * count; elapsed += IR_SAMPLE_MS) {
@@ -430,6 +438,7 @@ int main() {
     samples(700, 2);
     samples(2000, 1);
     assert(Fake::pulseUs == 500 && AwsIoTManager::automaticMotions == 4);
+    assert(AwsIoTManager::portalActive);
 
     Parking parking;
     parking.begin();

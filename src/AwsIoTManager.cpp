@@ -35,7 +35,7 @@ bool AwsIoTManager::applyPending(BarrierServo& barrier, Parking& parking, bool s
         if (cmd.generation == generation_.load()) {
             if (cmd.motionSequence > mainMotion_) {
                 mainMotion_ = cmd.motionSequence;
-                if (!serialPending) {
+                if (!serialPending && wifiRequest_.load() == WifiRequest::None) {
                     motionOrder = true;
                     mainOrder_ = cmd.order;
                     const auto now = time(nullptr);
@@ -91,6 +91,27 @@ void AwsIoTManager::noteAutomaticMotion() {
 void AwsIoTManager::observeBarrier(const BarrierServo& barrier) {
     if (task_) history_.observeBarrier(barrier);
 }
+void AwsIoTManager::requestWifiConfiguration(bool reset) {
+    if (!task_) {
+        Serial.println("WiFi: tarea de red no iniciada");
+        return;
+    }
+    wifiRequest_.store(reset ? WifiRequest::Reset : WifiRequest::Configure);
+    Serial.println("WiFi: solicitud enviada a la tarea de red");
+}
+
+void AwsIoTManager::printWifiStatus() {
+    Status status;
+    if (!statuses_ || xQueuePeek(statuses_, &status, 0) != pdTRUE) {
+        Serial.println("WiFi: estado todavia no disponible");
+        return;
+    }
+    Serial.printf("WiFi: conexion=%s portal=%s IP=%u.%u.%u.%u\n",
+                  status.wifi ? "conectada" : "desconectada",
+                  status.portal ? "activo" : "inactivo", unsigned(status.ip & 255),
+                  unsigned((status.ip >> 8) & 255), unsigned((status.ip >> 16) & 255),
+                  unsigned(status.ip >> 24));
+}
 void AwsIoTManager::printStatus() {
     Status s;
     if (!statuses_ || xQueuePeek(statuses_, &s, 0) != pdTRUE) {
@@ -140,15 +161,15 @@ bool AwsIoTManager::loadBudget() {
 void AwsIoTManager::run() {
     Serial.printf("AWS Shadow diagnostico v1 compilado=%s %s thing=%s MQTT_buffer=%u\n",
                   __DATE__, __TIME__, THING_NAME, static_cast<unsigned>(MQTT_BUFFER_SIZE));
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(false);
+    wifi_.begin();
     tls_.setCACert(AWS_ROOT_CA);
     tls_.setCertificate(AWS_DEVICE_CERT);
     tls_.setPrivateKey(AWS_PRIVATE_KEY);
     tls_.setHandshakeTimeout(5);
     tls_.setTimeout(2); // WiFiClientSecure expresa este valor en segundos.
     mqtt_.setServer(AWS_IOT_ENDPOINT, MQTT_PORT);
-    if (!mqtt_.setBufferSize(MQTT_BUFFER_SIZE)) {
+    const bool mqttReady = mqtt_.setBufferSize(MQTT_BUFFER_SIZE);
+    if (!mqttReady) {
         Serial.println("AWS: sin memoria MQTT, red suspendida");
         attempts_ = AWS_MAX_CONNECTION_ATTEMPTS;
     }
@@ -157,7 +178,34 @@ void AwsIoTManager::run() {
     mqtt_.setCallback([this](char* t, uint8_t* p, unsigned int n) { receive(t,p,n); });
     retryDelay_ = WIFI_RETRY_INTERVAL_MS;
     clockMs_ = millis();
-    for (;;) { step(); vTaskDelay(pdMS_TO_TICKS(20)); }
+    for (;;) {
+        networkStep(millis());
+        if (!mqttReady) attempts_ = AWS_MAX_CONNECTION_ATTEMPTS;
+        step(wifiReady_);
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+}
+
+void AwsIoTManager::networkStep(uint32_t now) {
+    auto request = WifiRequest::None;
+    if (wifiRequest_.load() != WifiRequest::None) {
+        disconnect(); // Keep the request visible to applyPending until the old session is invalidated.
+        request = wifiRequest_.exchange(WifiRequest::None);
+    }
+    if (request != WifiRequest::None) {
+        if (request == WifiRequest::Reset) wifi_.resetProfile(now);
+        else wifi_.openPortal(now);
+    }
+    wifi_.step(now);
+    const bool ready = wifi_.connected();
+    if (ready != wifiReady_ || request != WifiRequest::None) {
+        if (!ready && request == WifiRequest::None) disconnect();
+        wifiReady_ = ready;
+        ntpStarted_ = false;
+        nextAttempt_ = millis();
+        retryDelay_ = WIFI_RETRY_INTERVAL_MS;
+        attempts_ = 0;
+    }
 }
 bool AwsIoTManager::refreshDay() {
     const time_t epoch = time(nullptr);
@@ -195,16 +243,7 @@ void AwsIoTManager::failedAttempt(uint32_t now) {
 void AwsIoTManager::connectStep(uint32_t now) {
     if (demoEnded_ || attempts_ >= AWS_MAX_CONNECTION_ATTEMPTS || !storageOK_) return;
     if (static_cast<int32_t>(now-nextAttempt_) < 0) return;
-    if (WiFi.status() != WL_CONNECTED) {
-        // Una llamada por ventana; WiFi.begin no espera asociacion.
-        WiFi.disconnect(); WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-        ++attempts_;
-        const uint32_t jitter = esp_random()%1000;
-        nextAttempt_ = now + (retryDelay_ > AWS_RETRY_MAX_MS-jitter ? AWS_RETRY_MAX_MS : retryDelay_+jitter);
-        retryDelay_ = retryDelay_ >= AWS_RETRY_MAX_MS/2 ? AWS_RETRY_MAX_MS : retryDelay_*2;
-        Serial.printf("AWS WiFi: intento %lu/%u\n", (unsigned long)attempts_, AWS_MAX_CONNECTION_ATTEMPTS);
-        return;
-    }
+    if (wifi_.portalActive() || WiFi.status() != WL_CONNECTED) return;
     if (!ntpStarted_) {
         configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
         ntpStarted_ = true; ntpAt_ = now;
@@ -501,12 +540,12 @@ void AwsIoTManager::report(ShadowBudget::Kind kind) {
                   static_cast<unsigned long>(current_.sample), body);
     if (!written) failedAttempt(millis());
 }
-void AwsIoTManager::step() {
+void AwsIoTManager::step(bool linkReady) {
     uint32_t now = millis();
     const uint32_t elapsed = now-clockMs_; clockMs_ = now;
     if (mqtt_.connected()) connectedMs_ += elapsed;
     if (AWS_DEMO_MAX_CONNECTED_MS && connectedMs_ >= AWS_DEMO_MAX_CONNECTED_MS && !demoEnded_) {
-        demoEnded_ = true; disconnect(); WiFi.disconnect(true);
+        demoEnded_ = true; disconnect();
         Serial.println("AWS: demo finalizada; no reconectar hasta reiniciar. Sensor y servo locales activos.");
     }
     Snapshot s;
@@ -529,7 +568,7 @@ void AwsIoTManager::step() {
             if (stableCount_ >= AWS_PRESENCE_STABLE_SAMPLES) stablePresence_ = candidate_;
         }
     }
-    if (!demoEnded_) {
+    if (linkReady && !demoEnded_) {
         if (!mqtt_.connected()) {
             if (synced_ || inflight_ || getPending_) {
                 Serial.println("AWS: conexion perdida; backoff"); failedAttempt(now);
@@ -602,7 +641,9 @@ void AwsIoTManager::updateStatus() {
     status_.storage = storageOK_;
     status_.mqttState = mqtt_.state(); status_.attempts = attempts_;
     status_.retryIn = static_cast<int32_t>(nextAttempt_-millis()) > 0 ? nextAttempt_-millis() : 0;
-    status_.wifi = WiFi.status() == WL_CONNECTED; status_.mqtt = mqtt_.connected();
+    status_.wifi = wifi_.connected(); status_.mqtt = mqtt_.connected();
+    status_.portal = wifi_.portalActive();
+    status_.ip = wifi_.localIp();
     for (unsigned i=0;i<4;++i) status_.counts[i] = budget_.record.counts[i];
     status_.budgetOK = refreshDay() && budget_.allows(ShadowBudget::Periodic,AWS_MAX_SHADOW_UPDATES_PER_DAY,AWS_RESERVED_CONTROL_UPDATES);
     status_.day = budget_.record.day;
