@@ -17,6 +17,7 @@ public:
     void begin();
     void update(uint32_t now);
     void configure(Mode mode, uint16_t debounceMs);
+    bool hasConfirmedFreeSlot() const;
     const State& state() const { return state_; }
 private:
     State state_{};

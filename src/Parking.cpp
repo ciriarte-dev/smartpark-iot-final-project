@@ -24,6 +24,14 @@ void Parking::configure(Mode mode, uint16_t debounceMs) {
     }
 }
 
+bool Parking::hasConfirmedFreeSlot() const {
+    for (uint8_t i = 0; i < capacity; ++i) {
+        if (state_.slots[i] == Slot::Free && candidate_[i] == Slot::Free &&
+            sampledAt_ - candidateSince_[i] >= state_.debounceMs) return true;
+    }
+    return false;
+}
+
 void Parking::update(uint32_t now) {
     if (now - sampledAt_ < IR_SAMPLE_MS) return;
     const bool interrupted = now - sampledAt_ > IR_SAMPLE_MS * 3;

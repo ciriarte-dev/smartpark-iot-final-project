@@ -6,6 +6,8 @@
 #include "BarrierServo.h"
 #include "SerialCommands.h"
 #include "ParkingDisplay.h"
+#include "AutomaticBarrier.h"
+#include "AwsIoTManager.h"
 #include <Wire.h>
 void setup();
 void loop();
@@ -176,6 +178,92 @@ static void testParkingAndDisplay() {
     std::cout << "PASS: cuatro sensores IR, rebotes, conteos, LEDs y LCD 16x2 (filas, prioridad bloqueo > lleno > alternancia de 2 s, maximo 16 columnas y recuperacion I2C)\n";
 }
 
+static void testAutomaticCycle() {
+    using Motion = AutomaticBarrier::Movement;
+    using State = AutomaticBarrier::State;
+    constexpr unsigned long near = 700, far = 2000, invalid = 0;
+    constexpr uint32_t observationMs = 6000;
+    Fake::now = 0;
+    Parking parking;
+    parking.begin();
+    parking.configure(Parking::Mode::Automatic, IR_DEBOUNCE_DEFAULT_MS);
+    for (const auto& pins : SLOT_PINS) Fake::levels[pins.ir] = !IR_OCCUPIED_LEVEL;
+    BarrierServo servo;
+    servo.begin();
+    UltrasonicSensor sensor;
+    sensor.begin();
+    AutomaticBarrier cycle;
+    auto advance = [&](unsigned long echo, uint32_t elapsed = SENSOR_INTERVAL_MS,
+                       bool explicitOrder = false) {
+        // The fake pulseIn advances the clock through the echo or timeout.
+        elapsed -= echo ? echo / 1000 : ECHO_TIMEOUT_US / 1000;
+        const uint32_t startedAt = Fake::now;
+        for (uint32_t step = IR_SAMPLE_MS; step < elapsed; step += IR_SAMPLE_MS) {
+            Fake::now = startedAt + step;
+            parking.update(Fake::now);
+        }
+        Fake::now = startedAt + elapsed;
+        parking.update(Fake::now);
+        servo.update();
+        Fake::echo = echo;
+        sensor.measure();
+        cycle.sample(sensor);
+        return cycle.update(Fake::now, parking, servo, explicitOrder);
+    };
+    auto expectNoMotion = [&](unsigned long echo, uint32_t duration) {
+        for (uint32_t elapsed = 0; elapsed < duration;) {
+            const uint32_t step = duration - elapsed >= SENSOR_INTERVAL_MS ? SENSOR_INTERVAL_MS : duration - elapsed;
+            assert(advance(echo, step) == Motion::None);
+            elapsed += step;
+        }
+    };
+    auto open = [&] {
+        expectNoMotion(near, 2 * SENSOR_INTERVAL_MS);
+        assert(advance(near) == Motion::Opening);
+    };
+    // Validate parking using the real sampling interval.
+    for (unsigned i = 0; i <= IR_DEBOUNCE_DEFAULT_MS; i += IR_SAMPLE_MS) {
+        Fake::now += IR_SAMPLE_MS;
+        parking.update(Fake::now);
+    }
+    open();
+    expectNoMotion(near, observationMs);
+    assert(cycle.state() == State::Open);
+    expectNoMotion(invalid, observationMs);
+    assert(!cycle.entranceClear(Fake::now));
+    assert(advance(far) == Motion::Closing); // First valid clear sample.
+    assert(advance(near) == Motion::Opening); // Second vehicle arrives during closing.
+    expectNoMotion(near, 2 * SENSOR_INTERVAL_MS);
+    assert(advance(far) == Motion::Closing);
+    expectNoMotion(far, 2 * SENSOR_INTERVAL_MS);
+    assert(servo.commandedState() == BarrierServo::State::Closed);
+
+    open();
+    expectNoMotion(near, 2 * SENSOR_INTERVAL_MS);
+    assert(advance(far, SENSOR_INTERVAL_MS, true) == Motion::None);
+    expectNoMotion(far, observationMs);
+    assert(servo.commandedState() == BarrierServo::State::Open); // Explicit order wins.
+
+    assert(servo.close());
+    expectNoMotion(far, 2 * SENSOR_INTERVAL_MS);
+    open();
+    expectNoMotion(near, 2 * SENSOR_INTERVAL_MS);
+    parking.configure(Parking::Mode::Manual, IR_DEBOUNCE_DEFAULT_MS);
+    expectNoMotion(far, observationMs);
+    parking.configure(Parking::Mode::Automatic, IR_DEBOUNCE_DEFAULT_MS);
+    expectNoMotion(far, observationMs);
+    assert(servo.commandedState() == BarrierServo::State::Open);
+
+    assert(servo.close());
+    expectNoMotion(far, 2 * SENSOR_INTERVAL_MS);
+    open();
+    cycle = AutomaticBarrier{};
+    sensor.begin();
+    expectNoMotion(far, observationMs);
+    assert(servo.commandedState() == BarrierServo::State::Open);
+    std::cout << "PASS: cierre sin temporizador, ausencia valida, prioridad, dos vehiculos, cambio de modo y reinicio\n";
+}
+
 int main() {
     using R=UltrasonicSensor::ReadingStatus;
     using P=UltrasonicSensor::Presence;
@@ -232,10 +320,10 @@ int main() {
     assert(Fake::pulseUs==1450);
     assert(Fake::triggers==triggerCount); // No medicion antes del intervalo.
     Fake::now=500; Fake::echo=0; Serial.inject("CLOSE\nSTATUS\nDISTANCE\nHELP\n"); loop();
-    assert(Fake::triggers==triggerCount+1 && Fake::pulseUs==500);
+    assert(Fake::triggers==triggerCount+1 && Fake::pulseUs==1450);
     assert(Serial.output.find("timeout")!=std::string::npos);
-    // Sensor detecta, pero nunca abre la barrera.
-    Fake::now=1000; Fake::echo=700; loop(); assert(Fake::pulseUs==500);
+    assert(Serial.output.find("entrada no confirmada libre")!=std::string::npos);
+    Fake::now=1000; Fake::echo=700; loop(); assert(Fake::pulseUs==1450);
     Serial.inject(std::string(1000,'x')+"\nOPEN\n"); Fake::now=1500;
     loop(); assert(Serial.available()>0); // Presupuesto Serial respeta la tarea periodica.
     assert(Fake::triggers==triggerCount+3);
@@ -294,4 +382,77 @@ int main() {
     diagnose();
     assert(Serial.output.find("inicializada; responde") != std::string::npos);
     std::cout << "PASS: sensor, histeresis, servo, parser e integracion del loop (simulados)\n";
+
+    // Exercise the production loop with no WiFi or MQTT task.
+    auto samples = [](unsigned long echo, unsigned count) {
+        Fake::echo = echo;
+        for (unsigned elapsed = 0; elapsed < SENSOR_INTERVAL_MS * count; elapsed += IR_SAMPLE_MS) {
+            Fake::now += IR_SAMPLE_MS;
+            loop();
+        }
+    };
+    auto close = [] { Serial.inject("CLOSE\n"); loop(); };
+    for (const auto& pins : SLOT_PINS) Fake::levels[pins.ir] = IR_OCCUPIED_LEVEL;
+    Fake::levels[SLOT_PINS[3].ir] = !IR_OCCUPIED_LEVEL;
+    samples(2000, 3);
+    close();
+    assert(Fake::pulseUs == 500);
+    samples(700, 3);
+    assert(Fake::pulseUs == 500); // Manual, vehicle present.
+
+    AwsIoTManager::configureAutomatic = true;
+    Fake::levels[SLOT_PINS[3].ir] = IR_OCCUPIED_LEVEL;
+    // Apply mode after the last free sensor starts debouncing toward occupied.
+    Fake::now += IR_SAMPLE_MS;
+    loop();
+    samples(700, 3);
+    assert(Fake::pulseUs == 500); // Full, vehicle present.
+    samples(0, 3);
+    Fake::levels[SLOT_PINS[3].ir] = !IR_OCCUPIED_LEVEL;
+    samples(0, 3);
+    assert(Fake::pulseUs == 500); // Invalid, one free slot.
+    samples(700, 2);
+    assert(Fake::pulseUs == 500);
+    samples(700, 1);
+    assert(Fake::pulseUs == 1450 && AwsIoTManager::automaticMotions == 1);
+    writes = Fake::writes;
+    samples(700, 4);
+    samples(0, 3); // Timeout is not a clear sample.
+    assert(Fake::writes == writes && AwsIoTManager::automaticMotions == 1);
+    Serial.output.clear();
+    samples(2000, 1);
+    assert(Fake::pulseUs == 500 && AwsIoTManager::automaticMotions == 2);
+    assert(Serial.output.find("Cierre automatico: ausencia detectada") != std::string::npos);
+    samples(2000, 2);
+    assert(Serial.output.find("SERVO fin_estimado objetivo=CERRAR") != std::string::npos);
+    samples(700, 3);
+    assert(Fake::pulseUs == 1450 && AwsIoTManager::automaticMotions == 3);
+    samples(700, 2);
+    samples(2000, 1);
+    assert(Fake::pulseUs == 500 && AwsIoTManager::automaticMotions == 4);
+
+    Parking parking;
+    parking.begin();
+    parking.configure(Parking::Mode::Automatic, IR_DEBOUNCE_DEFAULT_MS);
+    BarrierServo rebootedServo;
+    rebootedServo.begin();
+    AutomaticBarrier rebooted;
+    UltrasonicSensor rebootedSensor;
+    rebootedSensor.begin();
+    for (unsigned elapsed = 0; elapsed <= IR_DEBOUNCE_DEFAULT_MS; elapsed += IR_SAMPLE_MS) {
+        Fake::now += IR_SAMPLE_MS;
+        parking.update(Fake::now);
+    }
+    assert(parking.hasConfirmedFreeSlot());
+    assert(rebooted.update(Fake::now, parking, rebootedServo, false) == AutomaticBarrier::Movement::None); // No cached detection.
+    for (unsigned i = 0; i < 3; ++i) {
+        Fake::now += SENSOR_INTERVAL_MS;
+        rebootedSensor.measure();
+        rebooted.sample(rebootedSensor);
+        assert(rebooted.update(Fake::now, parking, rebootedServo, i == 2) == AutomaticBarrier::Movement::None);
+    }
+    assert(!rebootedServo.initialized()); // An Alexa order suppresses automatic opening in the same loop.
+    assert(rebooted.update(Fake::now, parking, rebootedServo, false) == AutomaticBarrier::Movement::None);
+    std::cout << "PASS: 10 escenarios de apertura automatica, con cierre protegido\n";
+    testAutomaticCycle();
 }

@@ -17,7 +17,8 @@
 class AwsIoTManager {
 public:
     bool begin(Parking& parking);
-    void applyPending(BarrierServo& barrier, Parking& parking, bool serialPending);
+    bool applyPending(BarrierServo& barrier, Parking& parking, bool serialPending, bool entranceClear);
+    void noteAutomaticMotion();
     void tick(const BarrierServo& barrier, const UltrasonicSensor& sensor, const Parking& parking);
     void printStatus();
     void noteSerialCommand(bool open, bool blocked, bool available = true, bool moved = false);
