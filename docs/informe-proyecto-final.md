@@ -96,7 +96,7 @@
 
 ### 1.3 Requerimientos funcionales
 
-RF1–RF9 vienen de la P3 y RF10–RF14 de la P4, aplicados al sistema final. RF15 (mockups) queda reemplazado por RF17. El estado de cada RF está en 5.1; las pruebas `PF-xx`, `PNF-xx` y `PA-xx` se definen en 4.1 (PF-09 a PF-11, PNF-07 y PNF-08 son nuevas).
+RF1–RF9 vienen de la P3 y RF10–RF14 de la P4, aplicados al sistema final. RF15 (mockups) queda reemplazado por RF17. El estado de cada RF está en 5.1; las pruebas `PF-xx`, `PNF-xx` y `PA-xx` se definen en 4.1 (numeración nueva: no coincide con la de la P4).
 
 | ID | Requerimiento (verificable) | Implementación |
 |---|---|---|
@@ -140,19 +140,19 @@ RNF1–RNF12 vienen de la P4. Se actualizan para cumplir las condiciones de §2.
 | ID | Atributo | Valor declarado | Método de medición (origen de tiempo) | Prueba |
 |---|---|---|---|---|
 | RNF1 | Estabilidad prolongada | ≥ 30 min continuos del sistema completo (objeto, AWS, Alexa, reportes): 0 reinicios, 0 bloqueos, 0 reconexiones no provocadas. Los datos de ese periodo aparecen en el reporte. La sesión debe empezar con el ESP32 recién reiniciado, porque la conexión con AWS se corta a los 60 min acumulados. | Log serie completo con la hora del PC (banner `=== SmartPark V2` y `reconexiones=` de `STATUS`); eventos del periodo en DynamoDB y en Power BI. | PNF-01 |
-| RNF2 | Exactitud HC-SR04 | Error absoluto máximo ≤ 1 cm a 10, 20 y 30 cm. | Regla + ≥ 10 lecturas `DISTANCE` por distancia; media y máximo del error. | PNF-02 |
-| RNF3 | Exactitud IR | ≥ 95 % de transiciones correctas (≥ 38 de 40: 5 entradas y 5 salidas por plaza). | Conteo frente a los LEDs y a los ítems `occupancy_changed` por `eventId`. | PNF-02 |
-| RNF4 | Respuesta por voz | ≤ 3,0 s desde el fin de la frase hasta el fin del movimiento estimado del servo. | Video ≥ 30 fps con el simulador y el servo en el mismo cuadro; tiempos en décimas de segundo; ≥ 10 repeticiones; media y máximo. | PNF-03 |
-| RNF5 | Frecuencia de reporte | Shadow: por evento y respaldo cada 30 s; separación mínima de 10 s salvo control y presencia; ≤ 1000 solicitudes/día (200 reservadas a control). Histórico: muestra cada 300 s y ≤ 1 publicación cada 10 s. | Intervalos entre `AWS UPDATE` del log serie; intervalos entre ítems `sample` en DynamoDB. | PNF-05 |
-| RNF6 | Reconexión y sincronización | Tras un corte de 45 s, MQTT reconecta en ≤ 60 s y un `desired.modo` escrito durante el corte llega a `reported` en ≤ 70 s, ambos desde que vuelve la red. | Log serie (`STATUS` al restaurar → `AWS MQTT/TLS conectado` → primer `AWS UPDATE`) y `update/accepted`; ≥ 10 cortes; media y máximo. | PNF-06 |
-| RNF7 | Integridad del almacenamiento | ≥ 99 % de los eventos publicados en `SmartParkHistory` (valor de la P4), verificado por identificador; 100 % de los inválidos descartados. | El `eventId` es `bootId-seq`, con `seq` consecutivo desde 1 en cada arranque ([`encode()`](../src/HistoryPublisher.cpp#L98-L103), [`enqueue()`](../src/HistoryPublisher.cpp#L41)). En la exportación de DynamoDB, cada `seq` de 1 al último debe estar presente: un hueco es un evento perdido. Se contrasta con `Historico: MQTT local` de `STATUS`. | PNF-05, PF-05 |
-| RNF8 | Latencia de almacenamiento | ≤ 5 s desde `receivedAt` hasta el fin del `PutItem` (CloudWatch). Complementario: `receivedAt − occurredAt` ≤ 15 s. | Atributos del ítem y log de CloudWatch exportado al repositorio; ≥ 20 eventos; media y máximo. | PNF-05 |
-| RNF9 | Respuesta de la lógica automática | IR → LED ≤ 0,3 s. Vehículo en la entrada → fin de la apertura automática ≤ 2,7 s (3 lecturas de 500 ms + 0,5 s de desfase + 0,7 s de recorrido). Ausencia → fin del cierre automático ≤ 1,2 s (0,5 s + 0,7 s). | Video ≥ 30 fps; ≥ 10 repeticiones de cada caso; media y máximo. | PNF-04 |
-| RNF10 | Operación sin conexión | E1–E6 siguen operando. Los eventos se encolan en RAM (8 de barrera, 16 de plazas, 1 muestra) y se envían al reconectar; se pierden si la cola se llena o el ESP32 se reinicia. | Cortes de red con el objeto físico; transiciones durante el corte frente a los `seq` recibidos al reconectar. | PNF-06 |
+| RNF2 | Exactitud HC-SR04 | Error absoluto máximo ≤ 1 cm a 10, 20 y 30 cm. | Regla + ≥ 10 lecturas `DISTANCE` por distancia; media y máximo del error. | PNF-01 |
+| RNF3 | Exactitud IR | ≥ 95 % de transiciones correctas (≥ 38 de 40: 5 entradas y 5 salidas por plaza). | Conteo frente a los LEDs y a los ítems `occupancy_changed` por `eventId`. | PF-03 |
+| RNF4 | Respuesta por voz | ≤ 3,0 s desde el fin de la frase hasta el fin del movimiento estimado del servo. | Video ≥ 30 fps con el simulador y el servo en el mismo cuadro; tiempos en décimas de segundo; ≥ 10 repeticiones; media y máximo. | PF-02 |
+| RNF5 | Frecuencia de reporte | Shadow: por evento y respaldo cada 30 s; separación mínima de 10 s salvo control y presencia; ≤ 1000 solicitudes/día (200 reservadas a control). Histórico: muestra cada 300 s y ≤ 1 publicación cada 10 s. | Intervalos entre `AWS UPDATE` del log serie; intervalos entre ítems `sample` en DynamoDB. | PF-04 |
+| RNF6 | Reconexión y sincronización | Tras un corte de 45 s, MQTT reconecta en ≤ 60 s y un `desired.modo` escrito durante el corte llega a `reported` en ≤ 70 s, ambos desde que vuelve la red. | Log serie (`STATUS` al restaurar → `AWS MQTT/TLS conectado` → primer `AWS UPDATE`) y `update/accepted`; ≥ 10 cortes; media y máximo. | PF-06 |
+| RNF7 | Integridad del almacenamiento | ≥ 99 % de los eventos publicados en `SmartParkHistory` (valor de la P4), verificado por identificador; 100 % de los inválidos descartados. | El `eventId` es `bootId-seq`, con `seq` consecutivo desde 1 en cada arranque ([`encode()`](../src/HistoryPublisher.cpp#L98-L103), [`enqueue()`](../src/HistoryPublisher.cpp#L41)). En la exportación de DynamoDB, cada `seq` de 1 al último debe estar presente: un hueco es un evento perdido. Se contrasta con `Historico: MQTT local` de `STATUS`. | PF-04 |
+| RNF8 | Latencia de almacenamiento | ≤ 5 s desde `receivedAt` hasta el fin del `PutItem` (CloudWatch). Complementario: `receivedAt − occurredAt` ≤ 15 s. | Atributos del ítem y log de CloudWatch exportado al repositorio; ≥ 20 eventos; media y máximo. | PF-04 |
+| RNF9 | Respuesta de la lógica automática | IR → LED ≤ 0,3 s. Vehículo en la entrada → fin de la apertura automática ≤ 2,7 s (3 lecturas de 500 ms + 0,5 s de desfase + 0,7 s de recorrido). Ausencia → fin del cierre automático ≤ 1,2 s (0,5 s + 0,7 s). | Video ≥ 30 fps; ≥ 10 repeticiones de cada caso; media y máximo. | PF-03 |
+| RNF10 | Operación sin conexión | E1–E6 siguen operando. Los eventos se encolan en RAM (8 de barrera, 16 de plazas, 1 muestra) y se envían al reconectar; se pierden si la cola se llena o el ESP32 se reinicia. | Cortes de red con el objeto físico; transiciones durante el corte frente a los `seq` recibidos al reconectar. | PF-06 |
 | RNF11 | Costo | Costo mensual de un Thing < 0,30 USD sin capa gratuita (cálculo de la P4), más el costo de la herramienta de reportes y del acceso a datos. | Cálculo con las frecuencias del código y las tarifas vigentes (5.7). | 5.7 <!-- PENDIENTE: confirmar con Isabella la licencia usada (Power BI Desktop gratuito o Power BI Service). --> |
 | RNF12 | Seguridad | Sin certificados, claves, endpoint real ni *access keys* en el repositorio. TLS mutuo X.509. Mínimo privilegio en la política de IoT, en los roles de cada Lambda y regla, y en el acceso de los reportes (solo `DescribeTable` y `Query`). Portal con clave WPA2 de 8 a 63 caracteres. | Revisión de `git ls-files`, `.gitignore` y plantillas; políticas exportadas (3.3). | PA-03, 3.3 |
-| RNF13 | Configuración de red | ≤ 60 s desde que se guarda la red en el portal hasta `AWS MQTT/TLS conectado`. Con una clave incorrecta, el portal sigue abierto y el perfil anterior se conserva. Con la red ausente, el portal se abre a los 15 s (una vez por corte), dura 180 s y luego se reintenta la red cada 30 s. En todos los casos, E1–E6 siguen operando. | Log serie (`WiFi: perfil validado y guardado`, `AWS MQTT/TLS conectado`) y cronómetro desde "Guardar"; ≥ 10 configuraciones; media y máximo. Casos de clave incorrecta, red ausente, reinicio (persistencia) y reapertura. | PNF-07, PF-09 |
-| RNF14 | Actualidad de los reportes | ≤ 24 h entre que un dato se guarda en DynamoDB y aparece en el reporte (una exportación diaria). En la demo, ≤ 5 min (exportación + **Actualizar** en Power BI). | `receivedAt` del último evento frente a la hora de la exportación (`resumen.json`) y a la hora de actualización del reporte. Las ≥ 10 repeticiones (media y máximo) se hacen en la sesión de pruebas previa; en la demo se muestra una vez con los datos generados en vivo. | PNF-08 <!-- PENDIENTE: Isabella confirma la frecuencia real de actualización (el README la llama "propuesta"). --> |
+| RNF13 | Configuración de red | ≤ 60 s desde que se guarda la red en el portal hasta `AWS MQTT/TLS conectado`. Con una clave incorrecta, el portal sigue abierto y el perfil anterior se conserva. Con la red ausente, el portal se abre a los 15 s (una vez por corte), dura 180 s y luego se reintenta la red cada 30 s. En todos los casos, E1–E6 siguen operando. | Log serie (`WiFi: perfil validado y guardado`, `AWS MQTT/TLS conectado`) y cronómetro desde "Guardar"; ≥ 10 configuraciones; media y máximo. Casos de clave incorrecta, red ausente, reinicio (persistencia) y reapertura. | PF-05 |
+| RNF14 | Actualidad de los reportes | ≤ 24 h entre que un dato se guarda en DynamoDB y aparece en el reporte (una exportación diaria). En la demo, ≤ 5 min (exportación + **Actualizar** en Power BI). | `receivedAt` del último evento frente a la hora de la exportación (`resumen.json`) y a la hora de actualización del reporte. Las ≥ 10 repeticiones (media y máximo) se hacen en la sesión de pruebas previa; en la demo se muestra una vez con los datos generados en vivo. | PF-07 <!-- PENDIENTE: Isabella confirma la frecuencia real de actualización (el README la llama "propuesta"). --> |
 
 **Justificación de los valores.** 3 s es lo que un usuario espera tras la respuesta de Alexa antes de repetir la orden. 0,3 s es imperceptible para quien mira el LED. Los tiempos de E5 y E6 salen del muestreo (`SENSOR_INTERVAL_MS`) y del recorrido estimado (`SERVO_TRAVEL_MS`). Los 5 s de almacenamiento bastan para reportes que se consultan después. Los 60/70 s de RNF6 salen del *backoff* del código ([`failedAttempt()`](../src/AwsIoTManager.cpp#L232)). Los 60 s de RNF13 suman la prueba de la red en el portal (hasta 10 s), NTP y el handshake TLS. Las 24 h de RNF14 alcanzan para decisiones de horarios y tarifas, que no se toman en tiempo real.
 
@@ -160,153 +160,585 @@ RNF1–RNF12 vienen de la P4. Se actualizan para cumplir las condiciones de §2.
 
 | Req. | Componente / clase / archivo | Diagrama | Prueba |
 |---|---|---|---|
-| RF1 | `UltrasonicSensor`, `Parking` | 2.1, 2.4, 2.6 | PF-01, PNF-02, PA-02 |
-| RF2 | `AwsIoTManager::report()` | 2.5, 2.8, 2.11 | PF-01, PNF-05, PA-02 |
-| RF3 | `AwsIoTManager::applyDesired()` / `applyPending()` | 2.5, 2.8 | PF-02, PF-07, PA-02 |
-| RF4–RF6 | `sensor_handlers`, `barrier_handlers`, `ShadowService` | 2.4, 2.5, 2.12 | PF-02, PNF-03, PA-03 |
-| RF7–RF9 | `binding_handlers`, `DynamoDBService`, `SmartParkPairingAdmin` | 2.2, 2.9, 2.12 | PF-03, PA-03 |
+| RF1 | `UltrasonicSensor`, `Parking` | 2.1, 2.4, 2.6 | PNF-01, PF-03, PA-02 |
+| RF2 | `AwsIoTManager::report()` | 2.5, 2.8, 2.11 | PF-01, PF-04, PA-02 |
+| RF3 | `AwsIoTManager::applyDesired()` / `applyPending()` | 2.5, 2.8 | PF-02, PF-06, PA-02 |
+| RF4–RF6 | `sensor_handlers`, `barrier_handlers`, `ShadowService` | 2.4, 2.5, 2.12 | PF-01, PF-02, PA-03 |
+| RF7–RF9 | `binding_handlers`, `DynamoDBService`, `SmartParkPairingAdmin` | 2.2, 2.9, 2.12 | PF-01, PA-03 |
 | RF10 | `HistoryPublisher`, regla `SmartParkHistoryIngest` | 2.2, 2.5, 2.10 | PF-04, PA-02 |
-| RF11 | `history_lambda_function.validate_event()` | 2.5, 2.9 | PF-04, PF-05, PNF-05, PA-03 |
-| RF12 | `HistoryPublisher::observeBarrier()`, `validate_barrier()` | 2.5 | PF-04, PA-03 |
-| RF13 | `Parking`, `AutomaticBarrier`, `applyPending()`, `ParkingDisplay` | 2.5, 2.6 | PF-06, PF-10, PNF-04, PNF-06, PA-02 |
-| RF14 | `parking_handlers`, `ShadowService.set_mode/set_debounce`, `applyDesired()` | 2.5, 2.8, 2.12 | PF-06, PF-07, PA-03 |
-| RF16 | `WifiProvisioning`, `AwsIoTManager::networkStep()`, `SerialCommands` | 2.3, 2.4, 2.7 | PF-09, PNF-07, PA-02 |
-| RF17 | Power BI: `DimDispositivo`, `DimCalendario`, medidas DAX | 2.13 | PF-11 |
-| RF18 | `export_history.py`, Power Query | 2.2, 2.9, 2.13 | PF-11, PNF-08 |
+| RF11 | `history_lambda_function.validate_event()` | 2.5, 2.9 | PF-04, PA-03 |
+| RF12 | `HistoryPublisher::observeBarrier()`, `validate_barrier()` | 2.5 | PF-02, PF-04, PA-03 |
+| RF13 | `Parking`, `AutomaticBarrier`, `applyPending()`, `ParkingDisplay` | 2.5, 2.6 | PF-03, PF-06, PA-02 |
+| RF14 | `parking_handlers`, `ShadowService.set_mode/set_debounce`, `applyDesired()` | 2.5, 2.8, 2.12 | PF-01, PF-06, PA-03 |
+| RF16 | `WifiProvisioning`, `AwsIoTManager::networkStep()`, `SerialCommands` | 2.3, 2.4, 2.7 | PF-05, PA-02 |
+| RF17 | Power BI: `DimDispositivo`, `DimCalendario`, medidas DAX | 2.13 | PF-07 |
+| RF18 | `export_history.py`, Power Query | 2.2, 2.9, 2.13 | PF-07 |
 | RF19 | Tabla de la sección 6 | — | Evidencia de cada fila |
-| RNF1–RNF14 | ver 1.4 | 2.6, 2.7, 2.11 | PNF-01 a PNF-08, PF-05, PF-09, PA-01 a PA-03, 3.3, 5.7 |
+| RNF1–RNF14 | ver 1.4 | 2.6, 2.7, 2.11 | PNF-01, PF-02 a PF-07, PA-01 a PA-03, 3.3, 5.7 |
 
 ## 2. Análisis y Diseño
 
+Los diagramas que cambian respecto a la P4 están en [`diagrams/proyecto-final/`](diagrams/proyecto-final/), con su fuente `.mmd` o `.html`. Los que no cambian se enlazan desde su ubicación original.
+
 ### 2.1 Diagrama de bloques
 
-<!-- PENDIENTE: copia en docs/diagrams/proyecto-final/01-bloques.mmd con el portal cautivo y la alimentación de 5 V del servo. Responsable: Carlos (Sesión 2). -->
+![Diagrama de bloques del Proyecto Final](diagrams/proyecto-final/01-bloques.png)
+
+Fuente: [`01-bloques.mmd`](diagrams/proyecto-final/01-bloques.mmd). El ESP32 separa el trabajo en dos contextos:
+- **`loop()`** lee los sensores, decide (E1–E6) y acciona.
+- **La tarea FreeRTOS `smartpark-aws`** es la única que usa la radio WiFi: ejecuta el portal (`WifiProvisioning`), MQTT y el histórico.
+
+Se comunican por colas de un elemento y por una solicitud atómica de WiFi ([`requestWifiConfiguration()`](../src/AwsIoTManager.cpp#L94)). Así, una red lenta o el portal abierto nunca detienen la lógica local. Respecto a la P4 se agregan `AutomaticBarrier` en `loop()`, el portal con su espacio NVS propio (`smartpark-wifi`) y los comandos `WIFI_*`.
 
 ### 2.2 Diagrama de arquitectura
 
-<!-- PENDIENTE: arquitectura por capas (objeto → AWS IoT Core → Lambdas → DynamoDB → Power BI / Alexa) con la skill stack-diagram; nuevo docs/diagrams/proyecto-final/02-arquitectura. Responsable: Carlos (Sesión 2). -->
+![Arquitectura del Proyecto Final](diagrams/proyecto-final/02-arquitectura.png)
+
+Fuente: [`02-arquitectura.html`](diagrams/proyecto-final/02-arquitectura.html). Hay tres flujos:
+- **Control:** Alexa → `SmartParkAlexaBackend` → Shadow → ESP32.
+- **Histórico:** ESP32 → `smartpark/+/history/v1` → `SmartParkHistoryIngest` → `SmartParkHistoryProcessor` → `SmartParkHistory`.
+- **Reportes (nuevo):** `SmartParkHistory` → [`export_history.py`](../reports/powerbi/export_history.py) → CSV → Power BI.
+
+Los dos primeros solo se encuentran en AWS IoT Core. El de reportes sale de AWS con un perfil de solo lectura y nunca escribe en las tablas ni en el Shadow (RF18, 2.13).
 
 ### 2.3 Diagrama de circuito
 
-<!-- PENDIENTE: copia en docs/diagrams/proyecto-final/03-circuito.excalidraw con la fuente de 5 V del servo, masa común, capacitor y pulsador (si se agrega). Montaje real a confirmar con el grupo (O3). Responsable: Carlos (Sesión 2). -->
+![Circuito de la Práctica 4](diagrams/03-circuito.png)
+
+El circuito de la P4 sigue vigente según el repositorio ([informe de la P4, §2.3](informe-practica-4.md#23-diagrama-de-circuito); pines en [`config.example.h`](../include/config.example.h#L42-L75)):
+- el SG90 se alimenta desde el pin 3V3 del ESP32;
+- no hay pulsador de reapertura del portal.
+
+<!-- PENDIENTE (Henry): confirmar el montaje final. 1) Alimentación del servo (fuente de 5 V propia, masa común y capacitor; O3). 2) Pulsador de reapertura del portal y su GPIO, si se agrega. 3) Foto del montaje final en docs/evidencias/montaje/. Si algo cambia: copia docs/diagrams/proyecto-final/03-circuito.excalidraw y su PNG. -->
 
 ### 2.4 Diagramas de clases
 
-<!-- PENDIENTE: copias en docs/diagrams/proyecto-final/ de 04-clases-firmware (WifiProvisioning, AutomaticBarrier) y 05-clases-lambdas. Fuente: include/, lambda/. Responsable: Carlos (Sesión 2). -->
+**Firmware.**
+
+![Clases del firmware](diagrams/proyecto-final/04-clases-firmware.png)
+
+Fuente: [`04-clases-firmware.mmd`](diagrams/proyecto-final/04-clases-firmware.mmd). Clases nuevas respecto a la P4:
+- **`AutomaticBarrier`** ([`AutomaticBarrier.h`](../include/AutomaticBarrier.h)): máquina de estados de E3, E5 y E6. Solo lee el sensor y la ocupación, y pide movimientos a `BarrierServo`.
+- **`WifiProvisioning`** ([`WifiProvisioning.h`](../include/WifiProvisioning.h)): encapsula WiFiManager y el perfil en NVS. La usa solo `AwsIoTManager`, desde la tarea de red.
+
+**Lambdas.** Sin cambios respecto a la P4: [diagrama de clases de las Lambdas](diagrams/05-clases-lambdas.png) ([informe de la P4, §2.4.2](informe-practica-4.md#242-funciones-lambda)).
 
 ### 2.5 Diagramas de secuencia
 
-<!-- PENDIENTE: copias en docs/diagrams/proyecto-final/ de 06–10, actualizadas al sistema final (V2 de la skill, cierre automático, order_rejected si se implementa). Responsable: Carlos (Sesión 2). -->
+| Caso | Diagrama | Cambio respecto a la P4 |
+|---|---|---|
+| Consulta de un sensor por voz | [06](diagrams/06-secuencia-consulta.png) | Sin cambios |
+| Orden de barrera por voz | [07 actualizado](diagrams/proyecto-final/07-secuencia-comando.png) | Agrega el bloqueo del cierre (E3) |
+| Cambio de modo por voz | [07b](diagrams/07b-secuencia-modo.png) | Sin cambios |
+| Almacenamiento de un dato | [08](diagrams/08-secuencia-almacenamiento.png) | Sin cambios |
+| Edge: indicación de plaza (E1) | [09](diagrams/09-secuencia-edge-plaza.png) | Sin cambios |
+| Edge: bloqueo de apertura (E2) | [10](diagrams/10-secuencia-edge-bloqueo.png) | Sin cambios |
+| Edge: apertura y cierre automáticos (E5, E6) | [15](diagrams/proyecto-final/15-secuencia-edge-automatica.png) | Nuevo |
+
+![Apertura y cierre automáticos](diagrams/proyecto-final/15-secuencia-edge-automatica.png)
+
+Fuente: [`15-secuencia-edge-automatica.mmd`](diagrams/proyecto-final/15-secuencia-edge-automatica.mmd). Los movimientos de E5 y E6 llegan al histórico con `origin = edge` ([`noteAutomaticMotion()`](../src/AwsIoTManager.cpp#L88)). En la Nube no corre ninguna regla automática (2.6).
 
 ### 2.6 Lógica de control (Edge / Nube)
 
-<!-- PENDIENTE: estados de control, plaza y barrera (11, 11b, 12) con el cierre automático; justificación de la ubicación Edge / Nube. Fuente: src/Parking.cpp, include/AutomaticBarrier.h. Responsable: Carlos (Sesión 2). -->
+**Modo de operación** ([`11-estados-control.mmd`](diagrams/proyecto-final/11-estados-control.mmd)). El modo y el antirrebote se guardan en NVS y sobreviven a un reinicio.
+
+![Estados del modo de control](diagrams/proyecto-final/11-estados-control.png)
+
+**Barrera automática** ([`11b-estados-barrera.mmd`](diagrams/proyecto-final/11b-estados-barrera.mmd), [`AutomaticBarrier::update()`](../include/AutomaticBarrier.h#L48)). Una orden explícita o el paso a `manual` dejan la barrera en `EsperandoRearme`, para que la lógica automática no deshaga lo que pidió una persona.
+
+![Estados de la barrera automática](diagrams/proyecto-final/11b-estados-barrera.png)
+
+**Plaza:** sin cambios ([12](diagrams/12-estados-plaza.png)).
+
+**Ubicación de las reglas.** E1–E6 (1.3) corren en el Edge. Las seis dependen solo de datos locales (IR, HC-SR04, posición estimada del servo) y deben cumplirse sin red (RNF10). Llevarlas a la Nube tendría tres costos:
+- agregaría un viaje Shadow → regla → Lambda → `desired` → `delta` por decisión;
+- crearía una carrera entre el último `reported` y la orden;
+- dejaría la barrera sin control justo cuando falla la red.
+
+La Nube se usa para lo que el objeto no puede hacer solo: guardar el histórico y calcular los indicadores de los reportes (2.13). Las reglas de Nube para un uso real están en 8.
+
+**Convivencia de la voz con la lógica automática.**
+
+| Situación | Resultado |
+|---|---|
+| `automatico` sin plazas libres + *"abrir"* | `bloqueada` (E2); LCD `APERTURA BLOQ.` |
+| Cualquier modo + *"cerrar"* con algo en la entrada | `bloqueada` (E3) |
+| Orden por voz durante un ciclo automático | La orden se ejecuta y el ciclo automático se cancela (`EsperandoRearme`) |
+| Orden Serial y remota en la misma vuelta | Prevalece la Serial ([`applyPending()`](../src/AwsIoTManager.cpp#L38)) |
+
+Alexa responde *"Solicité…"* porque la Lambda no espera al dispositivo. El resultado real queda en `reported.ultima_orden` (A4, sección 6).
 
 ### 2.7 Arranque y configuración de red
 
-![Arranque y configuración de red](diagrams/proyecto-final/14-arranque-red.png)
+**Red WiFi (RF16).** Fuente: [`14a-arranque-wifi.mmd`](diagrams/proyecto-final/14a-arranque-wifi.mmd).
 
-Fuente: [`14-arranque-red.mmd`](diagrams/proyecto-final/14-arranque-red.mmd).
+![Arranque y configuración de la red WiFi](diagrams/proyecto-final/14a-arranque-wifi.png)
 
-<!-- PENDIENTE: explicación del diagrama (portal cautivo, reconexión MQTT, reapertura del portal, portal no disponible sin WIFI_CONFIG_AP_PASSWORD). Fuente: src/WifiProvisioning.cpp, src/AwsIoTManager.cpp, docs/rf16-wifimanager.md. Responsable: Carlos (Sesión 2). -->
+- **Arranque** ([`begin()`](../src/WifiProvisioning.cpp#L21)): lee el perfil de NVS. Si hay uno, se asocia; si no, abre el portal `SmartPark-Config`.
+- **Primer fallo de un corte:** si la red guardada no responde en 15 s, se ofrece el portal **una vez por corte** ([`step()`](../src/WifiProvisioning.cpp#L133-L137)). Un corte largo no deja el portal abierto todo el tiempo.
+- **Duración del portal:** 180 s; después la red guardada se reintenta cada 30 s.
+- **Validación antes de guardar:** el perfil se guarda solo si la red se conectó y tiene IP ([`saveConnectedProfile()`](../src/WifiProvisioning.cpp#L99-L113)). Una clave incorrecta no borra la red anterior.
+- **Reapertura sin reprogramar:** `WIFI_CONFIG`, o `WIFI_RESET CONFIRM` para borrar el perfil y abrir el portal.
+- **Portal no disponible:** sin una clave AP de 8 a 63 caracteres en `secrets.h`, el portal no se abre ([`openPortal()`](../src/WifiProvisioning.cpp#L75-L78)). Así nunca queda un punto de acceso abierto.
+
+**Sesión AWS.** Fuente: [`14b-sesion-aws.mmd`](diagrams/proyecto-final/14b-sesion-aws.mmd).
+
+![Sesión AWS](diagrams/proyecto-final/14b-sesion-aws.png)
+
+- **Conexión:** solo se conecta con WiFi y el portal cerrado ([`connectStep()`](../src/AwsIoTManager.cpp#L243-L281)).
+- **Sincronización:** tras conectar, pide el Shadow completo (GET) y aplica el `desired` pendiente (RNF6).
+- **Cambio de red:** cierra la sesión, invalida las órdenes en cola y reinicia los intentos ([`networkStep()`](../src/AwsIoTManager.cpp#L189-L208)).
+- **Límites:** la espera entre reintentos llega a 300 s (O2); los intentos se suspenden tras 10 sin sincronizar, y la conexión se corta a los 60 min conectados acumulados.
 
 ### 2.8 Especificación del documento Shadow
 
-<!-- PENDIENTE: estructura desired / reported final, incluido orden_barrera (V2). Fuente: src/AwsIoTManager.cpp, informe-practica-4.md §2.7. Responsable: Carlos (Sesión 2). -->
+Shadow clásico del Thing `smartpark-grupo9-01`. El ESP32 escribe `reported` ([`report()`](../src/AwsIoTManager.cpp#L476-L542)) y la skill escribe `desired` ([`_update_desired`](../lambda/services/shadow_service.py#L94)). El documento no cambió respecto a la P4.
+
+| Atributo | Tipo | Valores válidos | Sección | Escribe / lee |
+|---|---|---|---|---|
+| `barrera` | string \| null | `abierta`, `cerrada`; `null` sin posición estimada | reported / desired | ESP32 / skill (V1) |
+| `barrera_posicion_estimada` | bool | `true` tras un recorrido completo | reported | ESP32 |
+| `distancia_cm` | number \| null | 2–400, 1 decimal; `null` sin lectura válida | reported | ESP32 / skill |
+| `vehiculo_detectado` | bool \| null | `true` ≤ 15 cm, `false` ≥ 18 cm, de la misma muestra | reported | ESP32 / skill |
+| `slots."1"`…`"4"` | string | `libre`, `ocupado`, `desconocido` | reported | ESP32 / skill |
+| `ocupados`, `disponibles`, `capacidad` | int | 0–4 | reported | ESP32 / skill |
+| `lleno`, `bloqueo_apertura` | bool | `ocupados == capacidad`; `automatico` y `disponibles == 0` | reported | ESP32 |
+| `modo` | string | `manual`, `automatico` | reported / desired | ESP32 / skill |
+| `parametros_auto.antirrebote_ir_ms` | int | 50–1000 | reported / desired | ESP32 / skill |
+| `ultima_orden` | objeto | `id`, `objetivo`, `origen` (`voz`, `nube`, `edge`, `legado`), `resultado` (`aceptada`, `bloqueada`, `vencida`, `no_disponible`) | reported | ESP32 |
+| `orden_barrera` | objeto | `id` (1–32 `[A-Za-z0-9_-]`), `objetivo`, `origen` (`voz`/`nube`), `solicitada_ms`, `vence_s` (≤ 30 s) | desired | cliente V2 ([`applyDesired()`](../src/AwsIoTManager.cpp#L327-L355)) |
+
+Ejemplos de `desired` (skill) y `reported`:
+
+```json
+{"state": {"desired": {"barrera": "cerrada"}}}
+{"state": {"desired": {"modo": "automatico"}}}
+{"state": {"reported": {"barrera": "abierta", "barrera_posicion_estimada": true,
+  "slots": {"1": "ocupado", "2": "libre", "3": "libre", "4": "libre"},
+  "ocupados": 1, "disponibles": 3, "capacidad": 4, "modo": "automatico",
+  "lleno": false, "bloqueo_apertura": false, "parametros_auto": {"antirrebote_ir_ms": 120},
+  "ultima_orden": {"id": null, "objetivo": "cerrada", "origen": "legado", "resultado": "bloqueada"},
+  "distancia_cm": 9.8, "vehiculo_detectado": true}}}
+```
+
+El último ejemplo es un cierre por voz bloqueado por E3: hay un vehículo a 9,8 cm de la entrada.
+
+**Reglas de aplicación de `desired`.**
+- El firmware ordena las respuestas por `version` y descarta una orden de barrera con más de 30 s (E4).
+- Para el formato V1, que usa la skill, la orden se identifica por `metadata.barrera.timestamp` y se registra con origen `legado` ([`applyDesired()`](../src/AwsIoTManager.cpp#L327-L363)).
+- Pasar la skill a V2 (`orden_barrera`, origen `voz`) es O1.
 
 ### 2.9 Modelo de datos de DynamoDB
 
-<!-- PENDIENTE: tablas, claves e índices frente a los patrones de acceso de los reportes. Fuente: docs/diagrams/13-modelo-datos.mmd, lambda/, aws/history/. Responsable: Carlos (Sesión 2). -->
+![Modelo de datos](diagrams/13-modelo-datos.png)
+
+El modelo no cambió respecto a la P4 ([`13-modelo-datos.mmd`](diagrams/13-modelo-datos.mmd), [informe de la P4, §2.8](informe-practica-4.md#28-modelo-de-datos-de-dynamodb)).
+
+- **`SmartParkBindings`:** clave de partición `userId`. Guarda vinculaciones, PIN y ventanas de intentos.
+- **`SmartParkHistory`** ([`table.example.json`](../aws/history/table.example.json), bajo demanda):
+  - clave de partición `thingName`;
+  - clave de ordenamiento `eventKey = occurredAt (13 dígitos) # eventId`: ordena por tiempo y no admite duplicados;
+  - atributos `eventId`, `occurredAt`, `receivedAt`, `eventType`, `origin`, `schemaVersion` y el mapa `data`.
+
+**Patrones de acceso y uso en los reportes.**
+
+| # | Patrón | Operación | Clave / condición | Uso |
+|---|---|---|---|---|
+| P1 | Guardar sin duplicar | `PutItem` | `attribute_not_exists(thingName) AND attribute_not_exists(eventKey)` | `SmartParkHistoryProcessor` |
+| P2 | Eventos de un Thing en un rango | `Query` | `thingName = :t AND eventKey BETWEEN :desde# AND :hasta#~` | `export_history.py` (todas las páginas de 2.13) |
+| P3 | Último estado del objeto | `Query` | `thingName = :t`, `ScanIndexForward = false`, `Limit = 1` | Diagnóstico |
+| P4 | Thing de un usuario | `GetItem` en `SmartParkBindings` | `userId = :u` | Skill |
+
+Los reportes usan **un único patrón (P2)**: el script baja el rango completo y Power Query reparte los eventos por tipo (`eventos`, `ocupacion`, `barrera`, `muestras`). Leer una vez por Thing y rango cuesta menos que una consulta filtrada por cada indicador. No hace falta un índice secundario, porque los reportes siempre filtran por un Thing (el GSI que propuso la P4 quedó justificado como no aplicado: fila A3 de la sección 6).
 
 ### 2.10 Reglas de AWS IoT y funciones Lambda
 
-<!-- PENDIENTE: SQL de las reglas, acciones y responsabilidad de cada Lambda. Fuente: aws/, lambda/. Responsable: Carlos (Sesión 2). -->
+**Regla `SmartParkHistoryIngest`** ([`iot-rule.example.json`](../aws/history/iot-rule.example.json), SQL `2016-03-23`):
+
+```sql
+SELECT topic(2) AS thingName, topic(4) AS schemaVersion, eventId, occurredAt, eventType, origin, data,
+       timestamp() AS receivedAt
+FROM 'smartpark/+/history/v1'
+```
+
+**Detalles de la regla.**
+- **Acción:** invoca `SmartParkHistoryProcessor`, con permiso `lambda:InvokeFunction` limitado a la regla ([`iot-invoke-permission.example.json`](../aws/history/iot-invoke-permission.example.json)).
+- **Origen del `thingName`:** sale del tópico, y la política del dispositivo solo le permite publicar en su propio tópico ([`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json)). Un Thing no puede escribir el histórico de otro.
+
+| Lambda | Responsabilidad | Disparador | Permisos |
+|---|---|---|---|
+| `SmartParkAlexaBackend` | Consultas, órdenes, modo, antirrebote y vinculación | Alexa Skills Kit | [`alexa-execution-policy.example.json`](../lambda/iam/alexa-execution-policy.example.json) |
+| `SmartParkHistoryProcessor` | Validar ([`validate_event()`](../lambda/history_lambda_function.py#L87)), enriquecer y guardar | Regla `SmartParkHistoryIngest` | [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json) (`PutItem` sobre una tabla) |
+| `SmartParkPairingAdmin` | Generar el PIN de vinculación | Invocación manual de un operador | [`admin-execution-policy.example.json`](../lambda/iam/admin-execution-policy.example.json) |
+
+**Por qué tres funciones separadas:**
+- **frecuencia:** el procesador se invoca por cada evento y la skill solo cuando alguien habla;
+- **permisos:** ninguna función puede hacer el trabajo de otra.
+
+El Proyecto Final no agrega Lambdas. El acceso de los reportes es un script local de solo lectura (2.13), no una función en la Nube.
 
 ### 2.11 Política de reporte
 
-<!-- PENDIENTE: cuándo publica el objeto (por cambio, periódico, presupuesto del Shadow) y justificación de la frecuencia. Fuente: include/ShadowBudget.h, src/HistoryPublisher.cpp. Responsable: Carlos (Sesión 2). -->
+| Canal | Cuándo publica | Límite en el código | Razón |
+|---|---|---|---|
+| Shadow, clase `Control` | Tras ejecutar o rechazar una orden, o aplicar modo / antirrebote | Reserva de 200 solicitudes/día (`AWS_RESERVED_CONTROL_UPDATES`) | El usuario espera la confirmación |
+| Shadow, clase `Sensor` | Cambio de plaza, de presencia (3 muestras) o Δ distancia ≥ 10 cm | Separación mínima de 10 s, salvo presencia | Refleja cambios sin saturar la cuota |
+| Shadow, clase `Periodic` | 30 s sin cambios (`AWS_REPORT_INTERVAL_MS`) | ≤ 800 ordinarias/día | Mantiene `reported` dentro de los 180 s que acepta la skill |
+| Shadow `get` | Al conectar o reconectar | Usa la reserva | Recupera el `desired` pendiente |
+| Histórico | Cada transición de plaza o barrera, más una muestra cada 300 s | ≤ 1 publicación cada 10 s; cola en RAM de 8 + 16 + 1 eventos | Los reportes necesitan cada transición; las muestras muestran la cobertura |
+
+Constantes en [`config.example.h`](../include/config.example.h#L97-L121). El Shadow guarda el **estado actual**, que es lo que consulta Alexa. El tópico del histórico guarda la **secuencia de cambios**, que es lo que necesitan los reportes. Con 30 ingresos por plaza al día y 40 movimientos de barrera, el histórico suma ≈ 570 eventos/día por Thing (costo en 5.7).
 
 ### 2.12 Diseño de la skill de Alexa
 
-<!-- PENDIENTE: intents, slots y frases del modelo final. Fuente: alexa/es-US.smartpark-v2.final.json, lambda/handlers/. Responsable: Carlos (Sesión 2). -->
+Invocación: **`parqueo inteligente`** (es-US), modelo [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json). El modelo no cambió respecto a la P4: 16 intents propios más `AMAZON.HelpIntent`, `CancelIntent`, `StopIntent` y `NavigateHomeIntent`.
+
+| Grupo | Intents (slot) | Acción en el Shadow o la tabla |
+|---|---|---|
+| Plazas | `ConsultarDisponiblesIntent`, `ConsultarOcupadosIntent`, `ConsultarEstacionamientoIntent` (`espacio`, 1–4) | Lee `disponibles`, `ocupados`, `slots.<n>` |
+| Sensor de entrada | `ConsultarDistanciaIntent`, `ConsultarVehiculoIntent` | Lee `distancia_cm`, `vehiculo_detectado` (≤ 180 s) |
+| Barrera | `AbrirBarreraIntent`, `CerrarBarreraIntent`, `EstadoBarreraIntent` | Escribe `desired.barrera` (V1); lee `reported.barrera` |
+| Modo y parámetro (RF14) | `ConsultarModoIntent`, `ActivarModoAutomaticoIntent`, `ActivarModoManualIntent`, `ConsultarAntirreboteIntent`, `CambiarAntirreboteIntent` (`milisegundos`, 50–1000) | Lee y escribe `modo` y `parametros_auto.antirrebote_ir_ms` |
+| Vinculación | `VincularParqueoIntent`, `CambiarVinculacionIntent` (`codigo`, 4 dígitos), `DesvincularParqueoIntent` | `SmartParkBindings` |
+
+La lista de frases está en el [README](../README.md#ejemplos-de-frases-de-alexa). Un valor fuera de rango se rechaza en la Lambda sin escribir el Shadow ([`number_slot()`](../lambda/handlers/parking_handlers.py#L9)).
 
 ### 2.13 Diseño de reportes y dashboards
 
-<!-- PENDIENTE: tabla indicador → decisión que apoya → consulta / patrón de acceso de DynamoDB → flujo hasta Power BI (RF18); justificación de Power BI frente a alternativas. Fuente: docs/mockups/, reports/powerbi/. Responsable: Carlos (Sesión 2). -->
+**Herramienta: Power BI Desktop.**
+
+| Alternativa | Por qué no |
+|---|---|
+| Amazon QuickSight | Licencia por usuario y acceso a la cuenta de AWS para cada lector. Para un solo parqueo, el costo no se justifica. |
+| Grafana | Necesita un servidor y un conector a DynamoDB con credenciales guardadas en él. |
+| Jupyter Notebooks | Bueno para análisis, pero el administrador no filtra ni explora sin programar. |
+| Artefacto de Claude | No puede leer DynamoDB sin exponer credenciales en la página. |
+
+Power BI no necesita servidor y trabaja sobre CSV. Ofrece filtros sincronizados por página, y DAX permite calcular tiempos entre eventos (permanencia, saturación, tiempo de apertura). Ninguna credencial de AWS entra en el archivo `.pbix`: solo lee los CSV que deja el exportador.
+
+**Flujo de datos (RF18).** Fuente: [`16-flujo-reportes.mmd`](diagrams/proyecto-final/16-flujo-reportes.mmd).
+
+![Flujo de datos hacia los reportes](diagrams/proyecto-final/16-flujo-reportes.png)
+
+1. [`export_history.py`](../reports/powerbi/export_history.py) llama a `DescribeTable` y `Query` (patrón P2) con un perfil de solo lectura. Usa `Scan` solo si se pasa `--allow-scan`.
+2. El script escribe cuatro CSV más `resumen.json` (fuente, ventana y conteos de la exportación).
+3. [Power Query](../reports/powerbi/powerquery-transformaciones.pq) tipa las columnas y convierte la hora a Bolivia.
+4. El [modelo DAX](../reports/powerbi/dax-modelo-smartpark.dax) construye las dimensiones (`DimDispositivo`, `DimCalendario`, `DimHora`, `DimPlaza`, `DimOrigen`) y los hechos analíticos (`FactEstadoParqueo`, `FactOcupacionPlaza`, `FactEstancias`, `FactCiclosBarrera`). Detalle de las tablas en [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md).
+
+La frecuencia de actualización se declara en RNF14.
+
+**Filtros (RF17).** Las 6 páginas tienen segmentadores sincronizados por `thingName` (`DimDispositivo`) y por rango de fechas (`DimCalendario`).
+
+| Página | Indicadores | Decisión que apoya | Datos (patrón P2 + filtro) |
+|---|---|---|---|
+| 1 · Resumen ejecutivo | Eventos por día, transiciones, aperturas y cierres, % por origen, vigencia de la exportación | Saber si el parqueo se usa y si los datos están al día antes de decidir | `eventos` + `resumen.json` |
+| 2 · Ocupación por plaza y hora (M1) | % de tiempo ocupado por plaza y franja horaria, hora pico, plaza más usada | Horarios de mayor demanda, tarifas por hora, revisar un sensor IR con datos anómalos | `ocupacion` (`occupancy_changed`) + `muestras` |
+| 3 · Barrera por origen (M2) | Aperturas por día y origen (`voz`, `edge`, `legado`, `nube`); tiempo abierta por origen | Cuánto se usa la voz frente a la operación local; si la barrera queda abierta demasiado tiempo | `barrera` (`barrier_changed`) |
+| 4 · Saturación (M3) | Minutos con el parqueo lleno, minutos con bloqueo activo, episodios de lleno, vehículos en la entrada con el parqueo lleno | Si la capacidad alcanza o hace falta ampliar | `ocupacion` + `muestras` (`disponibles`, `modo`, `vehiculo_detectado`) |
+| 5 · Permanencia (M4) | Permanencia media, mediana y P95 por plaza; rotación; últimas estancias | Tiempo máximo de estadía y tarifas por tramo | Pares `libre → ocupado → libre` de `ocupacion` |
+| 6 · Calidad de datos | Integridad por `bootId` / `seq`, latencia `receivedAt − occurredAt`, regularidad de las muestras | Confiar o no en los indicadores; detectar reinicios y pérdidas | `eventos` |
+
+**Límites del diseño.**
+- Las aperturas rechazadas no se cuentan en la página 4, porque el firmware no publica `order_rejected` (O6).
+- Las órdenes por voz aparecen como `legado` mientras la skill use el formato V1 (O1).
 
 ## 3. Desarrollo e Implementación
 
 ### 3.1 Estructura del código
 
-<!-- PENDIENTE: organización de src/, include/, lambda/, alexa/, reports/ y convenciones. Responsable: Carlos (Sesión 3). -->
+**Firmware.** C++ con Arduino sobre PlatformIO (`esp32doit-devkit-v1`). Las bibliotecas están fijadas en [`platformio.ini`](../platformio.ini): ESP32Servo 1.1.2, PubSubClient 2.8, ArduinoJson 6.21.5 y WiFiManager en el commit `d82d0a1`. Hay una clase por responsabilidad, con la declaración en `include/` y la implementación en `src/`.
+
+| Archivo | Responsabilidad | Cambio en el Proyecto Final |
+|---|---|---|
+| [`src/main.cpp`](../src/main.cpp) | `setup()` / `loop()`, comandos Serial | Integra `AutomaticBarrier`, E3 para la Serial y los comandos `WIFI_*` |
+| [`include/AutomaticBarrier.h`](../include/AutomaticBarrier.h) | E3, E5, E6 (2.6) | Nuevo |
+| [`src/WifiProvisioning.cpp`](../src/WifiProvisioning.cpp) | Portal cautivo y perfil de red (3.2) | Nuevo |
+| [`src/AwsIoTManager.cpp`](../src/AwsIoTManager.cpp) | Tarea de red: WiFi, NTP, MQTT/TLS, Shadow, cuota y órdenes | Usa `WifiProvisioning`; `applyPending()` recibe el estado de la entrada (E3) |
+| [`src/Parking.cpp`](../src/Parking.cpp) | IR, antirrebote, conteos, LEDs y modo (E1, E2) | Agrega `hasConfirmedFreeSlot()` |
+| [`src/BarrierServo.cpp`](../src/BarrierServo.cpp) | Servo SG90 y posición estimada | Agrega las trazas `SERVO inicio` y `SERVO fin_estimado` con `t_ms`, que sirven para medir RNF4 y RNF9 desde el log serie |
+| [`src/UltrasonicSensor.cpp`](../src/UltrasonicSensor.cpp), [`src/ParkingDisplay.cpp`](../src/ParkingDisplay.cpp) | HC-SR04 y LCD | Sin cambios |
+| [`src/HistoryPublisher.cpp`](../src/HistoryPublisher.cpp), [`include/ShadowBudget.h`](../include/ShadowBudget.h) | Histórico y cuota del Shadow | Sin cambios |
+| [`include/SerialCommands.h`](../include/SerialCommands.h) | Analizador de comandos sin memoria dinámica | Agrega `WIFI_CONFIG`, `WIFI_STATUS` y `WIFI_RESET CONFIRM` |
+| [`include/config.example.h`](../include/config.example.h), [`include/secrets.example.h`](../include/secrets.example.h) | Plantillas sin secretos | `secrets.example.h` agrega `WIFI_CONFIG_AP_PASSWORD` vacía |
+
+**Fragmentos clave.**
+- **Una sola versión de cada regla.**
+  - E2 es una sola expresión, [`openingBlocked()`](../include/Parking.h#L15): la usan la orden remota ([`applyPending()`](../src/AwsIoTManager.cpp#L44)), la Serial ([`main.cpp`](../src/main.cpp#L93)), la apertura automática ([`AutomaticBarrier.h`](../include/AutomaticBarrier.h#L97)), la LCD y `reported.bloqueo_apertura`.
+  - E3 usa siempre [`entranceClear()`](../include/AutomaticBarrier.h#L44), que exige 3 lecturas válidas seguidas de ausencia y que la última no esté vencida.
+- **Muestreo del HC-SR04.** `AutomaticBarrier::sample()` corre una vez por medición nueva (cada 500 ms), no en cada vuelta de `loop()` ([`main.cpp`](../src/main.cpp#L147-L152)). Así, "3 lecturas" son 3 mediciones reales y no la misma medición leída 3 veces.
+- **Prioridad de órdenes.** En cada vuelta de `loop()` se aplica primero la configuración remota, después la orden Serial (que gana sobre la remota) y al final la lógica automática. Esta recibe `explicitOrder` para no deshacer una orden de una persona ([`main.cpp`](../src/main.cpp#L161-L171)).
+- **Sin bloqueos de la lógica local.** `loop()` publica su instantánea con `xQueueOverwrite` y nunca espera a la red. WiFiManager corre en modo no bloqueante dentro de la tarea `smartpark-aws` ([`AwsIoTManager::begin()`](../src/AwsIoTManager.cpp#L22-L27)).
+- **Heredado de la P4 sin cambios:** antirrebote de los IR, cuota del Shadow, trazas `AWS Shadow TX/RX` y publicador del histórico ([informe de la P4, §3.1](informe-practica-4.md#31-estructura-del-código)).
+
+**Lambdas (Python 3.13, funcional y separado por responsabilidad).**
+
+| Paquete | Archivos | Responsabilidad |
+|---|---|---|
+| `SmartParkAlexaBackend` | [`lambda_function.py`](../lambda/lambda_function.py), [`handlers/`](../lambda/handlers/), [`services/`](../lambda/services/) | Validación del sobre de Alexa, intents, Shadow y vinculación |
+| `SmartParkHistoryProcessor` | [`history_lambda_function.py`](../lambda/history_lambda_function.py) | Validación y `PutItem` condicional |
+| `SmartParkPairingAdmin` | [`admin_lambda_function.py`](../lambda/admin_lambda_function.py), [`administration/`](../lambda/administration/) | Generación del PIN |
+
+Las Lambdas no cambiaron respecto a la P4. Puntos que la defensa suele preguntar:
+- Un dato ausente se distingue de uno desactualizado (más de 180 s): [`get_reported_fields`](../lambda/services/shadow_service.py#L38-L77).
+- Los límites del antirrebote (50–1000 ms) están declarados junto a una nota que pide mantenerlos iguales a los del firmware ([`shadow_service.py`](../lambda/services/shadow_service.py#L11-L13)).
+- Cada llamada a AWS tiene un solo intento, con 0,5 s de conexión y 1 s de lectura ([`runtime.py`](../lambda/services/runtime.py#L41)).
+
+**Reportes.** El código y la configuración están en [`reports/powerbi/`](../reports/powerbi/) (3.5).
 
 ### 3.2 Portal cautivo (WiFiManager)
 
-<!-- PENDIENTE: AP, tiempos, persistencia en NVS, comandos serie y mecanismo de reapertura; parámetros propios si existen. Fuente: include/WifiProvisioning.h, src/WifiProvisioning.cpp, docs/rf16-wifimanager.md. Responsable: Carlos (Sesión 3). -->
+| Aspecto | Implementación |
+|---|---|
+| Biblioteca | WiFiManager `tzapu`, commit `d82d0a1`, fijado en [`platformio.ini`](../platformio.ini#L15) |
+| Modo | No bloqueante (`setConfigPortalBlocking(false)`) y procesado solo en la tarea de red ([`step()`](../src/WifiProvisioning.cpp#L115-L125)), así que IR, LCD y servo siguen funcionando |
+| Punto de acceso | `SmartPark-Config` con WPA2. La clave es `WIFI_CONFIG_AP_PASSWORD` (8–63 caracteres), en `secrets.h` local; sin ella el portal no se abre ([`openPortal()`](../src/WifiProvisioning.cpp#L72-L85)) |
+| Superficie del portal | Menú reducido a `wifi` y `exit`; las rutas `/restart`, `/erase`, `/update` y `/u` responden 403; la contraseña no se muestra ([`begin()`](../src/WifiProvisioning.cpp#L25-L41)). Desde el portal no se puede reiniciar, borrar ni actualizar el firmware |
+| Persistencia | Un único registro `profile` (SSID de 33 B y clave de 65 B) en el espacio NVS `smartpark-wifi` ([`begin()`](../src/WifiProvisioning.cpp#L44-L50)). `WiFi.persistent(false)`: el controlador no guarda su propia copia |
+| Validación | El perfil se guarda solo si la red se conectó y tiene IP ([`saveConnectedProfile()`](../src/WifiProvisioning.cpp#L99-L113)) |
+| Tiempos | Asociación 15 s, portal 180 s, reintento 30 s y prueba de la red elegida 10 s ([`WifiProvisioning.cpp`](../src/WifiProvisioning.cpp#L10-L12), [L32](../src/WifiProvisioning.cpp#L32)) |
+| Reapertura | `WIFI_CONFIG` y `WIFI_RESET CONFIRM` por Serial ([`main.cpp`](../src/main.cpp#L117-L119)). La tarea de red cierra la sesión MQTT antes de abrir el portal ([`networkStep()`](../src/AwsIoTManager.cpp#L189-L198)) |
+
+**Parámetros propios.** El portal no agrega ninguno. El código de vinculación ya se resuelve con el PIN temporal de la skill (RF7). El endpoint y los certificados no deben poder cambiarse desde una página HTTP dentro del AP.
+
+**Reapertura sin USB.** Hoy no hay pulsador. Si la red guardada falla, el portal se vuelve a ofrecer solo; para cambiar de red mientras la anterior funciona hace falta el USB. <!-- PENDIENTE (Henry): si se agrega el pulsador, documentar el GPIO y el código aquí y en 2.3; si no, mantener esta justificación. -->
+
+Pruebas host del portal con dobles de WiFiManager y NVS: [`test/host/test_aws.cpp`](../test/host/test_aws.cpp) (PA-02).
 
 ### 3.3 Configuraciones de AWS y permisos
 
-<!-- PENDIENTE: Thing, política de IoT, reglas, roles IAM de cada Lambda y regla, tablas; mínimo privilegio aplicado o justificado (O4). Lo que dependa de la consola lo confirma Henry. Fuente: aws/, lambda/iam/, docs/aws-iot-policy.example.json. Responsable: Carlos (Sesión 3) + Henry. -->
+Las plantillas usan los marcadores `<REGION>` / `<ACCOUNT_ID>` ([`aws/history/`](../aws/history/)) o `REEMPLAZAR_ACCOUNT_ID` ([`lambda/iam/`](../lambda/iam/), [`aws-iot-policy.example.json`](aws-iot-policy.example.json)). Los recursos no cambiaron respecto a la P4 ([informe de la P4, §3.2](informe-practica-4.md#32-configuraciones-en-aws-y-permisos-asignados)).
+
+| Recurso | Configuración |
+|---|---|
+| Thing y certificados | `smartpark-grupo9-01`; X.509 y Amazon Root CA 1 en `include/secrets.h`, excluido por [`.gitignore`](../.gitignore) |
+| Política del dispositivo | [`aws-iot-policy.example.json`](aws-iot-policy.example.json) (Shadow) + [`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json) (histórico) |
+| Regla | `SmartParkHistoryIngest` (2.10) |
+| Lambdas | Python 3.13, x86_64, 128 MB; *timeout* de 10 s en la skill y la administración ([`lambda/README.md`](../lambda/README.md)) |
+| Tablas | `SmartParkBindings` (PK `userId`), `SmartParkHistory` ([`table.example.json`](../aws/history/table.example.json)) |
+| Roles | Confianza `lambda.amazonaws.com` ([`execution-role-trust.example.json`](../lambda/iam/execution-role-trust.example.json)) y una política por Lambda |
+
+**Mínimo privilegio (plantillas versionadas).**
+
+| Principal | Permiso | Alcance |
+|---|---|---|
+| Certificado del ESP32 | `iot:Connect`; `iot:Publish` en `shadow/get`, `shadow/update` y `smartpark/${iot:Connection.Thing.ThingName}/history/v1`; `iot:Subscribe` / `iot:Receive` en sus 5 tópicos de respuesta | Solo su `clientId` y sus tópicos |
+| Regla | `lambda:InvokeFunction` con `SourceArn` y `SourceAccount` | Solo esa regla invoca el procesador |
+| `SmartParkHistoryProcessor` | `dynamodb:PutItem`; `logs:CreateLogStream`, `logs:PutLogEvents` | Una tabla y su grupo de logs |
+| `SmartParkAlexaBackend` | `dynamodb:Get/Put/Delete/UpdateItem` con `dynamodb:LeadingKeys`; `iot:DescribeThing`, `iot:GetThingShadow`, `iot:UpdateThingShadow`; `iot:DescribeEndpoint` | `SmartParkBindings` por prefijo; el Thing autorizado. `DescribeEndpoint` no admite ARN de recurso (único `*`) |
+| `SmartParkPairingAdmin` | `dynamodb:PutItem` con `LeadingKeys` `PAIR#*`, `PAIRUSER#*`; `iot:DescribeThing` | Solo registros de PIN |
+| Perfil de los reportes | `dynamodb:DescribeTable`, `dynamodb:Query` | `table/SmartParkHistory`, sin escritura (3.5) |
+
+Las plantillas no tienen `iot:*` ni políticas administradas por AWS. <!-- PENDIENTE (Henry, O4): confirmar que las políticas aplicadas en la consola son estas y quitar AWSIoTFullAccess / AmazonDynamoDBFullAccess; exportarlas sin ID de cuenta a aws/ o lambda/iam/; agregar la plantilla de solo lectura de los reportes (p. ej. reports/powerbi/read-only-policy.example.json). Si se mantiene algún permiso amplio, justificarlo aquí. -->
+
+**Secretos.** El repositorio no contiene certificados, claves privadas, *access keys* ni contraseñas de WiFi (`secrets.h` y `config.h` están en `.gitignore`). <!-- PENDIENTE (Henry, O13): include/config.example.h todavía tiene el endpoint real en la línea 16; reemplazarlo por el marcador. -->
 
 ### 3.4 Configuraciones de Alexa
 
-<!-- PENDIENTE: skill, invocación, endpoint Lambda (sin ARN real), vinculación. Fuente: alexa/, docs/alexa-practica-4.md. Responsable: Carlos (Sesión 3). -->
+| Elemento | Valor |
+|---|---|
+| Idioma e invocación | Spanish (US) `es-US`, `parqueo inteligente` |
+| Modelo | [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json) (16 intents propios y 4 de Amazon); se importa en **Build → JSON Editor** |
+| Endpoint | ARN de `SmartParkAlexaBackend` en `us-east-1` (no se versiona) |
+| Verificación | Disparador Alexa Skills Kit con Skill ID y comprobación de `ALEXA_SKILL_ID` en el código ([`lambda_function.py`](../lambda/lambda_function.py#L38-L41)) |
+| Prueba | **Test → Development** en el simulador |
+
+La configuración no cambió respecto a la P4 ([`alexa-practica-4.md`](alexa-practica-4.md)). <!-- PENDIENTE (Henry, O1/A4): si se despliega la skill con orden_barrera (V2), anotar aquí la versión desplegada y la fecha. -->
 
 ### 3.5 Reportes: herramienta, acceso a datos y permisos
 
-<!-- PENDIENTE: export_history.py (DescribeTable y Query), CSV, Power Query, DAX, tema; frecuencia de actualización y permisos de solo lectura. Fuente: reports/powerbi/. Responsable: Carlos (Sesión 3) + Isabella. -->
+| Archivo | Contenido |
+|---|---|
+| [`export_history.py`](../reports/powerbi/export_history.py) | Exportador de `SmartParkHistory` a CSV |
+| [`test_export_history.py`](../reports/powerbi/test_export_history.py) | 8 pruebas unitarias del exportador |
+| [`powerquery-transformaciones.pq`](../reports/powerbi/powerquery-transformaciones.pq) | Consultas M: tipos, hora local, `bootId` / `seq`, clave `EventUID` |
+| [`dax-modelo-smartpark.dax`](../reports/powerbi/dax-modelo-smartpark.dax), [`medidas-smartpark.tmdl`](../reports/powerbi/medidas-smartpark.tmdl), [`relaciones-smartpark.tmdl`](../reports/powerbi/relaciones-smartpark.tmdl) | Tablas DAX, medidas y relaciones 1:* con filtro de dimensión a hecho |
+| [`smartpark-theme.json`](../reports/powerbi/smartpark-theme.json) | Tema visual |
+| [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix), [`SmartPark_Reportes.pdf`](../reports/powerbi/SmartPark_Reportes.pdf) | Reporte y su exportación |
+| [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md), [`diccionario.md`](../reports/powerbi/diccionario.md) | Modelo, páginas y diccionario de campos |
+
+**Exportador** ([`read_dynamodb()`](../reports/powerbi/export_history.py#L73-L98)):
+1. **Comprobación del esquema:** `DescribeTable` verifica que la clave sea `thingName` + `eventKey`. Si no coincide, se detiene en lugar de leer con `Scan`.
+2. **Lectura:** `Query` con `thingName = :thing AND eventKey BETWEEN :start AND :end`, paginado con `LastEvaluatedKey` ([`read_pages()`](../reports/powerbi/export_history.py#L100-L108)).
+3. **Limpieza:** normaliza los tipos, quita los duplicados por `(thingName, eventId)` y reemplaza los cuatro CSV solo cuando terminó de leer todo ([`write_export()`](../reports/powerbi/export_history.py#L243)).
+4. **Credenciales:** usa un perfil local de AWS (`--profile`), nunca claves en el código ([L274](../reports/powerbi/export_history.py#L274)).
+5. **Salida:** los CSV quedan en `reports/powerbi/data/`, que está en `.gitignore`. La evidencia de cada sesión se copia a `docs/evidencias/` (4.1).
+
+**Permisos.** El perfil necesita solo `dynamodb:DescribeTable` y `dynamodb:Query` sobre `SmartParkHistory`. `Scan` queda fuera, salvo que alguien pase `--allow-scan` y agregue ese permiso. Power BI lee los CSV locales: no tiene credenciales de AWS ni puede escribir en las tablas o en el Shadow. PF-07 comprueba que el perfil no puede escribir.
+
+**Frecuencia de actualización.** Una exportación diaria, y una más antes de cada revisión o demo (RNF14). <!-- PENDIENTE (Isabella): confirmar la frecuencia real y la licencia de Power BI usada. -->
 
 ## 4. Pruebas y Validaciones
 
 ### 4.1 Plan de pruebas y hojas de registro
 
-<!-- PENDIENTE: plan con las condiciones de Proyecto_final.md §2.2 (≥ 10 repeticiones, integridad por eventId / seq, objeto físico, evidencias en el repositorio). Fuente: docs/evidencias/hojas-registro/. Responsable: Isabella (datos) + Carlos (Sesión 4). -->
+El plan junta en una sola sesión todas las pruebas que se pueden medir a la vez. Cumple las condiciones de §2.2 del enunciado: cada tiempo se mide **≥ 10 veces** con media y máximo, en décimas de segundo; la integridad se comprueba **por `eventId`**; todo se hace con el **objeto físico**; y la evidencia queda en [`docs/evidencias/proyecto-final/`](evidencias/). Los IDs son nuevos y no coinciden con los de la P4.
+
+| Bloque | ID | Prueba | Requisitos | Repeticiones | Evidencia |
+|---|---|---|---|---|---|
+| 1 · Ventana de 30 min sin cortes | PF-01 | Skill y vinculación: vincular al inicio; consultas de los intents; cambiar vinculación, desvincular y volver a vincular al final | RF4–RF9, RF14 | 1 por intent | Simulador, CloudWatch de la skill |
+| | PF-02 | Barrera por voz en `manual`: 5 *"abrir"* y 5 *"cerrar"* | RF3, RF5, RF6, RF12, RNF4 | 10 | Video ≥ 30 fps |
+| | PF-03 | Reglas E1–E6 en `automatico`: 40 transiciones IR, 10 ciclos de apertura y cierre automáticos, E2 con el parqueo lleno, E3 con la entrada ocupada, reapertura de E6 | RF13, RNF3, RNF9 | 40 IR, 10 ciclos | Video, log serie |
+| | PF-04 | Almacenamiento: `eventId` publicados frente a la exportación de DynamoDB; latencia; 4 eventos inválidos | RF10–RF12, RNF5, RNF7, RNF8 | Todos los eventos de la ventana | Log serie, DynamoDB, CloudWatch |
+| | PNF-01 | Estabilidad de los 30 min y exactitud del HC-SR04 a 10, 20 y 30 cm | RNF1, RNF2 | 30 min; 10 lecturas por distancia | Log serie |
+| 2 · Portal | PF-05 | 10 configuraciones de red; clave incorrecta; red ausente (portal a los 15 s, cierre a los 180 s, reintento cada 30 s); persistencia tras reiniciar; reapertura y borrado; E1–E6 durante el portal | RF16, RNF13 | 10 | Log serie, video del celular |
+| 3 · Cortes de red | PF-06 | 10 cortes de 45 s con `desired.modo` escrito durante el corte; E5/E6 sin red; cola del histórico; orden vencida (E4) | RF3, RF13, RNF6, RNF10 | 10 | Log serie, `update/accepted` |
+| 4 · Reportes | PF-07 | 10 ciclos exportar + **Actualizar**; filtros por Thing y fechas; orígenes `voz` y `edge`; saturación; permiso de solo lectura | RF17, RF18, RNF14 | 10 | Capturas, `resumen.json`, PDF |
+| Automáticas | PA-01 a PA-03 | Compilación, pruebas host del firmware y pruebas de las Lambdas y de `reports/powerbi` sobre el código final | RNF12, regresión | 1 | [`pruebas-automaticas/`](evidencias/pruebas-automaticas/) |
+
+**Hojas de registro:** [bloque 1](evidencias/hojas-registro/bloque-1-ventana-30min.md) · [bloque 2](evidencias/hojas-registro/bloque-2-portal.md) · [bloque 3](evidencias/hojas-registro/bloque-3-cortes.md) · [bloque 4](evidencias/hojas-registro/bloque-4-reportes.md) · [checklist](evidencias/hojas-registro/checklist-sesion-pruebas.md).
+
+**Origen de tiempo.** La hora del PC, impresa en el log serie (`pio device monitor -f time`) y visible en cuadro en los videos. Los tiempos de AWS se toman de `receivedAt` y de CloudWatch.
+
+**Condiciones de la sesión.**
+- El ESP32 se reinicia antes de cada bloque, porque la conexión con AWS se corta a los 60 min conectados acumulados (1.1).
+- La integridad uno a uno de PF-04 usa los `eventId` del log serie (A1, sección 6). Si A1 no está cargado, se usan los huecos de `seq` por `bootId` en la exportación.
+- Un requisito que no se mida se declara ⬜ No verificado en 5.1.
 
 ### 4.2 Pruebas funcionales
 
-<!-- PENDIENTE: frases de la skill, portal cautivo, almacenamiento, cada regla de control y reportes. Responsable: Isabella (datos) + Carlos (Sesión 4). -->
+| ID | Requisitos | Resultado esperado | Resultado observado | Evidencia | Estado |
+|---|---|---|---|---|---|
+| PF-01 | RF4–RF9, RF14 | Cada intent responde con el dato del Thing vinculado; vincular, cambiar y desvincular funcionan | | | |
+| PF-02 | RF3, RF5, RF6, RF12 | 10 órdenes aceptadas y registradas como `barrier_changed` | | | |
+| PF-03 | RF13 (E1–E6) | 40 transiciones IR; 10 ciclos E5/E6; E2 y E3 bloquean | | | |
+| PF-04 | RF10–RF12 | Cada `eventId` publicado está en DynamoDB; 4 inválidos descartados | | | |
+| PF-05 | RF16 | Configuración, clave incorrecta, red ausente, persistencia, reapertura y borrado según 2.7 | | | |
+| PF-06 | RF3, RF13 (E4) | `desired` aplicado al reconectar; E1–E6 sin red; orden vencida sin movimiento | | | |
+| PF-07 | RF17, RF18 | Filtros por Thing y fecha; indicadores con los datos de la sesión; el perfil no puede escribir | | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 4.3 Pruebas no funcionales
 
-<!-- PENDIENTE: media y máximo de cada medición; estabilidad ≥ 30 min; configuración de red; actualidad de los reportes. Responsable: Isabella (datos) + Carlos (Sesión 4). -->
+| RNF | Prueba | n | Media | Máximo | Objetivo (1.4) | Evidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| RNF1 Estabilidad | PNF-01 | 30 min | — | — | 0 reinicios, 0 bloqueos | | |
+| RNF2 Exactitud HC-SR04 | PNF-01 | 30 | | | ≤ 1 cm | | |
+| RNF3 Exactitud IR | PF-03 | 40 | — | — | ≥ 38 / 40 | | |
+| RNF4 Respuesta por voz | PF-02 | 10 | | | ≤ 3,0 s | | |
+| RNF5 Frecuencia de reporte | PF-04 | | | | 30 s / 300 s | | |
+| RNF6 Reconexión (t_rec / t_sinc) | PF-06 | 10 | | | ≤ 60 s / ≤ 70 s | | |
+| RNF7 Integridad | PF-04 | | — | — | ≥ 99 % | | |
+| RNF8 Latencia de almacenamiento | PF-04 | ≥ 20 | | | ≤ 5 s | | |
+| RNF9 IR → LED / apertura E5 / cierre E6 | PF-03 | 10 c/u | | | ≤ 0,3 / 2,7 / 1,2 s | | |
+| RNF10 Operación sin conexión | PF-06 | 10 | — | — | E1–E6 operan; eventos encolados llegan | | |
+| RNF13 Configuración de red | PF-05 | 10 | | | ≤ 60 s | | |
+| RNF14 Actualidad de los reportes | PF-07 | 10 | | | ≤ 5 min (demo) | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 4.4 Análisis de fallas, correcciones y nueva medición
 
-<!-- PENDIENTE: fichas de falla con diagnóstico, corrección y nueva medición (O12). Fuente: informe-practica-4.md §4.4 (F1–F13). Responsable: Equipo + Carlos (Sesión 4). -->
+Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (O12).
+
+| Ficha | Prueba | Síntoma | Datos de diagnóstico | Causa | Corrección (commit) | Nueva medición | Estado |
+|---|---|---|---|---|---|---|---|
+| F1 | | | | | | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 4.5 Pruebas automáticas
 
-<!-- PENDIENTE: resultados de test/ y lambda/tests/ sobre el código final. Fuente: docs/evidencias/pruebas-automaticas/. Responsable: Henry / Isabella (ejecución) + Carlos (Sesión 4). -->
+| ID | Alcance | Comando | Commit | Resultado | Salida |
+|---|---|---|---|---|---|
+| PA-01 | Compilación del firmware | `pio run` | | | |
+| PA-02 | Firmware con dobles (incluye portal y barrera automática) | `sh test/run_host_tests.sh` | | | |
+| PA-03 | Lambdas y exportador de reportes | `python -m unittest discover -s tests` (en `lambda/`); `python -m unittest discover -s reports/powerbi` | | | |
+
+Las salidas de la P4 en [`pruebas-automaticas/`](evidencias/pruebas-automaticas/) corresponden al commit `b6f1c5e`: hay que repetirlas sobre el código final. <!-- PENDIENTE (Henry / Isabella): ejecutar PA-01 a PA-03 sobre el commit final y guardar las salidas. -->
 
 ## 5. Resultados
 
 ### 5.1 Matriz de cumplimiento
 
-<!-- PENDIENTE: estado de RF1–RF19 con la convención de estados y enlace a la evidencia. Responsable: Carlos (Sesión 5). -->
+| Req. | Estado | Evidencia (prueba y sección) |
+|---|---|---|
+| RF1–RF3 | | |
+| RF4–RF9 | | |
+| RF10–RF12 | | |
+| RF13 (E1–E6) | | |
+| RF14 | | |
+| RF16 | | |
+| RF17 | | |
+| RF18 | | |
+| RF19 | | Sección 6 |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.2 Resultados no funcionales
 
-<!-- PENDIENTE: valor objetivo frente a media y máximo medidos. Responsable: Carlos (Sesión 5). -->
+| RNF | Objetivo | Medido (media / máximo) | Margen | Estado |
+|---|---|---|---|---|
+| RNF1 | ≥ 30 min sin reinicios | | | |
+| RNF4 | ≤ 3,0 s | | | |
+| RNF6 | ≤ 60 s / ≤ 70 s | | | |
+| RNF7 | ≥ 99 % | | | |
+| RNF8 | ≤ 5 s | | | |
+| RNF9 | ≤ 0,3 / 2,7 / 1,2 s | | | |
+| RNF13 | ≤ 60 s | | | |
+| RNF14 | ≤ 5 min (demo) | | | |
+| RNF11 | < 0,30 USD/mes | ≈ 0,15 USD/mes (5.7) | | |
+| RNF12 | Sin secretos; mínimo privilegio | 3.3 | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.3 Datos almacenados e integridad por identificador
 
-<!-- PENDIENTE: muestra de DynamoDB y cruce uno a uno por eventId / seq. Fuente: docs/evidencias/, reports/powerbi/data/. Responsable: Isabella (exportación) + Carlos (Sesión 5). -->
+| `bootId` | Inicio | Fin | `seq` publicados (log serie) | `seq` en DynamoDB | Faltantes | Integridad | Latencia media / máx. |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
+Muestra de ítems de `SmartParkHistory` (uno por tipo de evento): <!-- PENDIENTE (Isabella): enlazar la exportación de DynamoDB de la sesión en docs/evidencias/proyecto-final/PF-04/. -->
 
 ### 5.4 Indicadores obtenidos en los reportes
 
-<!-- PENDIENTE: valores reales de cada indicador con datos del proyecto final y la decisión que permiten. Fuente: reports/powerbi/SmartPark_Reportes.pdf actualizado. Responsable: Isabella (reporte) + Carlos (Sesión 5). -->
+| Página | Indicador | Valor con los datos de la sesión | Decisión que permite |
+|---|---|---|---|
+| 1 | Eventos por día y por origen | | |
+| 2 | % de ocupación por plaza y hora pico | | |
+| 3 | Aperturas por origen; tiempo abierta | | |
+| 4 | Minutos con el parqueo lleno; episodios de lleno | | |
+| 5 | Permanencia media y P95 por plaza | | |
+| 6 | Integridad por `bootId` / `seq`; latencia | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.5 Análisis de la decisión Edge / Nube
 
-<!-- PENDIENTE: análisis con los tiempos medidos. Responsable: Carlos (Sesión 5). -->
+| Regla | Tiempo medido en el Edge | Camino equivalente en la Nube | ¿Funciona sin red? |
+|---|---|---|---|
+| E1 IR → LED | | Shadow → regla → Lambda → `desired` → `delta` | Sí (Edge) / No (Nube) |
+| E5 apertura automática | | ídem | Sí / No |
+| E6 cierre automático | | ídem | Sí / No |
+| E2 / E3 bloqueos | | ídem | Sí / No |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.6 Desviaciones
 
-<!-- PENDIENTE: diferencias entre lo diseñado y lo implementado o medido. Responsable: Carlos (Sesión 5). -->
+| # | Diseñado | Implementado o medido | Efecto | Tratamiento |
+|---|---|---|---|---|
+| D1 | Órdenes por voz con origen `voz` (V2) | La skill escribe V1 y queda `legado` | La página 3 no separa la voz de otros clientes V1 | O1 (sección 6) |
+| D2 | Aperturas rechazadas en la página 4 | No se publica `order_rejected` | No se cuentan los rechazos | O6 (sección 6) |
+| D3 | | | | |
+
+<!-- PENDIENTE (Carlos): cerrar D1 y D2 según lo que entregue Henry y agregar las desviaciones de la sesión de pruebas. -->
 
 ### 5.7 Costo ampliado
 
-<!-- PENDIENTE: costo de la P4 más la herramienta de reportes y el acceso a datos. Fuente: informe-practica-4.md §5.6. Responsable: Carlos (Sesión 5). -->
+Escenario de la P4: un Thing, 30 días con conexión continua (cota superior), con las frecuencias del código (2.11) y las tarifas de `us-east-1` verificadas el 2026-11-21 ([informe de la P4, §5.6](informe-practica-4.md#56-costo-mensual-estimado)).
+
+| Componente | Uso mensual | Costo sin capa gratuita (USD) |
+|---|---|---|
+| IoT Core, Lambda y DynamoDB (cálculo de la P4) | ≈ 77 700 mensajes, ≈ 31 500 operaciones de Shadow, ≈ 18 600 invocaciones, ≈ 17 100 escrituras | ≈ 0,15 (peor caso ≈ 0,23) |
+| DynamoDB: `Query` de los reportes | 1 exportación/día de ≈ 570 ítems de ≈ 0,6 KB ≈ 342 KB → ≈ 43 RRU/día (lectura eventual) ≈ 1300 RRU/mes | 0,125 por millón → < 0,001 |
+| DynamoDB: `DescribeTable` | 1 por exportación | Sin costo |
+| Transferencia de datos de salida | < 15 MB/mes | Dentro de los 100 GB gratuitos → 0 |
+| Herramienta de reportes | Power BI Desktop, archivo local sin publicación en Power BI Service | 0 |
+| **Total** | | **≈ 0,15 USD/mes** (< 0,30 de RNF11); con la capa gratuita ≈ 0,01 |
+
+Ampliar los reportes no cambia el costo: leer el histórico una vez al día cuesta menos de una milésima de dólar al mes. Publicar en Power BI Service para compartirlo con actualización programada costaría una licencia Pro por usuario; para un solo administrador no se justifica (8). <!-- PENDIENTE (Isabella): confirmar que se usa Power BI Desktop sin licencia de pago. -->
 
 ## 6. Atención de observaciones de la Práctica 4 (RF19)
 
@@ -322,9 +754,9 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | O6 | Las aperturas rechazadas por E2 no llegan al histórico. | Sin cambios: no existe `order_rejected` en el firmware ni en `validate_event()`. <!-- PENDIENTE (Henry): publicar order_rejected (bloqueada o vencida) y aceptarlo en validate_event(); evidencia: commit, prueba en lambda/tests/ e ítem en DynamoDB. --> | [`validate_event()`](../lambda/history_lambda_function.py#L87-L108) | Henry | ⬜ |
 | O7 | Una sola sesión de pruebas, sin log serie ni exportación de CloudWatch. | Evidencia esperada: al menos dos sesiones, con el log serie completo de cada una y la exportación de CloudWatch de `SmartParkHistoryProcessor` y de la Lambda de la skill en `docs/evidencias/`. <!-- PENDIENTE (Isabella): sesión de pruebas. --> | — | Isabella | ⬜ |
 | O8 | Estabilidad medida 10 min (no 15). | Evidencia esperada: log serie de ≥ 30 min continuos con el sistema completo (RNF1), con `STATUS` al inicio y al final y los eventos del periodo en DynamoDB y en Power BI. <!-- PENDIENTE (Isabella): PNF-01. --> | — | Isabella | ⬜ |
-| O9 | Respuesta por voz cronometrada en segundos enteros; cortes de red en minutos. | Evidencia esperada: video ≥ 30 fps con el simulador y el servo en el mismo cuadro, tiempos en décimas, ≥ 10 repeticiones con media y máximo (RNF4); cortes medidos con el log serie (RNF6). <!-- PENDIENTE (Isabella): PNF-03 y PNF-06. --> | — | Isabella | ⬜ |
-| O10 | 7 de 40 transiciones IR; latencia de almacenamiento (Δ1) sin medir. | Evidencia esperada: 40 transiciones IR cruzadas por `eventId` con la exportación de DynamoDB (RNF3), y la latencia de almacenamiento a partir de los atributos de los ítems y de CloudWatch (RNF8). <!-- PENDIENTE (Isabella): PNF-02 y PNF-05. --> | — | Isabella | ⬜ |
-| O11 | RNF10, E2, E3, E4 y PF-03 solo con pruebas automáticas. | Evidencia esperada: prueba en vivo con el objeto físico de E1–E6 sin red, de E4 con una orden vencida y de la vinculación (PF-03), con video y log serie. <!-- PENDIENTE (Isabella): PF-03, PF-06, PF-10 y PNF-06. --> | — | Isabella | ⬜ |
+| O9 | Respuesta por voz cronometrada en segundos enteros; cortes de red en minutos. | Evidencia esperada: video ≥ 30 fps con el simulador y el servo en el mismo cuadro, tiempos en décimas, ≥ 10 repeticiones con media y máximo (RNF4); cortes medidos con el log serie (RNF6). <!-- PENDIENTE (Isabella): PF-02 y PF-06. --> | — | Isabella | ⬜ |
+| O10 | 7 de 40 transiciones IR; latencia de almacenamiento (Δ1) sin medir. | Evidencia esperada: 40 transiciones IR cruzadas por `eventId` con la exportación de DynamoDB (RNF3), y la latencia de almacenamiento a partir de los atributos de los ítems y de CloudWatch (RNF8). <!-- PENDIENTE (Isabella): PF-03 y PF-04. --> | — | Isabella | ⬜ |
+| O11 | RNF10, E2, E3, E4 y PF-03 solo con pruebas automáticas. | Evidencia esperada: prueba en vivo con el objeto físico de E1–E6 sin red, de E4 con una orden vencida y de la vinculación (PF-03), con video y log serie. <!-- PENDIENTE (Isabella): PF-01, PF-03 y PF-06. --> | — | Isabella | ⬜ |
 | O12 | Ninguna falla se volvió a medir tras identificar su causa. | Evidencia esperada: cada ficha de 4.4 con diagnóstico, corrección (commit) y nueva medición. <!-- PENDIENTE (equipo): depende de los resultados de la sesión de pruebas. --> | [4.4](#44-análisis-de-fallas-correcciones-y-nueva-medición) | Equipo | ⬜ |
 | O13 | Endpoint real de AWS IoT en la plantilla de configuración. | Sin cambios: la plantilla todavía tiene el endpoint real. <!-- PENDIENTE (Henry): reemplazarlo por xxxxxxxxxxxxxx-ats.iot.us-east-1.amazonaws.com; evidencia: commit. El endpoint sigue en el historial de git; no es una credencial (el acceso exige el certificado X.509). --> | [`config.example.h`](../include/config.example.h#L16) | Henry | ⬜ |
 | O14 | Trabajo desigual y commits en ráfaga. | Cada integrante hace commits con su propia cuenta y en pasos pequeños durante el proyecto. <!-- PENDIENTE (Carlos, Sesión 6): resumen de commits por autor y por fecha con git shortlog -sn y git log --format="%an %ad". --> | Historial de commits del repositorio | Equipo | ⬜ |
@@ -337,34 +769,106 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 ## 7. Conclusiones
 
-<!-- PENDIENTE: conclusiones fundamentadas en los resultados medidos. Responsable: Carlos (Sesión 5). -->
+| # | Conclusión | Evidencia (resultado medido) |
+|---|---|---|
+| C1 | | |
+| C2 | | |
+| C3 | | |
+
+<!-- PENDIENTE (Carlos, Sesión 5): escribir las conclusiones con los resultados de 4 y 5. -->
 
 ## 8. Recomendaciones
 
-<!-- PENDIENTE: recomendaciones técnicas hacia un uso real. Responsable: Carlos (Sesión 5). -->
+Las observaciones pendientes de la sección 6 no se repiten aquí.
+
+**Montaje.**
+- Alimentar el SG90 con una fuente de 5 V propia, con masa común y un capacitor junto al servo. Agregar un divisor de voltaje en el ECHO del HC-SR04 y un traductor de nivel en la I²C de la LCD ([informe de la P4, §7.5](informe-practica-4.md#75-montaje-eléctrico-para-una-versión-real)).
+- Agregar un pulsador de reapertura del portal accesible en la carcasa, para cambiar de red sin USB.
+- Usar una barrera con final de carrera: hoy la posición es una estimación por tiempo. Agregar un sensor de seguridad bajo el brazo, porque el HC-SR04 solo ve la zona de entrada.
+
+**Firmware.**
+- Guardar la cola del histórico en flash y publicar con QoS 1, para no perder eventos en un reinicio.
+- Mostrar en la LCD que el portal está activo, para que el encargado sepa a qué red conectarse sin abrir el monitor serie.
+
+**Nube.**
+- Agregar reglas que el Edge no puede cumplir: avisar si el Thing deja de reportar (Lambda programada cada 5 min con `Query` P3 y SNS) y alertar si la ocupación supera el 90 % durante una hora.
+- Con varios parqueos, agregar el GSI `eventType` + `eventKey` y el TTL de 13 meses (A2 y A3 de la sección 6).
+- Configurar AWS Budgets con una alerta de 1 USD/mes.
+
+**Reportes.**
+- Para varios usuarios: exportar el histórico a S3 con una Lambda programada y publicar el reporte en Power BI Service con actualización automática. La credencial de lectura quedaría en el *gateway* y no en cada equipo.
 
 ## 9. Anexos
 
 ### 9.1 Glosario
 
-<!-- PENDIENTE: términos técnicos usados en el informe. Responsable: Carlos (Sesión 5). -->
+| Término | Significado |
+|---|---|
+| Thing | Registro del objeto en AWS IoT Core (`smartpark-grupo9-01`) |
+| Device Shadow | Documento JSON con el estado `desired` (pedido) y `reported` (real) del Thing |
+| `delta` | Diferencia entre `desired` y `reported` que AWS envía al objeto |
+| Edge | Lógica que corre en el ESP32 |
+| Portal cautivo | Página web que abre el ESP32 en su propio punto de acceso para configurar la red |
+| NVS | Memoria no volátil del ESP32 donde persisten el perfil de red, el modo y la cuota |
+| Antirrebote | Tiempo que una lectura del IR debe mantenerse antes de aceptarse |
+| `eventId` | Identificador de evento: `bootId` (128 bits aleatorios por arranque) + `seq` (contador) |
+| Backoff | Espera creciente entre reintentos de conexión |
+| RRU / WRU | Unidades de lectura y escritura bajo demanda de DynamoDB |
+| Power Query / DAX | Lenguajes de transformación de datos y de cálculo de Power BI |
 
 ### 9.2 Referencias
 
-<!-- PENDIENTE: documentación oficial citada (AWS, Alexa, WiFiManager, Power BI). Responsable: Carlos (Sesión 5). -->
+- Enunciado del Proyecto Final: [`Proyecto_final.md`](../Proyecto_final.md). Informe de la Práctica 4: [`informe-practica-4.md`](informe-practica-4.md).
+- AWS IoT Device Shadow: <https://docs.aws.amazon.com/iot/latest/developerguide/iot-device-shadows.html>
+- Reglas de AWS IoT: <https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html>
+- DynamoDB, consultas con condición de clave: <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.KeyConditionExpressions.html>
+- AWS Lambda con Python: <https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html>
+- Alexa Skills Kit, modelo de interacción: <https://developer.amazon.com/en-US/docs/alexa/custom-skills/create-the-interaction-model-for-your-skill.html>
+- WiFiManager: <https://github.com/tzapu/WiFiManager>
+- Power BI Desktop, conector Texto/CSV: <https://learn.microsoft.com/power-query/connectors/text-csv>
 
 ### 9.3 Evidencias de las pruebas
 
-<!-- PENDIENTE: índice de docs/evidencias/ (logs serie, CloudWatch, DynamoDB, fotos, videos). Responsable: Isabella + Carlos (Sesión 4). -->
+| Evidencia | Ubicación |
+|---|---|
+| Hojas de registro y checklist | [`evidencias/hojas-registro/`](evidencias/hojas-registro/) |
+| Logs serie, exportaciones de DynamoDB y CloudWatch, videos y capturas | `docs/evidencias/proyecto-final/` <!-- PENDIENTE (Isabella): crear y subir tras la sesión de pruebas. --> |
+| Salidas de las pruebas automáticas | [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/) |
+| Foto del montaje | [`evidencias/montaje/`](evidencias/montaje/) <!-- PENDIENTE (Henry): foto del montaje final. --> |
+| Evidencias de la P4 | [`evidencias/pruebas/`](evidencias/pruebas/) |
 
 ### 9.4 Configuraciones exportadas
 
-<!-- PENDIENTE: enlaces a política de IoT, reglas, roles IAM, tablas, modelo de la skill, acceso a datos y plantilla de configuración (sin secretos). Responsable: Henry + Carlos (Sesión 3). -->
+| Configuración | Archivo |
+|---|---|
+| Plantilla del objeto (sin secretos) | [`config.example.h`](../include/config.example.h), [`secrets.example.h`](../include/secrets.example.h) |
+| Política de AWS IoT | [`aws-iot-policy.example.json`](aws-iot-policy.example.json), [`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json) |
+| Regla de AWS IoT | [`iot-rule.example.json`](../aws/history/iot-rule.example.json), [`iot-invoke-permission.example.json`](../aws/history/iot-invoke-permission.example.json) |
+| Roles IAM | [`lambda/iam/`](../lambda/iam/), [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json) |
+| Tabla de DynamoDB | [`table.example.json`](../aws/history/table.example.json) |
+| Modelo de la skill | [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json) |
+| Acceso a datos de los reportes | [`export_history.py`](../reports/powerbi/export_history.py), [README de Power BI](../reports/powerbi/README.md) <!-- PENDIENTE (Henry, O4): plantilla de la política de solo lectura. --> |
 
 ### 9.5 Diagramas
 
-<!-- PENDIENTE: índice de docs/diagrams/proyecto-final/ (y de los diagramas de la P4 que no cambian) con fuente e imagen. Responsable: Carlos (Sesión 2). -->
+| # | Diagrama | Imagen | Fuente |
+|---|---|---|---|
+| 01 | Bloques | [PNG](diagrams/proyecto-final/01-bloques.png) | [`.mmd`](diagrams/proyecto-final/01-bloques.mmd) |
+| 02 | Arquitectura | [PNG](diagrams/proyecto-final/02-arquitectura.png) | [`.html`](diagrams/proyecto-final/02-arquitectura.html) |
+| 03 | Circuito (P4) | [PNG](diagrams/03-circuito.png) | [`.excalidraw`](diagrams/03-circuito.excalidraw) |
+| 04 | Clases del firmware | [PNG](diagrams/proyecto-final/04-clases-firmware.png) | [`.mmd`](diagrams/proyecto-final/04-clases-firmware.mmd) |
+| 05 | Clases de las Lambdas (P4) | [PNG](diagrams/05-clases-lambdas.png) | [`.mmd`](diagrams/05-clases-lambdas.mmd) |
+| 06, 07b, 08, 09, 10 | Secuencias sin cambios (P4) | [06](diagrams/06-secuencia-consulta.png) · [07b](diagrams/07b-secuencia-modo.png) · [08](diagrams/08-secuencia-almacenamiento.png) · [09](diagrams/09-secuencia-edge-plaza.png) · [10](diagrams/10-secuencia-edge-bloqueo.png) | `.mmd` junto a cada imagen |
+| 07 | Orden de barrera por voz | [PNG](diagrams/proyecto-final/07-secuencia-comando.png) | [`.mmd`](diagrams/proyecto-final/07-secuencia-comando.mmd) |
+| 11, 11b | Modo de control y barrera automática | [11](diagrams/proyecto-final/11-estados-control.png) · [11b](diagrams/proyecto-final/11b-estados-barrera.png) | [`11.mmd`](diagrams/proyecto-final/11-estados-control.mmd) · [`11b.mmd`](diagrams/proyecto-final/11b-estados-barrera.mmd) |
+| 12, 13 | Plaza y modelo de datos (P4) | [12](diagrams/12-estados-plaza.png) · [13](diagrams/13-modelo-datos.png) | `.mmd` junto a cada imagen |
+| 14a, 14b | Red WiFi y sesión AWS | [14a](diagrams/proyecto-final/14a-arranque-wifi.png) · [14b](diagrams/proyecto-final/14b-sesion-aws.png) | [`14a.mmd`](diagrams/proyecto-final/14a-arranque-wifi.mmd) · [`14b.mmd`](diagrams/proyecto-final/14b-sesion-aws.mmd) |
+| 15 | Apertura y cierre automáticos | [PNG](diagrams/proyecto-final/15-secuencia-edge-automatica.png) | [`.mmd`](diagrams/proyecto-final/15-secuencia-edge-automatica.mmd) |
+| 16 | Flujo de datos hacia los reportes | [PNG](diagrams/proyecto-final/16-flujo-reportes.png) | [`.mmd`](diagrams/proyecto-final/16-flujo-reportes.mmd) |
 
 ### 9.6 Reportes
 
-<!-- PENDIENTE: enlaces a SmartPark_Reportes.pbix, el PDF exportado y las capturas con datos reales. Responsable: Isabella + Carlos (Sesión 5). -->
+- Reporte: [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix) y su exportación en [PDF](../reports/powerbi/SmartPark_Reportes.pdf).
+- Modelo y páginas: [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md); diccionario de datos: [`diccionario.md`](../reports/powerbi/diccionario.md).
+
+<!-- PENDIENTE (Isabella): reemplazar el PDF por la versión con los datos del Proyecto Final y agregar las capturas de las 6 páginas en docs/evidencias/proyecto-final/PF-07/. -->

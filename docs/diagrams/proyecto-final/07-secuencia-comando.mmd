@@ -1,0 +1,29 @@
+%% Copia actualizada de docs/diagrams/07-secuencia-comando.mmd para el Proyecto Final.
+%% Cambio: E3 (e7be530) bloquea el cierre si el HC-SR04 no confirma la entrada libre.
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant LA as SmartParkAlexaBackend
+    participant SH as Device Shadow
+    participant NET as ESP32 tarea smartpark-aws
+    participant LP as ESP32 loop()
+    participant SV as BarrierServo (SG90)
+    U->>LA: "abre / cierra la barrera"
+    LA->>SH: UpdateThingShadow desired.barrera (V1)
+    LA-->>U: "Solicité abrir / cerrar la barrera..."
+    SH->>NET: shadow/update/delta
+    NET->>NET: applyDesired(): versión, timestamp < 30 s, orden en NVS
+    NET->>LP: cola commands_
+    LP->>LP: applyPending(): ¿vencida (E4)?
+    alt abrir y openingBlocked() (E2)
+        LP->>LP: ultima_orden.resultado = bloqueada
+    else cerrar y entrada no confirmada libre (E3)
+        LP->>LP: ultima_orden.resultado = bloqueada
+    else permitida
+        LP->>SV: open() / close()
+        Note over SV: SERVO_TRAVEL_MS = 700 ms (posición estimada)
+        LP->>LP: ultima_orden.resultado = aceptada
+    end
+    LP->>NET: cola snapshots_ (tick)
+    NET->>SH: shadow/update reported {barrera, ultima_orden, ...}
+    SH-->>NET: update/accepted (mismo clientToken)
