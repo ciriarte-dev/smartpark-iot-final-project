@@ -48,11 +48,51 @@
 
 ### 1.1 Caso de uso final y ampliación respecto a la Práctica 4
 
-<!-- PENDIENTE: problema, actores y tabla de ampliación P4 → Proyecto Final (portal cautivo RF16, cierre automático de la barrera, reportes implementados RF17/RF18). Fuente: informe-practica-4.md §1.1, src/WifiProvisioning.cpp, include/AutomaticBarrier.h, reports/powerbi/. Responsable: Carlos (Sesión 1). -->
+**Problema.** Un parqueo pequeño de acceso controlado, con **cuatro plazas** y una barrera de entrada, necesita saber cuántas plazas quedan libres, no dejar entrar vehículos cuando está lleno y registrar cómo se usa para decidir horarios, tarifas o ampliaciones. Hoy eso lo resuelve un guardia a ojo.
+
+**Base heredada.** En la P3, el objeto `smartpark-grupo9-01` (ESP32) medía la distancia con un HC-SR04 y movía un servo SG90 por voz a través del Device Shadow. En la P4 se agregaron 4 sensores IR (uno por plaza), LEDs, una LCD 16×2, los modos `manual` / `automatico`, el bloqueo de apertura en el Edge, el histórico en DynamoDB y 4 mockups de reportes ([informe de la P4, §1.1](informe-practica-4.md#11-caso-de-uso-y-ampliación-respecto-a-la-práctica-3)).
+
+**Ampliación en el Proyecto Final.**
+
+| Ámbito | Práctica 4 | Proyecto Final |
+|---|---|---|
+| Red WiFi | SSID y clave fijos en `secrets.h`; cambiar de red exigía recompilar | **Portal cautivo** con WiFiManager: AP `SmartPark-Config` con clave WPA2 y perfil guardado en NVS `smartpark-wifi` ([`WifiProvisioning::begin()`](../src/WifiProvisioning.cpp#L21)) |
+| Barrera en `automatico` | Solo bloqueo de la apertura sin plazas libres; el cierre explícito siempre se aceptaba | **Apertura y cierre automáticos** según la presencia que mide el HC-SR04 ([`AutomaticBarrier::update()`](../include/AutomaticBarrier.h#L48)). Un cierre explícito (voz o Serial) solo se ejecuta con la entrada confirmada libre ([`applyPending()`](../src/AwsIoTManager.cpp#L44), [`main.cpp`](../src/main.cpp#L96)) |
+| Uso del HC-SR04 | Consulta por voz; no intervenía en el control | Consulta por voz y **entrada de la lógica de la barrera** |
+| Reportes | 4 mockups (RF15) | **Reporte implementado en Power BI** ([`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix), [PDF](../reports/powerbi/SmartPark_Reportes.pdf)) con filtros por *Thing* y por fecha (RF17) |
+| Flujo de datos | Consulta manual en la consola de DynamoDB | [`export_history.py`](../reports/powerbi/export_history.py) → CSV → Power BI (RF18) |
+| Skill de Alexa | 16 intents propios | Los mismos 16 intents (2.12) <!-- PENDIENTE: actualizar si Henry implementa el formato V2 (orden_barrera, origen "voz"); ver O1 en la sección 6. --> |
+
+**Actores.**
+
+| Actor | Rol |
+|---|---|
+| Conductor | Llega a la barrera y ocupa o libera plazas. Lo detectan el HC-SR04 (entrada) y los IR (plazas). |
+| Encargado (usuario de Alexa) | Consulta la disponibilidad, abre o cierra la barrera y cambia el modo y el antirrebote por voz. Configura la red del objeto desde el portal cautivo. |
+| Administrador | Genera el PIN de vinculación con `SmartParkPairingAdmin` y usa los reportes de Power BI para decidir. |
+| Objeto inteligente | Thing `smartpark-grupo9-01`: mide, decide en el Edge, actúa y publica el estado y el histórico. |
+
+**Escenario.** El encargado enciende el objeto en un parqueo nuevo. Como no hay una red guardada, el ESP32 abre el portal `SmartPark-Config` y el encargado elige la red desde el celular. Con el parqueo en `automatico`, llega un vehículo: el HC-SR04 confirma la presencia en 3 lecturas seguidas (≈ 1,5 s con muestreo de 500 ms) y, si hay al menos una plaza confirmada libre, la barrera se abre. Cuando la entrada queda despejada, se cierra sola. Si las cuatro plazas están ocupadas, la barrera no se abre y la LCD muestra `APERTURA BLOQ.`. Cada movimiento y cada cambio de plaza quedan en `SmartParkHistory`. El administrador revisa en Power BI la ocupación, la saturación y las aperturas por origen para decidir horarios y tarifas.
+
+**Límites.**
+- El SG90 no tiene realimentación: la posición de la barrera es una estimación por tiempo (`SERVO_TRAVEL_MS = 700` ms, [`config.example.h`](../include/config.example.h#L62)).
+- La barrera no es un dispositivo de seguridad. Si el HC-SR04 detecta un vehículo durante un cierre automático, la barrera se vuelve a abrir ([`AutomaticBarrier.h`](../include/AutomaticBarrier.h#L58)). Aun así, el sensor solo ve la zona de entrada, no el espacio bajo el brazo.
+- Para limitar el consumo de AWS en la demo, la conexión se corta tras 60 min conectados acumulados (`AWS_DEMO_MAX_CONNECTED_MS`, [`config.example.h`](../include/config.example.h#L103)). El control local sigue activo.
+- Todo el montaje opera a 5 V y 3,3 V (≤ 12 V DC). <!-- PENDIENTE: confirmar con el grupo si el servo ya tiene fuente de 5 V propia con masa común y capacitor (O3). Hoy no se puede comprobar en el repositorio. -->
 
 ### 1.2 Justificación de los objetos, sensores y actuadores
 
-<!-- PENDIENTE: por qué un solo objeto inteligente; HC-SR04, 4 IR, SG90, LEDs, LCD; pulsador de reapertura del portal si se agrega. Fuente: informe-practica-4.md §1.2, include/config.example.h. Responsable: Carlos (Sesión 1); pulsador a confirmar con el grupo. -->
+**Cantidad de objetos: uno.** El caso de uso es un parqueo con una sola entrada. Un ESP32 alcanza para todo el hardware: 4 IR, 8 LEDs, el servo, el HC-SR04 (TRIG y ECHO) y la LCD por I²C usan 17 GPIO ([`config.example.h`](../include/config.example.h#L42-L75)). La regla del Edge necesita en el mismo controlador las plazas (IR) y la entrada (HC-SR04): la barrera decide sin pasar por la red y sigue operando sin conexión. Un segundo objeto (por ejemplo, una barrera de salida) no agrega información para los reportes de este caso y duplicaría el costo de hardware y de AWS. El sistema ya admite más parqueos: la tabla usa `thingName` como clave de partición (2.9) y el reporte filtra por *Thing* (2.13).
+
+| Componente | Cantidad | Variable / acción | Por qué esa cantidad y tipo | Alternativas descartadas |
+|---|---|---|---|---|
+| Sensor IR de reflexión (digital) | 4 (uno por plaza) | Plaza ocupada / libre | La disponibilidad se decide **por plaza**: un sensor por plaza permite contar y saber cuál está libre. Es digital y sin contacto. El antirrebote por software (50–1000 ms) filtra el ruido. | Contador único en la entrada (pierde la plaza concreta y acumula error); ultrasónico por plaza (más caro, 2 GPIO por plaza). |
+| HC-SR04 (ultrasónico) | 1 (frente a la barrera) | Distancia y presencia en la entrada (umbral de 15 cm con histéresis de 3 cm) | Responde algo que los IR no ven: **si hay un vehículo esperando en la barrera**. En el Proyecto Final decide la apertura automática y confirma la entrada libre antes de cerrar. | Un quinto IR en la entrada (da sí/no, sin distancia ni umbral configurable). |
+| Servo SG90 | 1 | Barrera 0° (cerrada) ↔ 90° (abierta) | Dos posiciones con una sola señal PWM. Es el actuador que no es LED que exige el enunciado. | Motor DC con puente H (necesita finales de carrera); solenoide (carrera corta, consumo sostenido). |
+| LED rojo + LED verde | 8 (2 por plaza) | Indicación local de ocupación | El conductor ve desde la entrada qué plaza está libre. Ambos apagados indica `desconocido`. | LED RGB (más pines o un driver). |
+| LCD 16×2 con PCF8574 | 1 | Plazas libres y ocupadas; `APERTURA BLOQ.` o `PARQUEO LLENO` | Explica en el sitio el motivo de un bloqueo, también sin conexión. El módulo I²C usa 2 GPIO. | Solo LEDs (no explican el bloqueo). |
+
+**Reapertura del portal.** Hoy el portal se vuelve a abrir por Serial (USB) con `WIFI_CONFIG` o `WIFI_RESET CONFIRM` ([`main.cpp`](../src/main.cpp#L117-L119)), o se abre solo cuando falla la red guardada ([`WifiProvisioning::step()`](../src/WifiProvisioning.cpp#L133-L137)). El firmware no tiene un pulsador. <!-- PENDIENTE: el grupo decide si agrega un pulsador de reapertura (lo sugiere RF16 y lo pide la rúbrica del prototipo). Si se agrega: fila en esta tabla, GPIO y diagrama de circuito (Henry: firmware; montaje: grupo). Si no: justificar aquí. -->
 
 ### 1.3 Requerimientos funcionales
 
