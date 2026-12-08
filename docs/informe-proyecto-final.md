@@ -597,45 +597,133 @@ El plan junta en una sola sesión todas las pruebas que se pueden medir a la vez
 
 ### 4.2 Pruebas funcionales
 
-<!-- PENDIENTE: frases de la skill, portal cautivo, almacenamiento, cada regla de control y reportes. Responsable: Isabella (datos) + Carlos (Sesión 4). -->
+| ID | Requisitos | Resultado esperado | Resultado observado | Evidencia | Estado |
+|---|---|---|---|---|---|
+| PF-01 | RF4–RF9, RF14 | Cada intent responde con el dato del Thing vinculado; vincular, cambiar y desvincular funcionan | | | |
+| PF-02 | RF3, RF5, RF6, RF12 | 10 órdenes aceptadas y registradas como `barrier_changed` | | | |
+| PF-03 | RF13 (E1–E6) | 40 transiciones IR; 10 ciclos E5/E6; E2 y E3 bloquean | | | |
+| PF-04 | RF10–RF12 | Cada `eventId` publicado está en DynamoDB; 4 inválidos descartados | | | |
+| PF-05 | RF16 | Configuración, clave incorrecta, red ausente, persistencia, reapertura y borrado según 2.7 | | | |
+| PF-06 | RF3, RF13 (E4) | `desired` aplicado al reconectar; E1–E6 sin red; orden vencida sin movimiento | | | |
+| PF-07 | RF17, RF18 | Filtros por Thing y fecha; indicadores con los datos de la sesión; el perfil no puede escribir | | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 4.3 Pruebas no funcionales
 
-<!-- PENDIENTE: media y máximo de cada medición; estabilidad ≥ 30 min; configuración de red; actualidad de los reportes. Responsable: Isabella (datos) + Carlos (Sesión 4). -->
+| RNF | Prueba | n | Media | Máximo | Objetivo (1.4) | Evidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| RNF1 Estabilidad | PNF-01 | 30 min | — | — | 0 reinicios, 0 bloqueos | | |
+| RNF2 Exactitud HC-SR04 | PNF-01 | 30 | | | ≤ 1 cm | | |
+| RNF3 Exactitud IR | PF-03 | 40 | — | — | ≥ 38 / 40 | | |
+| RNF4 Respuesta por voz | PF-02 | 10 | | | ≤ 3,0 s | | |
+| RNF5 Frecuencia de reporte | PF-04 | | | | 30 s / 300 s | | |
+| RNF6 Reconexión (t_rec / t_sinc) | PF-06 | 10 | | | ≤ 60 s / ≤ 70 s | | |
+| RNF7 Integridad | PF-04 | | — | — | ≥ 99 % | | |
+| RNF8 Latencia de almacenamiento | PF-04 | ≥ 20 | | | ≤ 5 s | | |
+| RNF9 IR → LED / apertura E5 / cierre E6 | PF-03 | 10 c/u | | | ≤ 0,3 / 2,7 / 1,2 s | | |
+| RNF10 Operación sin conexión | PF-06 | 10 | — | — | E1–E6 operan; eventos encolados llegan | | |
+| RNF13 Configuración de red | PF-05 | 10 | | | ≤ 60 s | | |
+| RNF14 Actualidad de los reportes | PF-07 | 10 | | | ≤ 5 min (demo) | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 4.4 Análisis de fallas, correcciones y nueva medición
 
-<!-- PENDIENTE: fichas de falla con diagnóstico, corrección y nueva medición (O12). Fuente: informe-practica-4.md §4.4 (F1–F13). Responsable: Equipo + Carlos (Sesión 4). -->
+Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (O12).
+
+| Ficha | Prueba | Síntoma | Datos de diagnóstico | Causa | Corrección (commit) | Nueva medición | Estado |
+|---|---|---|---|---|---|---|---|
+| F1 | | | | | | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 4.5 Pruebas automáticas
 
-<!-- PENDIENTE: resultados de test/ y lambda/tests/ sobre el código final. Fuente: docs/evidencias/pruebas-automaticas/. Responsable: Henry / Isabella (ejecución) + Carlos (Sesión 4). -->
+| ID | Alcance | Comando | Commit | Resultado | Salida |
+|---|---|---|---|---|---|
+| PA-01 | Compilación del firmware | `pio run` | | | |
+| PA-02 | Firmware con dobles (incluye portal y barrera automática) | `sh test/run_host_tests.sh` | | | |
+| PA-03 | Lambdas y exportador de reportes | `python -m unittest discover -s tests` (en `lambda/`); `python -m unittest discover -s reports/powerbi` | | | |
+
+Las salidas de la P4 en [`pruebas-automaticas/`](evidencias/pruebas-automaticas/) corresponden al commit `b6f1c5e`: hay que repetirlas sobre el código final. <!-- PENDIENTE (Henry / Isabella): ejecutar PA-01 a PA-03 sobre el commit final y guardar las salidas. -->
 
 ## 5. Resultados
 
 ### 5.1 Matriz de cumplimiento
 
-<!-- PENDIENTE: estado de RF1–RF19 con la convención de estados y enlace a la evidencia. Responsable: Carlos (Sesión 5). -->
+| Req. | Estado | Evidencia (prueba y sección) |
+|---|---|---|
+| RF1–RF3 | | |
+| RF4–RF9 | | |
+| RF10–RF12 | | |
+| RF13 (E1–E6) | | |
+| RF14 | | |
+| RF16 | | |
+| RF17 | | |
+| RF18 | | |
+| RF19 | | Sección 6 |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.2 Resultados no funcionales
 
-<!-- PENDIENTE: valor objetivo frente a media y máximo medidos. Responsable: Carlos (Sesión 5). -->
+| RNF | Objetivo | Medido (media / máximo) | Margen | Estado |
+|---|---|---|---|---|
+| RNF1 | ≥ 30 min sin reinicios | | | |
+| RNF4 | ≤ 3,0 s | | | |
+| RNF6 | ≤ 60 s / ≤ 70 s | | | |
+| RNF7 | ≥ 99 % | | | |
+| RNF8 | ≤ 5 s | | | |
+| RNF9 | ≤ 0,3 / 2,7 / 1,2 s | | | |
+| RNF13 | ≤ 60 s | | | |
+| RNF14 | ≤ 5 min (demo) | | | |
+| RNF11 | < 0,30 USD/mes | ≈ 0,15 USD/mes (5.7) | | |
+| RNF12 | Sin secretos; mínimo privilegio | 3.3 | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.3 Datos almacenados e integridad por identificador
 
-<!-- PENDIENTE: muestra de DynamoDB y cruce uno a uno por eventId / seq. Fuente: docs/evidencias/, reports/powerbi/data/. Responsable: Isabella (exportación) + Carlos (Sesión 5). -->
+| `bootId` | Inicio | Fin | `seq` publicados (log serie) | `seq` en DynamoDB | Faltantes | Integridad | Latencia media / máx. |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
+Muestra de ítems de `SmartParkHistory` (uno por tipo de evento): <!-- PENDIENTE (Isabella): enlazar la exportación de DynamoDB de la sesión en docs/evidencias/proyecto-final/PF-04/. -->
 
 ### 5.4 Indicadores obtenidos en los reportes
 
-<!-- PENDIENTE: valores reales de cada indicador con datos del proyecto final y la decisión que permiten. Fuente: reports/powerbi/SmartPark_Reportes.pdf actualizado. Responsable: Isabella (reporte) + Carlos (Sesión 5). -->
+| Página | Indicador | Valor con los datos de la sesión | Decisión que permite |
+|---|---|---|---|
+| 1 | Eventos por día y por origen | | |
+| 2 | % de ocupación por plaza y hora pico | | |
+| 3 | Aperturas por origen; tiempo abierta | | |
+| 4 | Minutos con el parqueo lleno; episodios de lleno | | |
+| 5 | Permanencia media y P95 por plaza | | |
+| 6 | Integridad por `bootId` / `seq`; latencia | | |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.5 Análisis de la decisión Edge / Nube
 
-<!-- PENDIENTE: análisis con los tiempos medidos. Responsable: Carlos (Sesión 5). -->
+| Regla | Tiempo medido en el Edge | Camino equivalente en la Nube | ¿Funciona sin red? |
+|---|---|---|---|
+| E1 IR → LED | | Shadow → regla → Lambda → `desired` → `delta` | Sí (Edge) / No (Nube) |
+| E5 apertura automática | | ídem | Sí / No |
+| E6 cierre automático | | ídem | Sí / No |
+| E2 / E3 bloqueos | | ídem | Sí / No |
+
+<!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.6 Desviaciones
 
-<!-- PENDIENTE: diferencias entre lo diseñado y lo implementado o medido. Responsable: Carlos (Sesión 5). -->
+| # | Diseñado | Implementado o medido | Efecto | Tratamiento |
+|---|---|---|---|---|
+| D1 | Órdenes por voz con origen `voz` (V2) | La skill escribe V1 y queda `legado` | La página 3 no separa la voz de otros clientes V1 | O1 (sección 6) |
+| D2 | Aperturas rechazadas en la página 4 | No se publica `order_rejected` | No se cuentan los rechazos | O6 (sección 6) |
+| D3 | | | | |
+
+<!-- PENDIENTE (Carlos): cerrar D1 y D2 según lo que entregue Henry y agregar las desviaciones de la sesión de pruebas. -->
 
 ### 5.7 Costo ampliado
 
@@ -681,7 +769,13 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 ## 7. Conclusiones
 
-<!-- PENDIENTE: conclusiones fundamentadas en los resultados medidos. Responsable: Carlos (Sesión 5). -->
+| # | Conclusión | Evidencia (resultado medido) |
+|---|---|---|
+| C1 | | |
+| C2 | | |
+| C3 | | |
+
+<!-- PENDIENTE (Carlos, Sesión 5): escribir las conclusiones con los resultados de 4 y 5. -->
 
 ## 8. Recomendaciones
 
