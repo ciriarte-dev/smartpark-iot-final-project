@@ -1,0 +1,65 @@
+%% RF16: arranque, configuración de red y sesión AWS (tarea de red FreeRTOS).
+%% Fuente: src/WifiProvisioning.cpp (begin, step), src/AwsIoTManager.cpp (networkStep, connectStep, step).
+%% El control local (IR, HC-SR04, servo, LCD) corre en loop() y no depende de estos estados.
+stateDiagram-v2
+    direction TB
+
+    state "Red WiFi · WifiProvisioning" as Red {
+        state "RevisarPerfil<br/>(NVS smartpark-wifi)" as RevisarPerfil
+        state "Asociando<br/>(perfil guardado)" as Asociando
+        state "Portal<br/>(AP SmartPark-Config, WPA2, máx. 180 s)" as Portal
+        state "Conectado" as Conectado
+        state "SinRed" as SinRed
+
+        [*] --> RevisarPerfil : arranque
+        RevisarPerfil --> Asociando : hay perfil
+        RevisarPerfil --> Portal : sin perfil
+        Asociando --> Conectado : asociación e IP
+        Asociando --> Portal : 15 s sin conexión (1.ª vez en el corte)
+        Asociando --> SinRed : 15 s sin conexión (portal ya ofrecido)
+        Portal --> Portal : clave incorrecta (perfil anterior intacto)
+        Portal --> Conectado : red probada y guardada en NVS
+        Portal --> SinRed : 180 s o cierre sin guardar
+        Conectado --> Asociando : pérdida de red
+        SinRed --> Asociando : 30 s y hay perfil
+        Conectado --> Portal : WIFI_CONFIG o WIFI_RESET CONFIRM
+        SinRed --> Portal : WIFI_CONFIG o WIFI_RESET CONFIRM
+        Asociando --> Portal : WIFI_CONFIG o WIFI_RESET CONFIRM
+        RevisarPerfil --> SinRed : portal no disponible (sin clave AP de 8–63 caracteres o falla NVS)
+        Asociando --> SinRed : portal no disponible (sin clave AP de 8–63 caracteres o falla NVS)
+    }
+
+    state "Sesión AWS · AwsIoTManager" as Aws {
+        state "EsperandoRed" as EsperandoRed
+        state "SincronizandoHora<br/>(NTP, hasta 30 s)" as SincronizandoHora
+        state "ConectandoMQTT<br/>(TLS X.509, 5 suscripciones)" as ConectandoMQTT
+        state "ObteniendoShadow<br/>(GET, hasta 15 s)" as ObteniendoShadow
+        state "Sincronizado<br/>(reported, delta, histórico)" as Sincronizado
+        state "Espera<br/>(backoff 5 s ×2, máx. 300 s)" as Espera
+        state "Suspendida" as Suspendida
+        state "DemoFinalizada" as DemoFinalizada
+
+        [*] --> EsperandoRed
+        EsperandoRed --> SincronizandoHora : WiFi conectado y portal cerrado
+        SincronizandoHora --> ConectandoMQTT : hora UTC válida
+        SincronizandoHora --> Espera : NTP sin hora
+        ConectandoMQTT --> ObteniendoShadow : conectado
+        ConectandoMQTT --> Espera : fallo
+        ObteniendoShadow --> Sincronizado : get/accepted (aplica desired pendiente)
+        ObteniendoShadow --> Espera : sin respuesta
+        Sincronizado --> Espera : conexión MQTT perdida
+        Sincronizado --> EsperandoRed : WiFi perdido o portal abierto
+        Sincronizado --> DemoFinalizada : 60 min conectados acumulados
+        Espera --> ConectandoMQTT : vence la espera (hora válida)
+        Espera --> SincronizandoHora : vence la espera (hora sin validar)
+        Espera --> Suspendida : 10 intentos sin sincronizar
+        Suspendida --> EsperandoRed : cambio de red o WIFI_CONFIG
+        DemoFinalizada --> [*] : solo se reanuda al reiniciar
+    }
+
+    Red --> Aws : estado de la red en cada ciclo
+    note right of Aws
+        Un cambio de red cierra la sesión MQTT,
+        invalida las órdenes en cola
+        y reinicia los intentos.
+    end note
