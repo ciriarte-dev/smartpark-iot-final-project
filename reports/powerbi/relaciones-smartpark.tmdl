@@ -1,0 +1,105 @@
+createOrReplace
+
+	relationship rel_eventos_dispositivo
+		fromColumn: eventos.thingName
+		toColumn: DimDispositivo.thingName
+
+	relationship rel_ocupacion_dispositivo
+		fromColumn: ocupacion.thingName
+		toColumn: DimDispositivo.thingName
+
+	relationship rel_barrera_dispositivo
+		fromColumn: barrera.thingName
+		toColumn: DimDispositivo.thingName
+
+	relationship rel_muestras_dispositivo
+		fromColumn: muestras.thingName
+		toColumn: DimDispositivo.thingName
+
+	relationship rel_estadoparqueo_dispositivo
+		fromColumn: FactEstadoParqueo.thingName
+		toColumn: DimDispositivo.thingName
+
+	relationship rel_ocupacionplaza_dispositivo
+		fromColumn: FactOcupacionPlaza.thingName
+		toColumn: DimDispositivo.thingName
+
+	relationship rel_estancias_dispositivo
+		fromColumn: FactEstancias.thingName
+		toColumn: DimDispositivo.thingName
+
+	relationship rel_ciclosbarrera_dispositivo
+		fromColumn: FactCiclosBarrera.thingName
+		toColumn: DimDispositivo.thingName
+
+	relationship rel_eventos_calendario
+		fromColumn: eventos.occurredDateLocal
+		toColumn: DimCalendario.Date
+
+	relationship rel_ocupacion_calendario
+		fromColumn: ocupacion.occurredDateLocal
+		toColumn: DimCalendario.Date
+
+	relationship rel_barrera_calendario
+		fromColumn: barrera.occurredDateLocal
+		toColumn: DimCalendario.Date
+
+	relationship rel_muestras_calendario
+		fromColumn: muestras.occurredDateLocal
+		toColumn: DimCalendario.Date
+
+	relationship rel_estadoparqueo_calendario
+		fromColumn: FactEstadoParqueo.FechaLocal
+		toColumn: DimCalendario.Date
+
+	relationship rel_ocupacionplaza_calendario
+		fromColumn: FactOcupacionPlaza.FechaLocal
+		toColumn: DimCalendario.Date
+
+	relationship rel_estancias_calendario
+		fromColumn: FactEstancias.FechaEntrada
+		toColumn: DimCalendario.Date
+
+	relationship rel_ciclosbarrera_calendario
+		fromColumn: FactCiclosBarrera.FechaApertura
+		toColumn: DimCalendario.Date
+
+	relationship rel_eventos_hora
+		fromColumn: eventos.HoraLocal
+		toColumn: DimHora.Value
+
+	relationship rel_barrera_hora
+		fromColumn: barrera.HoraLocal
+		toColumn: DimHora.Value
+
+	relationship rel_estadoparqueo_hora
+		fromColumn: FactEstadoParqueo.HoraLocal
+		toColumn: DimHora.Value
+
+	relationship rel_ocupacionplaza_hora
+		fromColumn: FactOcupacionPlaza.HoraLocal
+		toColumn: DimHora.Value
+
+	relationship rel_ocupacion_plaza
+		fromColumn: ocupacion.slot
+		toColumn: DimPlaza.Plaza
+
+	relationship rel_ocupacionplaza_plaza
+		fromColumn: FactOcupacionPlaza.Plaza
+		toColumn: DimPlaza.Plaza
+
+	relationship rel_estancias_plaza
+		fromColumn: FactEstancias.Plaza
+		toColumn: DimPlaza.Plaza
+
+	relationship rel_eventos_origen
+		fromColumn: eventos.origin
+		toColumn: DimOrigen.origin
+
+	relationship rel_barrera_origen
+		fromColumn: barrera.origin
+		toColumn: DimOrigen.origin
+
+	relationship rel_ciclosbarrera_origen
+		fromColumn: FactCiclosBarrera.OrigenApertura
+		toColumn: DimOrigen.origin

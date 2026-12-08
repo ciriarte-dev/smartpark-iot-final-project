@@ -18,15 +18,11 @@ DISTINCT(eventos[thingName])
 DimCalendario =
 VAR MinFecha = MIN(eventos[occurredDateLocal])
 VAR MaxFecha = MAX(eventos[occurredDateLocal])
-VAR Base =
-    IF(
-        ISBLANK(MinFecha) || ISBLANK(MaxFecha),
-        CALENDAR(TODAY(), TODAY()),
-        CALENDAR(MinFecha, MaxFecha)
-    )
+VAR Inicio = IF(ISBLANK(MinFecha), TODAY(), MinFecha)
+VAR Fin = IF(ISBLANK(MaxFecha), TODAY(), MaxFecha)
 RETURN
     ADDCOLUMNS(
-        Base,
+        CALENDAR(Inicio, Fin),
         "Año", YEAR([Date]),
         "MesNum", MONTH([Date]),
         "Mes", FORMAT([Date], "mmm yyyy", "es-ES"),

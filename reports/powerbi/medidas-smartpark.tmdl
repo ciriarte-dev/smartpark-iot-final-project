@@ -1,0 +1,192 @@
+createOrReplace
+
+	table _Medidas
+
+		measure 'Eventos Totales' = COUNTROWS(eventos)
+			formatString: #,0
+			displayFolder: 01 Resumen
+
+		measure 'Transiciones Plaza' = COUNTROWS(ocupacion)
+			formatString: #,0
+			displayFolder: 01 Resumen
+
+		measure 'Muestras Recibidas' = COUNTROWS(muestras)
+			formatString: #,0
+			displayFolder: 01 Resumen
+
+		measure 'Dias Activos' = DISTINCTCOUNT(eventos[occurredDateLocal])
+			formatString: #,0
+			displayFolder: 01 Resumen
+
+		measure 'Entradas Plaza' = CALCULATE(COUNTROWS(ocupacion), ocupacion[estado_anterior] = "libre", ocupacion[estado_actual] = "ocupado")
+			formatString: #,0
+			displayFolder: 02 Ocupacion M1
+
+		measure 'Salidas Plaza' = CALCULATE(COUNTROWS(ocupacion), ocupacion[estado_anterior] = "ocupado", ocupacion[estado_actual] = "libre")
+			formatString: #,0
+			displayFolder: 02 Ocupacion M1
+
+		measure 'Minutos Observados Plaza' = CALCULATE(SUM(FactOcupacionPlaza[DuracionValidaMin]), FactOcupacionPlaza[EstadoPlaza] IN { "libre", "ocupado" })
+			formatString: 0.00
+			displayFolder: 02 Ocupacion M1
+
+		measure 'Minutos Ocupado Plaza' = CALCULATE(SUM(FactOcupacionPlaza[DuracionValidaMin]), FactOcupacionPlaza[EstadoPlaza] = "ocupado")
+			formatString: 0.00
+			displayFolder: 02 Ocupacion M1
+
+		measure '% Ocupacion Plaza' = DIVIDE([Minutos Ocupado Plaza], [Minutos Observados Plaza])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 02 Ocupacion M1
+
+		measure '% Cobertura Plaza' = DIVIDE([Minutos Observados Plaza], SUM(FactOcupacionPlaza[DuracionValidaMin]))
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 02 Ocupacion M1
+
+		measure 'Aperturas Barrera' = CALCULATE(COUNTROWS(barrera), barrera[actual] = "abierta")
+			formatString: #,0
+			displayFolder: 03 Barrera M2
+
+		measure 'Cierres Barrera' = CALCULATE(COUNTROWS(barrera), barrera[actual] = "cerrada")
+			formatString: #,0
+			displayFolder: 03 Barrera M2
+
+		measure '% Aperturas Alexa o Legado' = DIVIDE(CALCULATE([Aperturas Barrera], DimOrigen[origin] IN { "legado", "voz" }), [Aperturas Barrera])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 03 Barrera M2
+
+		measure '% Aperturas Edge' = DIVIDE(CALCULATE([Aperturas Barrera], DimOrigen[origin] = "edge"), [Aperturas Barrera])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 03 Barrera M2
+
+		measure 'Ciclos Completos Barrera' = COUNTROWS(FactCiclosBarrera)
+			formatString: #,0
+			displayFolder: 03 Barrera M2
+
+		measure 'Tiempo Total Barrera Abierta (min)' = SUM(FactCiclosBarrera[DuracionAbiertaMin])
+			formatString: 0.00
+			displayFolder: 03 Barrera M2
+
+		measure 'Duracion Media Apertura (seg)' = AVERAGE(FactCiclosBarrera[DuracionAbiertaSeg])
+			formatString: 0.0
+			displayFolder: 03 Barrera M2
+
+		measure 'Duracion Mediana Apertura (seg)' = MEDIAN(FactCiclosBarrera[DuracionAbiertaSeg])
+			formatString: 0.0
+			displayFolder: 03 Barrera M2
+
+		measure 'Duracion Max Apertura (seg)' = MAX(FactCiclosBarrera[DuracionAbiertaSeg])
+			formatString: 0.0
+			displayFolder: 03 Barrera M2
+
+		measure 'Tiempo Observado Parqueo (min)' = SUM(FactEstadoParqueo[DuracionValidaMin])
+			formatString: 0.00
+			displayFolder: 04 Saturacion M3
+
+		measure 'Tiempo Parqueo Lleno (min)' = CALCULATE(SUM(FactEstadoParqueo[DuracionValidaMin]), FactEstadoParqueo[EsLleno] = TRUE())
+			formatString: 0.00
+			displayFolder: 04 Saturacion M3
+
+		measure '% Tiempo Parqueo Lleno' = DIVIDE([Tiempo Parqueo Lleno (min)], [Tiempo Observado Parqueo (min)])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 04 Saturacion M3
+
+		measure 'Tiempo Bloqueo Activo (min)' = CALCULATE(SUM(FactEstadoParqueo[DuracionValidaMin]), FactEstadoParqueo[EsBloqueoActivo] = TRUE())
+			formatString: 0.00
+			displayFolder: 04 Saturacion M3
+
+		measure 'Episodios de Lleno' = CALCULATE(COUNTROWS(ocupacion), ocupacion[disponibles] = 0, ocupacion[ocupados] = ocupacion[capacidad], ocupacion[capacidad] > 0)
+			formatString: #,0
+			displayFolder: 04 Saturacion M3
+
+		measure 'Obs Vehiculo en Entrada con Parqueo Lleno' = CALCULATE(COUNTROWS(FactEstadoParqueo), FactEstadoParqueo[EsLleno] = TRUE(), FactEstadoParqueo[vehiculo_detectado] = TRUE())
+			formatString: #,0
+			displayFolder: 04 Saturacion M3
+
+		measure 'Distancia Promedio HC-SR04 (cm)' = AVERAGE(FactEstadoParqueo[distancia_cm])
+			formatString: 0.0
+			displayFolder: 04 Saturacion M3
+
+		measure 'Distancia Min HC-SR04 (cm)' = MIN(FactEstadoParqueo[distancia_cm])
+			formatString: 0.0
+			displayFolder: 04 Saturacion M3
+
+		measure 'Distancia Max HC-SR04 (cm)' = MAX(FactEstadoParqueo[distancia_cm])
+			formatString: 0.0
+			displayFolder: 04 Saturacion M3
+
+		measure '% Obs Vehiculo Detectado' = DIVIDE(CALCULATE(COUNTROWS(FactEstadoParqueo), FactEstadoParqueo[vehiculo_detectado] = TRUE()), CALCULATE(COUNTROWS(FactEstadoParqueo), NOT ISBLANK(FactEstadoParqueo[vehiculo_detectado])))
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 04 Saturacion M3
+
+		measure 'Estancias Completas' = COUNTROWS(FactEstancias)
+			formatString: #,0
+			displayFolder: 05 Permanencia M4
+
+		measure 'Permanencia Media (min)' = AVERAGE(FactEstancias[DuracionMin])
+			formatString: 0.00
+			displayFolder: 05 Permanencia M4
+
+		measure 'Permanencia Media (seg)' = AVERAGE(FactEstancias[DuracionSeg])
+			formatString: 0.0
+			displayFolder: 05 Permanencia M4
+
+		measure 'Permanencia Mediana (min)' = MEDIAN(FactEstancias[DuracionMin])
+			formatString: 0.00
+			displayFolder: 05 Permanencia M4
+
+		measure 'Permanencia Mediana (seg)' = MEDIAN(FactEstancias[DuracionSeg])
+			formatString: 0.0
+			displayFolder: 05 Permanencia M4
+
+		measure 'Permanencia P95 (min)' = PERCENTILE.INC(FactEstancias[DuracionMin], 0.95)
+			formatString: 0.00
+			displayFolder: 05 Permanencia M4
+
+		measure 'Permanencia P95 (seg)' = PERCENTILE.INC(FactEstancias[DuracionSeg], 0.95)
+			formatString: 0.0
+			displayFolder: 05 Permanencia M4
+
+		measure 'Rotacion Diaria por Plaza' = DIVIDE([Estancias Completas], DISTINCTCOUNT(FactEstancias[Plaza]) * DISTINCTCOUNT(FactEstancias[FechaEntrada]))
+			formatString: 0.0
+			displayFolder: 05 Permanencia M4
+
+		measure 'Latencia Media Delta0 (seg)' = AVERAGE(eventos[LatenciaSeg])
+			formatString: 0.0
+			displayFolder: 06 Calidad IoT
+
+		measure 'Latencia Mediana Delta0 (seg)' = MEDIAN(eventos[LatenciaSeg])
+			formatString: 0.0
+			displayFolder: 06 Calidad IoT
+
+		measure 'Latencia Max Delta0 (seg)' = MAX(eventos[LatenciaSeg])
+			formatString: 0.0
+			displayFolder: 06 Calidad IoT
+
+		measure '% Eventos Latencia <= 15s' = DIVIDE(CALCULATE(COUNTROWS(eventos), NOT ISBLANK(eventos[LatenciaSeg]), eventos[LatenciaSeg] <= 15), CALCULATE(COUNTROWS(eventos), NOT ISBLANK(eventos[LatenciaSeg])))
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 06 Calidad IoT
+
+		measure 'Sesiones Arranque (bootId)' = DISTINCTCOUNT(eventos[bootId])
+			formatString: #,0
+			displayFolder: 06 Calidad IoT
+
+		measure 'Secuencias Esperadas Sesion (N)' = IF(HASONEVALUE(eventos[bootId]), MAX(eventos[seqNum]), BLANK())
+			formatString: #,0
+			displayFolder: 06 Calidad IoT
+
+		measure 'Integridad Secuencia Sesion (M/N)' = IF(HASONEVALUE(eventos[bootId]), DIVIDE(COUNTROWS(eventos), [Secuencias Esperadas Sesion (N)]), BLANK())
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 06 Calidad IoT
+
+		measure 'Duracion Sesion (min)' = IF(HASONEVALUE(eventos[bootId]), (MAX(eventos[occurredAt]) - MIN(eventos[occurredAt])) / 60000.0, BLANK())
+			formatString: 0.0
+			displayFolder: 06 Calidad IoT
+
+		column Value
+			dataType: int64
+			isHidden
+			sourceColumn: [Value]
+
+		partition _Medidas = calculated
+			mode: import
+			source = { 0 }
