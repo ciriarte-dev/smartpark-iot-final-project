@@ -1,0 +1,681 @@
+// ============================================================================
+// SmartPark · Modelo DAX (Tablas Dimensiones, Hechos Analíticos y Medidas)
+// Para Power BI Desktop — Entrega Final SIS-234 (RF17 / RF18)
+// ============================================================================
+// Prerrequisito: Haber cargado las 5 consultas M (eventos, ocupacion, barrera,
+// muestras, ControlETL) desde powerquery-transformaciones.pq.
+// ============================================================================
+
+
+// ============================================================================
+// SECCIÓN 1: TABLAS DE DIMENSIONES (Nueva tabla en Power BI)
+// ============================================================================
+
+DimDispositivo =
+DISTINCT(eventos[thingName])
+
+
+DimCalendario =
+VAR MinFecha = MIN(eventos[occurredDateLocal])
+VAR MaxFecha = MAX(eventos[occurredDateLocal])
+VAR Base =
+    IF(
+        ISBLANK(MinFecha) || ISBLANK(MaxFecha),
+        CALENDAR(TODAY(), TODAY()),
+        CALENDAR(MinFecha, MaxFecha)
+    )
+RETURN
+    ADDCOLUMNS(
+        Base,
+        "Año", YEAR([Date]),
+        "MesNum", MONTH([Date]),
+        "Mes", FORMAT([Date], "mmm yyyy", "es-ES"),
+        "Dia", DAY([Date]),
+        "DiaSemanaNum", WEEKDAY([Date], 2),
+        "DiaSemana", FORMAT([Date], "ddd", "es-ES"),
+        "TipoDia", IF(WEEKDAY([Date], 2) >= 6, "Fin de semana", "Laboral")
+    )
+// Nota: Renombrar [Date] a [Fecha] o usar [Date] y marcar DimCalendario como Tabla de fechas.
+
+
+DimHora =
+ADDCOLUMNS(
+    GENERATESERIES(0, 23, 1),
+    "Franja", FORMAT([Value], "00") & ":00",
+    "FranjaCorta", FORMAT([Value], "00") & " h",
+    "Bloque",
+        SWITCH(
+            TRUE(),
+            [Value] < 6, "Madrugada (00-05)",
+            [Value] < 12, "Mañana (06-11)",
+            [Value] < 18, "Tarde (12-17)",
+            "Noche (18-23)"
+        )
+)
+// Nota: Ordenar [Franja] y [FranjaCorta] por la columna [Value].
+
+
+DimPlaza =
+DATATABLE(
+    "Plaza", INTEGER,
+    "NombrePlaza", STRING,
+    {
+        { 1, "Plaza 1" },
+        { 2, "Plaza 2" },
+        { 3, "Plaza 3" },
+        { 4, "Plaza 4" }
+    }
+)
+
+
+DimOrigen =
+DATATABLE(
+    "origin", STRING,
+    "EtiquetaNegocio", STRING,
+    "Categoria", STRING,
+    "Orden", INTEGER,
+    {
+        { "legado", "Alexa · Voz V1 (legado)", "Voz / Remoto", 1 },
+        { "voz", "Alexa · Voz V2 (voz)", "Voz / Remoto", 2 },
+        { "edge", "Edge · Local / Automático", "Local / Edge", 3 },
+        { "nube", "Regla Nube (nube)", "Nube", 4 }
+    }
+)
+// Nota: Ordenar [EtiquetaNegocio] por la columna [Orden].
+
+
+// ============================================================================
+// SECCIÓN 2: TABLAS DE HECHOS ANALÍTICOS DERIVADAS (Nueva tabla en Power BI)
+// ============================================================================
+
+// 2.1 FactEstadoParqueo: línea temporal unificada (ocupacion + muestras) con
+// intervalos de duración válidos (≤ 10 min dentro del mismo bootId) para M3.
+FactEstadoParqueo =
+VAR Snapshots =
+    UNION(
+        SELECTCOLUMNS(
+            ocupacion,
+            "EventUID", ocupacion[EventUID],
+            "thingName", ocupacion[thingName],
+            "bootId", ocupacion[bootId],
+            "eventType", ocupacion[eventType],
+            "occurredAt", ocupacion[occurredAt],
+            "occurredLocalDT", ocupacion[occurredLocalDT],
+            "FechaLocal", ocupacion[occurredDateLocal],
+            "HoraLocal", ocupacion[HoraLocal],
+            "slot_1", ocupacion[slot_1],
+            "slot_2", ocupacion[slot_2],
+            "slot_3", ocupacion[slot_3],
+            "slot_4", ocupacion[slot_4],
+            "capacidad", ocupacion[capacidad],
+            "ocupados", ocupacion[ocupados],
+            "disponibles", ocupacion[disponibles],
+            "modo", ocupacion[modo],
+            "distancia_cm", ocupacion[distancia_cm],
+            "vehiculo_detectado", ocupacion[vehiculo_detectado]
+        ),
+        SELECTCOLUMNS(
+            muestras,
+            "EventUID", muestras[EventUID],
+            "thingName", muestras[thingName],
+            "bootId", muestras[bootId],
+            "eventType", muestras[eventType],
+            "occurredAt", muestras[occurredAt],
+            "occurredLocalDT", muestras[occurredLocalDT],
+            "FechaLocal", muestras[occurredDateLocal],
+            "HoraLocal", muestras[HoraLocal],
+            "slot_1", muestras[slot_1],
+            "slot_2", muestras[slot_2],
+            "slot_3", muestras[slot_3],
+            "slot_4", muestras[slot_4],
+            "capacidad", muestras[capacidad],
+            "ocupados", muestras[ocupados],
+            "disponibles", muestras[disponibles],
+            "modo", muestras[modo],
+            "distancia_cm", muestras[distancia_cm],
+            "vehiculo_detectado", muestras[vehiculo_detectado]
+        )
+    )
+VAR ConSiguiente =
+    ADDCOLUMNS(
+        Snapshots,
+        "SiguienteOccurredAt",
+            VAR CurThing = [thingName]
+            VAR CurBoot = [bootId]
+            VAR CurMs = [occurredAt]
+            RETURN
+                MINX(
+                    FILTER(
+                        Snapshots,
+                        [thingName] = CurThing
+                            && [bootId] = CurBoot
+                            && [occurredAt] > CurMs
+                    ),
+                    [occurredAt]
+                ),
+        "EsLleno",
+            NOT ISBLANK([capacidad])
+                && [capacidad] > 0
+                && [disponibles] = 0
+                && [ocupados] = [capacidad],
+        "EsBloqueoActivo",
+            NOT ISBLANK([capacidad])
+                && [capacidad] > 0
+                && [disponibles] = 0
+                && [ocupados] = [capacidad]
+                && [modo] = "automatico"
+    )
+RETURN
+    ADDCOLUMNS(
+        ConSiguiente,
+        // Tope de cobertura: 600 000 ms (10 min = 2 intervalos de sample de 300 s)
+        "DuracionValidaSeg",
+            VAR DeltaMs = [SiguienteOccurredAt] - [occurredAt]
+            RETURN
+                IF(
+                    NOT ISBLANK([SiguienteOccurredAt]) && DeltaMs > 0 && DeltaMs <= 600000,
+                    DeltaMs / 1000.0,
+                    BLANK()
+                ),
+        "DuracionValidaMin",
+            VAR DeltaMs = [SiguienteOccurredAt] - [occurredAt]
+            RETURN
+                IF(
+                    NOT ISBLANK([SiguienteOccurredAt]) && DeltaMs > 0 && DeltaMs <= 600000,
+                    DeltaMs / 60000.0,
+                    BLANK()
+                )
+    )
+
+
+// 2.2 FactOcupacionPlaza: despivoteo de las 4 plazas desde FactEstadoParqueo
+// para alimentar la matriz de calor M1 (DimPlaza × DimHora).
+FactOcupacionPlaza =
+VAR Base =
+    UNION(
+        SELECTCOLUMNS(
+            FactEstadoParqueo,
+            "EventUID", FactEstadoParqueo[EventUID],
+            "thingName", FactEstadoParqueo[thingName],
+            "FechaLocal", FactEstadoParqueo[FechaLocal],
+            "HoraLocal", FactEstadoParqueo[HoraLocal],
+            "Plaza", 1,
+            "EstadoPlaza", FactEstadoParqueo[slot_1],
+            "DuracionValidaMin", FactEstadoParqueo[DuracionValidaMin]
+        ),
+        SELECTCOLUMNS(
+            FactEstadoParqueo,
+            "EventUID", FactEstadoParqueo[EventUID],
+            "thingName", FactEstadoParqueo[thingName],
+            "FechaLocal", FactEstadoParqueo[FechaLocal],
+            "HoraLocal", FactEstadoParqueo[HoraLocal],
+            "Plaza", 2,
+            "EstadoPlaza", FactEstadoParqueo[slot_2],
+            "DuracionValidaMin", FactEstadoParqueo[DuracionValidaMin]
+        ),
+        SELECTCOLUMNS(
+            FactEstadoParqueo,
+            "EventUID", FactEstadoParqueo[EventUID],
+            "thingName", FactEstadoParqueo[thingName],
+            "FechaLocal", FactEstadoParqueo[FechaLocal],
+            "HoraLocal", FactEstadoParqueo[HoraLocal],
+            "Plaza", 3,
+            "EstadoPlaza", FactEstadoParqueo[slot_3],
+            "DuracionValidaMin", FactEstadoParqueo[DuracionValidaMin]
+        ),
+        SELECTCOLUMNS(
+            FactEstadoParqueo,
+            "EventUID", FactEstadoParqueo[EventUID],
+            "thingName", FactEstadoParqueo[thingName],
+            "FechaLocal", FactEstadoParqueo[FechaLocal],
+            "HoraLocal", FactEstadoParqueo[HoraLocal],
+            "Plaza", 4,
+            "EstadoPlaza", FactEstadoParqueo[slot_4],
+            "DuracionValidaMin", FactEstadoParqueo[DuracionValidaMin]
+        )
+    )
+RETURN
+    FILTER(Base, NOT ISBLANK([EstadoPlaza]) && [EstadoPlaza] <> "")
+
+
+// 2.3 FactEstancias: empareja cada entrada (libre -> ocupado) con la siguiente
+// transición de la misma plaza y mismo bootId, validando que sea salida (ocupado -> libre).
+FactEstancias =
+VAR Entradas =
+    FILTER(
+        ocupacion,
+        ocupacion[estado_anterior] = "libre"
+            && ocupacion[estado_actual] = "ocupado"
+            && NOT ISBLANK(ocupacion[slot])
+    )
+VAR ConSiguiente =
+    ADDCOLUMNS(
+        Entradas,
+        "SiguienteMs",
+            VAR CurThing = ocupacion[thingName]
+            VAR CurBoot = ocupacion[bootId]
+            VAR CurSlot = ocupacion[slot]
+            VAR CurMs = ocupacion[occurredAt]
+            RETURN
+                MINX(
+                    FILTER(
+                        ocupacion,
+                        ocupacion[thingName] = CurThing
+                            && ocupacion[bootId] = CurBoot
+                            && ocupacion[slot] = CurSlot
+                            && ocupacion[occurredAt] > CurMs
+                    ),
+                    ocupacion[occurredAt]
+                )
+    )
+VAR ConDetalleSalida =
+    ADDCOLUMNS(
+        ConSiguiente,
+        "SalidaEstadoAnterior",
+            VAR CurThing = [thingName]
+            VAR CurBoot = [bootId]
+            VAR CurSlot = [slot]
+            VAR NextMs = [SiguienteMs]
+            RETURN
+                MAXX(
+                    FILTER(
+                        ocupacion,
+                        ocupacion[thingName] = CurThing
+                            && ocupacion[bootId] = CurBoot
+                            && ocupacion[slot] = CurSlot
+                            && ocupacion[occurredAt] = NextMs
+                    ),
+                    ocupacion[estado_anterior]
+                ),
+        "SalidaEstadoActual",
+            VAR CurThing = [thingName]
+            VAR CurBoot = [bootId]
+            VAR CurSlot = [slot]
+            VAR NextMs = [SiguienteMs]
+            RETURN
+                MAXX(
+                    FILTER(
+                        ocupacion,
+                        ocupacion[thingName] = CurThing
+                            && ocupacion[bootId] = CurBoot
+                            && ocupacion[slot] = CurSlot
+                            && ocupacion[occurredAt] = NextMs
+                    ),
+                    ocupacion[estado_actual]
+                ),
+        "SalidaLocalDT",
+            VAR CurThing = [thingName]
+            VAR CurBoot = [bootId]
+            VAR CurSlot = [slot]
+            VAR NextMs = [SiguienteMs]
+            RETURN
+                MAXX(
+                    FILTER(
+                        ocupacion,
+                        ocupacion[thingName] = CurThing
+                            && ocupacion[bootId] = CurBoot
+                            && ocupacion[slot] = CurSlot
+                            && ocupacion[occurredAt] = NextMs
+                    ),
+                    ocupacion[occurredLocalDT]
+                )
+    )
+VAR Validas =
+    FILTER(
+        ConDetalleSalida,
+        NOT ISBLANK([SiguienteMs])
+            && [SalidaEstadoAnterior] = "ocupado"
+            && [SalidaEstadoActual] = "libre"
+    )
+RETURN
+    SELECTCOLUMNS(
+        Validas,
+        "thingName", [thingName],
+        "bootId", [bootId],
+        "Plaza", [slot],
+        "FechaEntrada", [occurredDateLocal],
+        "HoraEntrada", [HoraLocal],
+        "EntradaLocalDT", [occurredLocalDT],
+        "SalidaLocalDT", [SalidaLocalDT],
+        "DuracionSeg", ([SiguienteMs] - [occurredAt]) / 1000.0,
+        "DuracionMin", ([SiguienteMs] - [occurredAt]) / 60000.0,
+        "RangoPermanencia",
+            VAR Minutos = ([SiguienteMs] - [occurredAt]) / 60000.0
+            RETURN
+                SWITCH(
+                    TRUE(),
+                    Minutos < 15, "< 15 min",
+                    Minutos < 30, "15–30 min",
+                    Minutos < 60, "30–60 min",
+                    Minutos < 120, "60–120 min",
+                    "> 120 min"
+                ),
+        "OrdenRango",
+            VAR Minutos = ([SiguienteMs] - [occurredAt]) / 60000.0
+            RETURN
+                SWITCH(
+                    TRUE(),
+                    Minutos < 15, 1,
+                    Minutos < 30, 2,
+                    Minutos < 60, 3,
+                    Minutos < 120, 4,
+                    5
+                )
+    )
+
+
+// 2.4 FactCiclosBarrera: empareja cada apertura (actual = "abierta") con el
+// siguiente cierre (actual = "cerrada") del mismo bootId (tiempo de actuador RF17).
+FactCiclosBarrera =
+VAR Aperturas =
+    FILTER(barrera, barrera[actual] = "abierta")
+VAR ConSiguiente =
+    ADDCOLUMNS(
+        Aperturas,
+        "SiguienteMs",
+            VAR CurThing = barrera[thingName]
+            VAR CurBoot = barrera[bootId]
+            VAR CurMs = barrera[occurredAt]
+            RETURN
+                MINX(
+                    FILTER(
+                        barrera,
+                        barrera[thingName] = CurThing
+                            && barrera[bootId] = CurBoot
+                            && barrera[occurredAt] > CurMs
+                    ),
+                    barrera[occurredAt]
+                )
+    )
+VAR ConCierre =
+    ADDCOLUMNS(
+        ConSiguiente,
+        "SiguienteEstado",
+            VAR CurThing = [thingName]
+            VAR CurBoot = [bootId]
+            VAR NextMs = [SiguienteMs]
+            RETURN
+                MAXX(
+                    FILTER(
+                        barrera,
+                        barrera[thingName] = CurThing
+                            && barrera[bootId] = CurBoot
+                            && barrera[occurredAt] = NextMs
+                    ),
+                    barrera[actual]
+                ),
+        "OrigenCierre",
+            VAR CurThing = [thingName]
+            VAR CurBoot = [bootId]
+            VAR NextMs = [SiguienteMs]
+            RETURN
+                MAXX(
+                    FILTER(
+                        barrera,
+                        barrera[thingName] = CurThing
+                            && barrera[bootId] = CurBoot
+                            && barrera[occurredAt] = NextMs
+                    ),
+                    barrera[origin]
+                ),
+        "CierreLocalDT",
+            VAR CurThing = [thingName]
+            VAR CurBoot = [bootId]
+            VAR NextMs = [SiguienteMs]
+            RETURN
+                MAXX(
+                    FILTER(
+                        barrera,
+                        barrera[thingName] = CurThing
+                            && barrera[bootId] = CurBoot
+                            && barrera[occurredAt] = NextMs
+                    ),
+                    barrera[occurredLocalDT]
+                )
+    )
+VAR Validos =
+    FILTER(ConCierre, NOT ISBLANK([SiguienteMs]) && [SiguienteEstado] = "cerrada")
+RETURN
+    SELECTCOLUMNS(
+        Validos,
+        "thingName", [thingName],
+        "bootId", [bootId],
+        "FechaApertura", [occurredDateLocal],
+        "HoraApertura", [HoraLocal],
+        "OrigenApertura", [origin],
+        "OrigenCierre", [OrigenCierre],
+        "AperturaLocalDT", [occurredLocalDT],
+        "CierreLocalDT", [CierreLocalDT],
+        "DuracionAbiertaSeg", ([SiguienteMs] - [occurredAt]) / 1000.0,
+        "DuracionAbiertaMin", ([SiguienteMs] - [occurredAt]) / 60000.0
+    )
+
+
+// ============================================================================
+// SECCIÓN 3: MEDIDAS KPI (_Medidas)
+// Crear tabla vacía con: _Medidas = { BLANK() } y luego agregar cada medida.
+// ============================================================================
+
+// --- 01 Resumen ---
+Eventos Totales =
+COUNTROWS(eventos)
+
+Transiciones Plaza =
+COUNTROWS(ocupacion)
+
+Muestras Recibidas =
+COUNTROWS(muestras)
+
+Dias Activos =
+DISTINCTCOUNT(eventos[occurredDateLocal])
+
+
+// --- 02 Ocupación (M1) ---
+Entradas Plaza =
+CALCULATE(
+    COUNTROWS(ocupacion),
+    ocupacion[estado_anterior] = "libre",
+    ocupacion[estado_actual] = "ocupado"
+)
+
+Salidas Plaza =
+CALCULATE(
+    COUNTROWS(ocupacion),
+    ocupacion[estado_anterior] = "ocupado",
+    ocupacion[estado_actual] = "libre"
+)
+
+Minutos Observados Plaza =
+CALCULATE(
+    SUM(FactOcupacionPlaza[DuracionValidaMin]),
+    FactOcupacionPlaza[EstadoPlaza] IN { "libre", "ocupado" }
+)
+
+Minutos Ocupado Plaza =
+CALCULATE(
+    SUM(FactOcupacionPlaza[DuracionValidaMin]),
+    FactOcupacionPlaza[EstadoPlaza] = "ocupado"
+)
+
+% Ocupacion Plaza =
+DIVIDE([Minutos Ocupado Plaza], [Minutos Observados Plaza])
+
+% Cobertura Plaza =
+VAR TotalConDesconocido = SUM(FactOcupacionPlaza[DuracionValidaMin])
+RETURN
+    DIVIDE([Minutos Observados Plaza], TotalConDesconocido)
+
+
+// --- 03 Barrera y Actuador (M2 + RF17) ---
+Aperturas Barrera =
+CALCULATE(COUNTROWS(barrera), barrera[actual] = "abierta")
+
+Cierres Barrera =
+CALCULATE(COUNTROWS(barrera), barrera[actual] = "cerrada")
+
+% Aperturas Alexa o Legado =
+VAR Remotas =
+    CALCULATE(
+        [Aperturas Barrera],
+        DimOrigen[origin] IN { "legado", "voz" }
+    )
+RETURN
+    DIVIDE(Remotas, [Aperturas Barrera])
+
+% Aperturas Edge =
+VAR Locales =
+    CALCULATE([Aperturas Barrera], DimOrigen[origin] = "edge")
+RETURN
+    DIVIDE(Locales, [Aperturas Barrera])
+
+Ciclos Completos Barrera =
+COUNTROWS(FactCiclosBarrera)
+
+Tiempo Total Barrera Abierta (min) =
+SUM(FactCiclosBarrera[DuracionAbiertaMin])
+
+Duracion Media Apertura (seg) =
+AVERAGE(FactCiclosBarrera[DuracionAbiertaSeg])
+
+Duracion Mediana Apertura (seg) =
+MEDIAN(FactCiclosBarrera[DuracionAbiertaSeg])
+
+Duracion Max Apertura (seg) =
+MAX(FactCiclosBarrera[DuracionAbiertaSeg])
+
+
+// --- 04 Saturación y HC-SR04 (M3) ---
+Tiempo Observado Parqueo (min) =
+SUM(FactEstadoParqueo[DuracionValidaMin])
+
+Tiempo Parqueo Lleno (min) =
+CALCULATE(
+    SUM(FactEstadoParqueo[DuracionValidaMin]),
+    FactEstadoParqueo[EsLleno] = TRUE()
+)
+
+% Tiempo Parqueo Lleno =
+DIVIDE([Tiempo Parqueo Lleno (min)], [Tiempo Observado Parqueo (min)])
+
+Tiempo Bloqueo Activo (min) =
+CALCULATE(
+    SUM(FactEstadoParqueo[DuracionValidaMin]),
+    FactEstadoParqueo[EsBloqueoActivo] = TRUE()
+)
+
+Episodios de Lleno =
+CALCULATE(
+    COUNTROWS(ocupacion),
+    ocupacion[disponibles] = 0,
+    ocupacion[ocupados] = ocupacion[capacidad],
+    ocupacion[capacidad] > 0
+)
+
+Obs Vehiculo en Entrada con Parqueo Lleno =
+CALCULATE(
+    COUNTROWS(FactEstadoParqueo),
+    FactEstadoParqueo[EsLleno] = TRUE(),
+    FactEstadoParqueo[vehiculo_detectado] = TRUE()
+)
+
+Distancia Promedio HC-SR04 (cm) =
+AVERAGE(FactEstadoParqueo[distancia_cm])
+
+Distancia Min HC-SR04 (cm) =
+MIN(FactEstadoParqueo[distancia_cm])
+
+Distancia Max HC-SR04 (cm) =
+MAX(FactEstadoParqueo[distancia_cm])
+
+% Obs Vehiculo Detectado =
+VAR ConVehiculo =
+    CALCULATE(
+        COUNTROWS(FactEstadoParqueo),
+        FactEstadoParqueo[vehiculo_detectado] = TRUE()
+    )
+VAR ConLectura =
+    CALCULATE(
+        COUNTROWS(FactEstadoParqueo),
+        NOT ISBLANK(FactEstadoParqueo[vehiculo_detectado])
+    )
+RETURN
+    DIVIDE(ConVehiculo, ConLectura)
+
+
+// --- 05 Permanencia y Rotación (M4) ---
+Estancias Completas =
+COUNTROWS(FactEstancias)
+
+Permanencia Media (min) =
+AVERAGE(FactEstancias[DuracionMin])
+
+Permanencia Media (seg) =
+AVERAGE(FactEstancias[DuracionSeg])
+
+Permanencia Mediana (min) =
+MEDIAN(FactEstancias[DuracionMin])
+
+Permanencia Mediana (seg) =
+MEDIAN(FactEstancias[DuracionSeg])
+
+Permanencia P95 (min) =
+PERCENTILE.INC(FactEstancias[DuracionMin], 0.95)
+
+Permanencia P95 (seg) =
+PERCENTILE.INC(FactEstancias[DuracionSeg], 0.95)
+
+Rotacion Diaria por Plaza =
+VAR PlazasConActividad = DISTINCTCOUNT(FactEstancias[Plaza])
+VAR DiasConEstancias = DISTINCTCOUNT(FactEstancias[FechaEntrada])
+RETURN
+    DIVIDE([Estancias Completas], PlazasConActividad * DiasConEstancias)
+
+
+// --- 06 Calidad de Datos, Integridad y Latencia IoT (RNF) ---
+Latencia Media Delta0 (seg) =
+AVERAGE(eventos[LatenciaSeg])
+
+Latencia Mediana Delta0 (seg) =
+MEDIAN(eventos[LatenciaSeg])
+
+Latencia Max Delta0 (seg) =
+MAX(eventos[LatenciaSeg])
+
+% Eventos Latencia <= 15s =
+VAR EnMeta =
+    CALCULATE(
+        COUNTROWS(eventos),
+        NOT ISBLANK(eventos[LatenciaSeg]),
+        eventos[LatenciaSeg] <= 15
+    )
+VAR ConLatencia =
+    CALCULATE(COUNTROWS(eventos), NOT ISBLANK(eventos[LatenciaSeg]))
+RETURN
+    DIVIDE(EnMeta, ConLatencia)
+
+Sesiones Arranque (bootId) =
+DISTINCTCOUNT(eventos[bootId])
+
+Secuencias Esperadas Sesion (N) =
+// En el firmware (HistoryPublisher::enqueue), cada arranque (bootId) inicia sequence en 1 (++sequence_).
+// Por tanto, en una exportación completa del arranque, N = MAX(seqNum) captura también pérdidas en seq = 1.
+IF(
+    HASONEVALUE(eventos[bootId]),
+    MAX(eventos[seqNum]),
+    BLANK()
+)
+
+Integridad Secuencia Sesion (M/N) =
+// Evaluar únicamente a nivel de fila de bootId en la Tabla 6.1 (sesiones con exportación completa)
+IF(
+    HASONEVALUE(eventos[bootId]),
+    DIVIDE(COUNTROWS(eventos), [Secuencias Esperadas Sesion (N)]),
+    BLANK()
+)
+
+Duracion Sesion (min) =
+IF(
+    HASONEVALUE(eventos[bootId]),
+    (MAX(eventos[occurredAt]) - MIN(eventos[occurredAt])) / 60000.0,
+    BLANK()
+)
