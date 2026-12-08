@@ -1,0 +1,124 @@
+%% Copia actualizada de docs/diagrams/04-clases-firmware.mmd para el Proyecto Final.
+%% Cambios: AutomaticBarrier (E3, E5, E6), WifiProvisioning (RF16) y comandos WIFI_*.
+classDiagram
+    direction LR
+    class main {
+        <<sketch Arduino>>
+        +setup()
+        +loop()
+        -execute(Command)
+    }
+    class UltrasonicSensor {
+        -Measurement last_
+        -Presence presence_
+        +measure() Measurement
+        +lastMeasurement() Measurement
+        +presence() Presence
+    }
+    class AutomaticBarrier {
+        -State state_
+        -Presence candidate_
+        -uint8_t count_
+        +sample(UltrasonicSensor)
+        +entranceClear(now) bool
+        +entranceStatus(sensor, now) EntranceStatus
+        +update(now, Parking, BarrierServo, explicitOrder) Movement
+    }
+    class BarrierServo {
+        -State commanded_
+        -bool moving_
+        +open() bool
+        +close() bool
+        +update()
+        +positionEstimated() bool
+    }
+    class Parking {
+        -State state_
+        -Slot candidate_[capacity]
+        +update(now)
+        +configure(Mode, debounceMs)
+        +hasConfirmedFreeSlot() bool
+        +state() State
+    }
+    class ParkingState {
+        <<struct Parking::State>>
+        +Slot slots[capacity]
+        +Mode mode
+        +uint16_t debounceMs
+        +uint8_t occupied, available
+        +full() bool
+        +openingBlocked() bool
+    }
+    class ParkingDisplay {
+        +update(now, State, BarrierServo)
+        +reinitialize(now)
+        +probe() uint8_t
+    }
+    class SerialCommands {
+        +feed(char) Command
+    }
+    class Command {
+        <<enum>>
+        Open, Close, Status, Distance, Slot1
+        LcdReset, WifiConfig, WifiStatus
+        WifiReset, Help, Invalid
+    }
+    class AwsIoTManager {
+        -WiFiClientSecure tls_
+        -PubSubClient mqtt_
+        -Preferences prefs_
+        -atomic~WifiRequest~ wifiRequest_
+        +begin(Parking) bool
+        +applyPending(BarrierServo, Parking, serialPending, entranceClear) bool
+        +tick(BarrierServo, UltrasonicSensor, Parking)
+        +noteAutomaticMotion()
+        +requestWifiConfiguration(reset)
+        +printWifiStatus()
+        +printStatus()
+        -networkStep(now)
+        -connectStep(now)
+        -applyDesired(desired, metadata, get)
+        -report(Kind)
+    }
+    class WifiProvisioning {
+        -WiFiManager portal_
+        -Preferences preferences_
+        -State state_
+        +begin()
+        +step(now)
+        +openPortal(now)
+        +resetProfile(now)
+        +connected() bool
+        -saveConnectedProfile()
+    }
+    class ShadowBudget {
+        +allows(Kind, limit, reserved) bool
+        +advance(day) bool
+    }
+    class HistoryPublisher {
+        -uint32_t bootId_[4]
+        -uint64_t sequence_
+        +observeParking(State, UltrasonicSensor, now)
+        +motionStarted(Origin, requestId)
+        +observeBarrier(BarrierServo)
+        +publish(PubSubClient, now)
+    }
+    main *-- UltrasonicSensor
+    main *-- AutomaticBarrier
+    main *-- BarrierServo
+    main *-- Parking
+    main *-- ParkingDisplay
+    main *-- SerialCommands
+    main *-- AwsIoTManager
+    Parking *-- ParkingState
+    AwsIoTManager *-- WifiProvisioning
+    AwsIoTManager *-- ShadowBudget
+    AwsIoTManager *-- HistoryPublisher
+    AutomaticBarrier ..> UltrasonicSensor : lee
+    AutomaticBarrier ..> Parking : hasConfirmedFreeSlot()
+    AutomaticBarrier ..> BarrierServo : open() / close()
+    AwsIoTManager ..> Parking : configure()
+    AwsIoTManager ..> BarrierServo : open() / close()
+    HistoryPublisher ..> ParkingState : lee
+    ParkingDisplay ..> ParkingState : lee
+    SerialCommands ..> Command : devuelve
