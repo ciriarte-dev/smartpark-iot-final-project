@@ -1,0 +1,21 @@
+%% Copia actualizada de docs/diagrams/11-estados-control.mmd para el Proyecto Final.
+%% Cambios: apertura automática (E5), cierre automático (E6) y cierre explícito condicionado (E3).
+stateDiagram-v2
+    direction LR
+    [*] --> Manual : primer arranque (valor por defecto)
+    Manual --> Automatico : desired.modo = automatico
+    Automatico --> Manual : desired.modo = manual
+    state Automatico {
+        [*] --> AperturaPermitida
+        AperturaPermitida --> AperturaBloqueada : disponibles == 0
+        AperturaBloqueada --> AperturaPermitida : una plaza confirmada libre
+    }
+    note right of Manual
+        abrir: aceptada
+        cerrar: solo con la entrada libre (E3)
+    end note
+    note right of Automatico
+        abre solo al confirmar un vehículo (E5)
+        y cierra al quedar libre la entrada (E6);
+        cerrar explícito: solo con la entrada libre (E3)
+    end note
