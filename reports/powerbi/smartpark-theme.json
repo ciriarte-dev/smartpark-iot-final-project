@@ -1,5 +1,5 @@
 {
-  "name": "SmartPark Executive",
+  "name": "SmartPark Executive Large",
   "dataColors": [
     "#16325C",
     "#2563EB",
@@ -18,22 +18,22 @@
   "bad": "#EF4444",
   "textClasses": {
     "callout": {
-      "fontSize": 22,
+      "fontSize": 28,
       "fontFace": "Segoe UI Semibold",
       "color": "#16325C"
     },
     "title": {
-      "fontSize": 13,
+      "fontSize": 15,
       "fontFace": "Segoe UI Semibold",
       "color": "#16325C"
     },
     "header": {
-      "fontSize": 11,
+      "fontSize": 12,
       "fontFace": "Segoe UI Semibold",
       "color": "#16325C"
     },
     "label": {
-      "fontSize": 10,
+      "fontSize": 12,
       "fontFace": "Segoe UI",
       "color": "#1E293B"
     }
@@ -62,7 +62,7 @@
           {
             "show": true,
             "color": { "solid": { "color": "#E2E8F0" } },
-            "radius": 8
+            "radius": 10
           }
         ],
         "dropShadow": [
@@ -77,7 +77,7 @@
           {
             "show": true,
             "fontColor": { "solid": { "color": "#16325C" } },
-            "fontSize": 13,
+            "fontSize": 15,
             "fontFamily": "Segoe UI Semibold"
           }
         ]
@@ -96,7 +96,7 @@
             "gridHorizontal": true,
             "gridHorizontalColor": { "solid": { "color": "#E2E8F0" } },
             "gridHorizontalWeight": 1,
-            "rowPadding": 6,
+            "rowPadding": 10,
             "outlineColor": { "solid": { "color": "#16325C" } },
             "outlineWeight": 1
           }
@@ -105,7 +105,7 @@
           {
             "fontColor": { "solid": { "color": "#FFFFFF" } },
             "backColor": { "solid": { "color": "#16325C" } },
-            "fontSize": 10,
+            "fontSize": 12,
             "fontFamily": "Segoe UI Semibold",
             "wordWrap": true
           }
@@ -116,7 +116,7 @@
             "backColorPrimary": { "solid": { "color": "#FFFFFF" } },
             "fontColorSecondary": { "solid": { "color": "#1E293B" } },
             "backColorSecondary": { "solid": { "color": "#F8FAFC" } },
-            "fontSize": 10,
+            "fontSize": 12,
             "fontFamily": "Segoe UI"
           }
         ],
@@ -125,7 +125,7 @@
             "totals": true,
             "fontColor": { "solid": { "color": "#0F172A" } },
             "backColor": { "solid": { "color": "#DBEAFE" } },
-            "fontSize": 10,
+            "fontSize": 12,
             "fontFamily": "Segoe UI Semibold"
           }
         ]
@@ -144,7 +144,7 @@
             "gridHorizontal": true,
             "gridHorizontalColor": { "solid": { "color": "#E2E8F0" } },
             "gridHorizontalWeight": 1,
-            "rowPadding": 6,
+            "rowPadding": 10,
             "outlineColor": { "solid": { "color": "#16325C" } },
             "outlineWeight": 1
           }
@@ -153,7 +153,7 @@
           {
             "fontColor": { "solid": { "color": "#FFFFFF" } },
             "backColor": { "solid": { "color": "#16325C" } },
-            "fontSize": 10,
+            "fontSize": 12,
             "fontFamily": "Segoe UI Semibold",
             "wordWrap": true
           }
@@ -162,7 +162,7 @@
           {
             "fontColor": { "solid": { "color": "#0F172A" } },
             "backColor": { "solid": { "color": "#F8FAFC" } },
-            "fontSize": 10,
+            "fontSize": 12,
             "fontFamily": "Segoe UI Semibold"
           }
         ],
@@ -172,7 +172,7 @@
             "backColorPrimary": { "solid": { "color": "#FFFFFF" } },
             "fontColorSecondary": { "solid": { "color": "#1E293B" } },
             "backColorSecondary": { "solid": { "color": "#F8FAFC" } },
-            "fontSize": 10,
+            "fontSize": 12,
             "fontFamily": "Segoe UI"
           }
         ],
@@ -180,7 +180,40 @@
           {
             "fontColor": { "solid": { "color": "#0F172A" } },
             "backColor": { "solid": { "color": "#DBEAFE" } },
-            "fontSize": 10,
+            "fontSize": 12,
+            "fontFamily": "Segoe UI Semibold"
+          }
+        ]
+      }
+    },
+    "card": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#EFF6FF" } },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#BFDBFE" } },
+            "radius": 10
+          }
+        ],
+        "labels": [
+          {
+            "color": { "solid": { "color": "#16325C" } },
+            "fontSize": 28,
+            "fontFamily": "Segoe UI Semibold"
+          }
+        ],
+        "categoryLabels": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#475569" } },
+            "fontSize": 11,
             "fontFamily": "Segoe UI Semibold"
           }
         ]
@@ -191,21 +224,21 @@
         "header": [
           {
             "fontColor": { "solid": { "color": "#16325C" } },
-            "textSize": 10,
+            "textSize": 11,
             "fontFamily": "Segoe UI Semibold"
           }
         ],
         "items": [
           {
             "fontColor": { "solid": { "color": "#1E293B" } },
-            "textSize": 10,
+            "textSize": 11,
             "fontFamily": "Segoe UI"
           }
         ],
         "date": [
           {
             "fontColor": { "solid": { "color": "#1E293B" } },
-            "textSize": 10,
+            "textSize": 11,
             "fontFamily": "Segoe UI"
           }
         ]
