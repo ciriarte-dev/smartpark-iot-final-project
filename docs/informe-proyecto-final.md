@@ -639,7 +639,18 @@ El plan junta en una sola sesión todas las pruebas que se pueden medir a la vez
 
 ### 5.7 Costo ampliado
 
-<!-- PENDIENTE: costo de la P4 más la herramienta de reportes y el acceso a datos. Fuente: informe-practica-4.md §5.6. Responsable: Carlos (Sesión 5). -->
+Escenario de la P4: un Thing, 30 días con conexión continua (cota superior), con las frecuencias del código (2.11) y las tarifas de `us-east-1` verificadas el 2026-11-21 ([informe de la P4, §5.6](informe-practica-4.md#56-costo-mensual-estimado)).
+
+| Componente | Uso mensual | Costo sin capa gratuita (USD) |
+|---|---|---|
+| IoT Core, Lambda y DynamoDB (cálculo de la P4) | ≈ 77 700 mensajes, ≈ 31 500 operaciones de Shadow, ≈ 18 600 invocaciones, ≈ 17 100 escrituras | ≈ 0,15 (peor caso ≈ 0,23) |
+| DynamoDB: `Query` de los reportes | 1 exportación/día de ≈ 570 ítems de ≈ 0,6 KB ≈ 342 KB → ≈ 43 RRU/día (lectura eventual) ≈ 1300 RRU/mes | 0,125 por millón → < 0,001 |
+| DynamoDB: `DescribeTable` | 1 por exportación | Sin costo |
+| Transferencia de datos de salida | < 15 MB/mes | Dentro de los 100 GB gratuitos → 0 |
+| Herramienta de reportes | Power BI Desktop, archivo local sin publicación en Power BI Service | 0 |
+| **Total** | | **≈ 0,15 USD/mes** (< 0,30 de RNF11); con la capa gratuita ≈ 0,01 |
+
+Ampliar los reportes no cambia el costo: leer el histórico una vez al día cuesta menos de una milésima de dólar al mes. Publicar en Power BI Service para compartirlo con actualización programada costaría una licencia Pro por usuario; para un solo administrador no se justifica (8). <!-- PENDIENTE (Isabella): confirmar que se usa Power BI Desktop sin licencia de pago. -->
 
 ## 6. Atención de observaciones de la Práctica 4 (RF19)
 
@@ -674,30 +685,96 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 ## 8. Recomendaciones
 
-<!-- PENDIENTE: recomendaciones técnicas hacia un uso real. Responsable: Carlos (Sesión 5). -->
+Las observaciones pendientes de la sección 6 no se repiten aquí.
+
+**Montaje.**
+- Alimentar el SG90 con una fuente de 5 V propia, con masa común y un capacitor junto al servo. Agregar un divisor de voltaje en el ECHO del HC-SR04 y un traductor de nivel en la I²C de la LCD ([informe de la P4, §7.5](informe-practica-4.md#75-montaje-eléctrico-para-una-versión-real)).
+- Agregar un pulsador de reapertura del portal accesible en la carcasa, para cambiar de red sin USB.
+- Usar una barrera con final de carrera: hoy la posición es una estimación por tiempo. Agregar un sensor de seguridad bajo el brazo, porque el HC-SR04 solo ve la zona de entrada.
+
+**Firmware.**
+- Guardar la cola del histórico en flash y publicar con QoS 1, para no perder eventos en un reinicio.
+- Mostrar en la LCD que el portal está activo, para que el encargado sepa a qué red conectarse sin abrir el monitor serie.
+
+**Nube.**
+- Agregar reglas que el Edge no puede cumplir: avisar si el Thing deja de reportar (Lambda programada cada 5 min con `Query` P3 y SNS) y alertar si la ocupación supera el 90 % durante una hora.
+- Con varios parqueos, agregar el GSI `eventType` + `eventKey` y el TTL de 13 meses (A2 y A3 de la sección 6).
+- Configurar AWS Budgets con una alerta de 1 USD/mes.
+
+**Reportes.**
+- Para varios usuarios: exportar el histórico a S3 con una Lambda programada y publicar el reporte en Power BI Service con actualización automática. La credencial de lectura quedaría en el *gateway* y no en cada equipo.
 
 ## 9. Anexos
 
 ### 9.1 Glosario
 
-<!-- PENDIENTE: términos técnicos usados en el informe. Responsable: Carlos (Sesión 5). -->
+| Término | Significado |
+|---|---|
+| Thing | Registro del objeto en AWS IoT Core (`smartpark-grupo9-01`) |
+| Device Shadow | Documento JSON con el estado `desired` (pedido) y `reported` (real) del Thing |
+| `delta` | Diferencia entre `desired` y `reported` que AWS envía al objeto |
+| Edge | Lógica que corre en el ESP32 |
+| Portal cautivo | Página web que abre el ESP32 en su propio punto de acceso para configurar la red |
+| NVS | Memoria no volátil del ESP32 donde persisten el perfil de red, el modo y la cuota |
+| Antirrebote | Tiempo que una lectura del IR debe mantenerse antes de aceptarse |
+| `eventId` | Identificador de evento: `bootId` (128 bits aleatorios por arranque) + `seq` (contador) |
+| Backoff | Espera creciente entre reintentos de conexión |
+| RRU / WRU | Unidades de lectura y escritura bajo demanda de DynamoDB |
+| Power Query / DAX | Lenguajes de transformación de datos y de cálculo de Power BI |
 
 ### 9.2 Referencias
 
-<!-- PENDIENTE: documentación oficial citada (AWS, Alexa, WiFiManager, Power BI). Responsable: Carlos (Sesión 5). -->
+- Enunciado del Proyecto Final: [`Proyecto_final.md`](../Proyecto_final.md). Informe de la Práctica 4: [`informe-practica-4.md`](informe-practica-4.md).
+- AWS IoT Device Shadow: <https://docs.aws.amazon.com/iot/latest/developerguide/iot-device-shadows.html>
+- Reglas de AWS IoT: <https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html>
+- DynamoDB, consultas con condición de clave: <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.KeyConditionExpressions.html>
+- AWS Lambda con Python: <https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html>
+- Alexa Skills Kit, modelo de interacción: <https://developer.amazon.com/en-US/docs/alexa/custom-skills/create-the-interaction-model-for-your-skill.html>
+- WiFiManager: <https://github.com/tzapu/WiFiManager>
+- Power BI Desktop, conector Texto/CSV: <https://learn.microsoft.com/power-query/connectors/text-csv>
 
 ### 9.3 Evidencias de las pruebas
 
-<!-- PENDIENTE: índice de docs/evidencias/ (logs serie, CloudWatch, DynamoDB, fotos, videos). Responsable: Isabella + Carlos (Sesión 4). -->
+| Evidencia | Ubicación |
+|---|---|
+| Hojas de registro y checklist | [`evidencias/hojas-registro/`](evidencias/hojas-registro/) |
+| Logs serie, exportaciones de DynamoDB y CloudWatch, videos y capturas | `docs/evidencias/proyecto-final/` <!-- PENDIENTE (Isabella): crear y subir tras la sesión de pruebas. --> |
+| Salidas de las pruebas automáticas | [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/) |
+| Foto del montaje | [`evidencias/montaje/`](evidencias/montaje/) <!-- PENDIENTE (Henry): foto del montaje final. --> |
+| Evidencias de la P4 | [`evidencias/pruebas/`](evidencias/pruebas/) |
 
 ### 9.4 Configuraciones exportadas
 
-<!-- PENDIENTE: enlaces a política de IoT, reglas, roles IAM, tablas, modelo de la skill, acceso a datos y plantilla de configuración (sin secretos). Responsable: Henry + Carlos (Sesión 3). -->
+| Configuración | Archivo |
+|---|---|
+| Plantilla del objeto (sin secretos) | [`config.example.h`](../include/config.example.h), [`secrets.example.h`](../include/secrets.example.h) |
+| Política de AWS IoT | [`aws-iot-policy.example.json`](aws-iot-policy.example.json), [`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json) |
+| Regla de AWS IoT | [`iot-rule.example.json`](../aws/history/iot-rule.example.json), [`iot-invoke-permission.example.json`](../aws/history/iot-invoke-permission.example.json) |
+| Roles IAM | [`lambda/iam/`](../lambda/iam/), [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json) |
+| Tabla de DynamoDB | [`table.example.json`](../aws/history/table.example.json) |
+| Modelo de la skill | [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json) |
+| Acceso a datos de los reportes | [`export_history.py`](../reports/powerbi/export_history.py), [README de Power BI](../reports/powerbi/README.md) <!-- PENDIENTE (Henry, O4): plantilla de la política de solo lectura. --> |
 
 ### 9.5 Diagramas
 
-<!-- PENDIENTE: índice de docs/diagrams/proyecto-final/ (y de los diagramas de la P4 que no cambian) con fuente e imagen. Responsable: Carlos (Sesión 2). -->
+| # | Diagrama | Imagen | Fuente |
+|---|---|---|---|
+| 01 | Bloques | [PNG](diagrams/proyecto-final/01-bloques.png) | [`.mmd`](diagrams/proyecto-final/01-bloques.mmd) |
+| 02 | Arquitectura | [PNG](diagrams/proyecto-final/02-arquitectura.png) | [`.html`](diagrams/proyecto-final/02-arquitectura.html) |
+| 03 | Circuito (P4) | [PNG](diagrams/03-circuito.png) | [`.excalidraw`](diagrams/03-circuito.excalidraw) |
+| 04 | Clases del firmware | [PNG](diagrams/proyecto-final/04-clases-firmware.png) | [`.mmd`](diagrams/proyecto-final/04-clases-firmware.mmd) |
+| 05 | Clases de las Lambdas (P4) | [PNG](diagrams/05-clases-lambdas.png) | [`.mmd`](diagrams/05-clases-lambdas.mmd) |
+| 06, 07b, 08, 09, 10 | Secuencias sin cambios (P4) | [06](diagrams/06-secuencia-consulta.png) · [07b](diagrams/07b-secuencia-modo.png) · [08](diagrams/08-secuencia-almacenamiento.png) · [09](diagrams/09-secuencia-edge-plaza.png) · [10](diagrams/10-secuencia-edge-bloqueo.png) | `.mmd` junto a cada imagen |
+| 07 | Orden de barrera por voz | [PNG](diagrams/proyecto-final/07-secuencia-comando.png) | [`.mmd`](diagrams/proyecto-final/07-secuencia-comando.mmd) |
+| 11, 11b | Modo de control y barrera automática | [11](diagrams/proyecto-final/11-estados-control.png) · [11b](diagrams/proyecto-final/11b-estados-barrera.png) | [`11.mmd`](diagrams/proyecto-final/11-estados-control.mmd) · [`11b.mmd`](diagrams/proyecto-final/11b-estados-barrera.mmd) |
+| 12, 13 | Plaza y modelo de datos (P4) | [12](diagrams/12-estados-plaza.png) · [13](diagrams/13-modelo-datos.png) | `.mmd` junto a cada imagen |
+| 14a, 14b | Red WiFi y sesión AWS | [14a](diagrams/proyecto-final/14a-arranque-wifi.png) · [14b](diagrams/proyecto-final/14b-sesion-aws.png) | [`14a.mmd`](diagrams/proyecto-final/14a-arranque-wifi.mmd) · [`14b.mmd`](diagrams/proyecto-final/14b-sesion-aws.mmd) |
+| 15 | Apertura y cierre automáticos | [PNG](diagrams/proyecto-final/15-secuencia-edge-automatica.png) | [`.mmd`](diagrams/proyecto-final/15-secuencia-edge-automatica.mmd) |
+| 16 | Flujo de datos hacia los reportes | [PNG](diagrams/proyecto-final/16-flujo-reportes.png) | [`.mmd`](diagrams/proyecto-final/16-flujo-reportes.mmd) |
 
 ### 9.6 Reportes
 
-<!-- PENDIENTE: enlaces a SmartPark_Reportes.pbix, el PDF exportado y las capturas con datos reales. Responsable: Isabella + Carlos (Sesión 5). -->
+- Reporte: [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix) y su exportación en [PDF](../reports/powerbi/SmartPark_Reportes.pdf).
+- Modelo y páginas: [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md); diccionario de datos: [`diccionario.md`](../reports/powerbi/diccionario.md).
+
+<!-- PENDIENTE (Isabella): reemplazar el PDF por la versión con los datos del Proyecto Final y agregar las capturas de las 6 páginas en docs/evidencias/proyecto-final/PF-07/. -->
