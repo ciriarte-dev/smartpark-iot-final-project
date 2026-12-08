@@ -1,0 +1,27 @@
+%% RF16: arranque y configuración de red (WifiProvisioning, tarea de red FreeRTOS).
+%% Fuente: src/WifiProvisioning.cpp (begin, step, openPortal, resetProfile) y src/AwsIoTManager.cpp (networkStep).
+%% El control local (IR, HC-SR04, servo, LCD) corre en loop() y no depende de estos estados.
+stateDiagram-v2
+    direction TB
+    state "RevisarPerfil<br/>(NVS smartpark-wifi)" as RevisarPerfil
+    state "Asociando<br/>(perfil guardado)" as Asociando
+    state "Portal<br/>(AP SmartPark-Config, WPA2, máx. 180 s)" as Portal
+    state "Conectado" as Conectado
+    state "SinRed" as SinRed
+
+    [*] --> RevisarPerfil : arranque
+    RevisarPerfil --> Asociando : hay perfil
+    RevisarPerfil --> Portal : sin perfil
+    Asociando --> Conectado : asociación e IP
+    Asociando --> Portal : 15 s sin conexión (1.ª vez en el corte)
+    Asociando --> SinRed : 15 s sin conexión (portal ya ofrecido)
+    Portal --> Portal : clave incorrecta (perfil anterior intacto)
+    Portal --> Conectado : red probada y guardada en NVS
+    Portal --> SinRed : 180 s o cierre sin guardar
+    Conectado --> Asociando : pérdida de red
+    SinRed --> Asociando : 30 s y hay perfil
+    Conectado --> Portal : WIFI_CONFIG o WIFI_RESET CONFIRM
+    SinRed --> Portal : WIFI_CONFIG o WIFI_RESET CONFIRM
+    Asociando --> Portal : WIFI_CONFIG o WIFI_RESET CONFIRM
+    RevisarPerfil --> SinRed : portal no disponible (sin clave AP de 8–63 caracteres o falla NVS)
+    Asociando --> SinRed : portal no disponible (sin clave AP de 8–63 caracteres o falla NVS)
