@@ -96,7 +96,7 @@
 
 ### 1.3 Requerimientos funcionales
 
-RF1–RF9 vienen de la P3 y RF10–RF14 de la P4, aplicados al sistema final. RF15 (mockups) queda reemplazado por RF17. El estado de cada RF está en 5.1; las pruebas `PF-xx`, `PNF-xx` y `PA-xx` se definen en 4.1.
+RF1–RF9 vienen de la P3 y RF10–RF14 de la P4, aplicados al sistema final. RF15 (mockups) queda reemplazado por RF17. El estado de cada RF está en 5.1; las pruebas `PF-xx`, `PNF-xx` y `PA-xx` se definen en 4.1 (PF-09 a PF-11, PNF-07 y PNF-08 son nuevas).
 
 | ID | Requerimiento (verificable) | Implementación |
 |---|---|---|
@@ -114,6 +114,7 @@ RF1–RF9 vienen de la P3 y RF10–RF14 de la P4, aplicados al sistema final. RF
 | RF12 | Registrar cada cambio de la barrera (`barrier_changed`) con su origen: `voz`, `edge`, `nube` o `legado`. | [`HistoryPublisher::observeBarrier()`](../src/HistoryPublisher.cpp#L81), [`validate_barrier()`](../lambda/history_lambda_function.py#L74) <!-- PENDIENTE: la skill escribe V1 y el firmware registra la voz como "legado" (O1, Henry). --> |
 | RF13 | Lógica automática en el Edge (reglas E1–E6, detalle abajo). | [`Parking`](../src/Parking.cpp), [`AutomaticBarrier`](../include/AutomaticBarrier.h), [`applyPending()`](../src/AwsIoTManager.cpp#L29), [`loop()`](../src/main.cpp#L142), [`ParkingDisplay::update()`](../src/ParkingDisplay.cpp#L50) |
 | RF14 | Reportar `modo` y `parametros_auto.antirrebote_ir_ms` en `reported`, y consultarlos y cambiarlos por voz a través de `desired`. | [`parking_handlers.py`](../lambda/handlers/parking_handlers.py), [`set_mode`, `set_debounce`](../lambda/services/shadow_service.py#L84), [`applyDesired()`](../src/AwsIoTManager.cpp#L296) |
+| RF15 | Reemplazado por RF17 (los mockups de la P4 se implementaron en Power BI). | — |
 | RF16 | Sin red guardada o si la red guardada falla durante 15 s, abrir el portal `SmartPark-Config` (WPA2, 180 s). Guardar en NVS solo un perfil que logró conectarse. Reintentar la red guardada cada 30 s. Reabrir el portal sin reprogramar (`WIFI_CONFIG`, `WIFI_RESET CONFIRM`). El control local sigue activo durante el portal. | [`WifiProvisioning::begin()`](../src/WifiProvisioning.cpp#L21), [`step()`](../src/WifiProvisioning.cpp#L115), [`saveConnectedProfile()`](../src/WifiProvisioning.cpp#L99), [`AwsIoTManager::networkStep()`](../src/AwsIoTManager.cpp#L189), [`SerialCommands.h`](../include/SerialCommands.h) <!-- PENDIENTE: pulsador de reapertura (ver 1.2). --> |
 | RF17 | Reporte en Power BI con datos reales de `SmartParkHistory`, filtros por *Thing* (`DimDispositivo`) y por rango de fechas (`DimCalendario`), e indicadores de ocupación, saturación, permanencia, aperturas por origen y calidad de datos. | [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix), [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md), [`medidas-smartpark.tmdl`](../reports/powerbi/medidas-smartpark.tmdl) <!-- PENDIENTE: hoy el reporte usa 84 eventos de la P4 (19–22 nov) sin origen "voz". Isabella regenera el reporte con datos del Proyecto Final. --> |
 | RF18 | Exportar `SmartParkHistory` a CSV con `DescribeTable` y `Query` por `thingName` y rango de `occurredAt`, con un perfil de solo lectura, y cargarlo en Power BI con Power Query. Frecuencia de actualización declarada en RNF14. | [`export_history.py`](../reports/powerbi/export_history.py#L74), [`powerquery-transformaciones.pq`](../reports/powerbi/powerquery-transformaciones.pq), [README](../reports/powerbi/README.md) |
@@ -173,29 +174,29 @@ RNF1–RNF12 vienen de la P4. Se actualizan para cumplir las condiciones de §2.
 | RF17 | Power BI: `DimDispositivo`, `DimCalendario`, medidas DAX | 2.13 | PF-11 |
 | RF18 | `export_history.py`, Power Query | 2.2, 2.9, 2.13 | PF-11, PNF-08 |
 | RF19 | Tabla de la sección 6 | — | Evidencia de cada fila |
-| RNF1–RNF14 | ver 1.4 | 2.6, 2.7, 2.11 | PNF-01 a PNF-08, PF-05, PF-09, 5.7, PA-01 a PA-03 |
+| RNF1–RNF14 | ver 1.4 | 2.6, 2.7, 2.11 | PNF-01 a PNF-08, PF-05, PF-09, PA-01 a PA-03, 3.3, 5.7 |
 
 ## 2. Análisis y Diseño
 
 ### 2.1 Diagrama de bloques
 
-<!-- PENDIENTE: actualizar docs/diagrams/01-bloques.mmd con el portal cautivo y la alimentación de 5 V del servo. Responsable: Carlos (Sesión 2). -->
+<!-- PENDIENTE: copia en docs/diagrams/proyecto-final/01-bloques.mmd con el portal cautivo y la alimentación de 5 V del servo. Responsable: Carlos (Sesión 2). -->
 
 ### 2.2 Diagrama de arquitectura
 
-<!-- PENDIENTE: arquitectura por capas (objeto → AWS IoT Core → Lambdas → DynamoDB → Power BI / Alexa) con la skill stack-diagram; reemplaza docs/diagrams/02-arquitectura. Responsable: Carlos (Sesión 2). -->
+<!-- PENDIENTE: arquitectura por capas (objeto → AWS IoT Core → Lambdas → DynamoDB → Power BI / Alexa) con la skill stack-diagram; nuevo docs/diagrams/proyecto-final/02-arquitectura. Responsable: Carlos (Sesión 2). -->
 
 ### 2.3 Diagrama de circuito
 
-<!-- PENDIENTE: actualizar docs/diagrams/03-circuito.excalidraw con la fuente de 5 V del servo, masa común, capacitor y pulsador (si se agrega). Montaje real a confirmar con el grupo (O3). Responsable: Carlos (Sesión 2). -->
+<!-- PENDIENTE: copia en docs/diagrams/proyecto-final/03-circuito.excalidraw con la fuente de 5 V del servo, masa común, capacitor y pulsador (si se agrega). Montaje real a confirmar con el grupo (O3). Responsable: Carlos (Sesión 2). -->
 
 ### 2.4 Diagramas de clases
 
-<!-- PENDIENTE: actualizar 04-clases-firmware (WifiProvisioning, AutomaticBarrier) y 05-clases-lambdas. Fuente: include/, lambda/. Responsable: Carlos (Sesión 2). -->
+<!-- PENDIENTE: copias en docs/diagrams/proyecto-final/ de 04-clases-firmware (WifiProvisioning, AutomaticBarrier) y 05-clases-lambdas. Fuente: include/, lambda/. Responsable: Carlos (Sesión 2). -->
 
 ### 2.5 Diagramas de secuencia
 
-<!-- PENDIENTE: actualizar 06–10 al sistema final (V2 de la skill, cierre automático, order_rejected si se implementa). Responsable: Carlos (Sesión 2). -->
+<!-- PENDIENTE: copias en docs/diagrams/proyecto-final/ de 06–10, actualizadas al sistema final (V2 de la skill, cierre automático, order_rejected si se implementa). Responsable: Carlos (Sesión 2). -->
 
 ### 2.6 Lógica de control (Edge / Nube)
 
@@ -203,7 +204,11 @@ RNF1–RNF12 vienen de la P4. Se actualizan para cumplir las condiciones de §2.
 
 ### 2.7 Arranque y configuración de red
 
-<!-- PENDIENTE: diagrama de estados docs/diagrams/14-arranque-red.mmd (portal cautivo, reconexión MQTT y reapertura del portal) y su explicación. Fuente: src/WifiProvisioning.cpp, docs/rf16-wifimanager.md. Responsable: Carlos (diagrama en Sesión 1, texto en Sesión 2). -->
+![Arranque y configuración de red](diagrams/proyecto-final/14-arranque-red.png)
+
+Fuente: [`14-arranque-red.mmd`](diagrams/proyecto-final/14-arranque-red.mmd).
+
+<!-- PENDIENTE: explicación del diagrama (portal cautivo, reconexión MQTT, reapertura del portal, portal no disponible sin WIFI_CONFIG_AP_PASSWORD). Fuente: src/WifiProvisioning.cpp, src/AwsIoTManager.cpp, docs/rf16-wifimanager.md. Responsable: Carlos (Sesión 2). -->
 
 ### 2.8 Especificación del documento Shadow
 
@@ -335,7 +340,7 @@ RNF1–RNF12 vienen de la P4. Se actualizan para cumplir las condiciones de §2.
 
 ### 9.5 Diagramas
 
-<!-- PENDIENTE: índice de docs/diagrams/ con fuente e imagen. Responsable: Carlos (Sesión 2). -->
+<!-- PENDIENTE: índice de docs/diagrams/proyecto-final/ (y de los diagramas de la P4 que no cambian) con fuente e imagen. Responsable: Carlos (Sesión 2). -->
 
 ### 9.6 Reportes
 
