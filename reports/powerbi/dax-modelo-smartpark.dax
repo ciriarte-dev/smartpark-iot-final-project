@@ -12,30 +12,26 @@
 // ============================================================================
 
 DimDispositivo =
-DISTINCT(eventos[thingName])
+DATATABLE(
+    "thingName", STRING,
+    {
+        { "smartpark-grupo9-01" }
+    }
+)
 
 
 DimCalendario =
-VAR MinFecha = MIN(eventos[occurredDateLocal])
-VAR MaxFecha = MAX(eventos[occurredDateLocal])
-VAR Base =
-    IF(
-        ISBLANK(MinFecha) || ISBLANK(MaxFecha),
-        CALENDAR(TODAY(), TODAY()),
-        CALENDAR(MinFecha, MaxFecha)
-    )
-RETURN
-    ADDCOLUMNS(
-        Base,
-        "Año", YEAR([Date]),
-        "MesNum", MONTH([Date]),
-        "Mes", FORMAT([Date], "mmm yyyy", "es-ES"),
-        "Dia", DAY([Date]),
-        "DiaSemanaNum", WEEKDAY([Date], 2),
-        "DiaSemana", FORMAT([Date], "ddd", "es-ES"),
-        "TipoDia", IF(WEEKDAY([Date], 2) >= 6, "Fin de semana", "Laboral")
-    )
-// Nota: Renombrar [Date] a [Fecha] o usar [Date] y marcar DimCalendario como Tabla de fechas.
+ADDCOLUMNS(
+    CALENDAR(DATE(2026, 11, 1), DATE(2026, 12, 31)),
+    "Año", YEAR([Date]),
+    "MesNum", MONTH([Date]),
+    "Mes", FORMAT([Date], "mmm yyyy", "es-ES"),
+    "Dia", DAY([Date]),
+    "DiaSemanaNum", WEEKDAY([Date], 2),
+    "DiaSemana", FORMAT([Date], "ddd", "es-ES"),
+    "TipoDia", IF(WEEKDAY([Date], 2) >= 6, "Fin de semana", "Laboral")
+)
+// Nota: Cambiar Data type de [Date] a Date (formato yyyy-mm-dd) y marcar DimCalendario como Tabla de fechas.
 
 
 DimHora =
