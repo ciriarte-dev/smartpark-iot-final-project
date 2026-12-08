@@ -447,23 +447,126 @@ La frecuencia de actualización se declara en RNF14.
 
 ### 3.1 Estructura del código
 
-<!-- PENDIENTE: organización de src/, include/, lambda/, alexa/, reports/ y convenciones. Responsable: Carlos (Sesión 3). -->
+**Firmware.** C++ con Arduino sobre PlatformIO (`esp32doit-devkit-v1`). Las bibliotecas están fijadas en [`platformio.ini`](../platformio.ini): ESP32Servo 1.1.2, PubSubClient 2.8, ArduinoJson 6.21.5 y WiFiManager en el commit `d82d0a1`. Hay una clase por responsabilidad, con la declaración en `include/` y la implementación en `src/`.
+
+| Archivo | Responsabilidad | Cambio en el Proyecto Final |
+|---|---|---|
+| [`src/main.cpp`](../src/main.cpp) | `setup()` / `loop()`, comandos Serial | Integra `AutomaticBarrier`, E3 para la Serial y los comandos `WIFI_*` |
+| [`include/AutomaticBarrier.h`](../include/AutomaticBarrier.h) | E3, E5, E6 (2.6) | Nuevo |
+| [`src/WifiProvisioning.cpp`](../src/WifiProvisioning.cpp) | Portal cautivo y perfil de red (3.2) | Nuevo |
+| [`src/AwsIoTManager.cpp`](../src/AwsIoTManager.cpp) | Tarea de red: WiFi, NTP, MQTT/TLS, Shadow, cuota y órdenes | Usa `WifiProvisioning`; `applyPending()` recibe el estado de la entrada (E3) |
+| [`src/Parking.cpp`](../src/Parking.cpp) | IR, antirrebote, conteos, LEDs y modo (E1, E2) | Agrega `hasConfirmedFreeSlot()` |
+| [`src/BarrierServo.cpp`](../src/BarrierServo.cpp) | Servo SG90 y posición estimada | Agrega las trazas `SERVO inicio` y `SERVO fin_estimado` con `t_ms`, que sirven para medir RNF4 y RNF9 desde el log serie |
+| [`src/UltrasonicSensor.cpp`](../src/UltrasonicSensor.cpp), [`src/ParkingDisplay.cpp`](../src/ParkingDisplay.cpp) | HC-SR04 y LCD | Sin cambios |
+| [`src/HistoryPublisher.cpp`](../src/HistoryPublisher.cpp), [`include/ShadowBudget.h`](../include/ShadowBudget.h) | Histórico y cuota del Shadow | Sin cambios |
+| [`include/SerialCommands.h`](../include/SerialCommands.h) | Analizador de comandos sin memoria dinámica | Agrega `WIFI_CONFIG`, `WIFI_STATUS` y `WIFI_RESET CONFIRM` |
+| [`include/config.example.h`](../include/config.example.h), [`include/secrets.example.h`](../include/secrets.example.h) | Plantillas sin secretos | `secrets.example.h` agrega `WIFI_CONFIG_AP_PASSWORD` vacía |
+
+**Fragmentos clave.**
+- **Una sola versión de cada regla.**
+  - E2 es una sola expresión, [`openingBlocked()`](../include/Parking.h#L15): la usan la orden remota ([`applyPending()`](../src/AwsIoTManager.cpp#L44)), la Serial ([`main.cpp`](../src/main.cpp#L93)), la apertura automática ([`AutomaticBarrier.h`](../include/AutomaticBarrier.h#L97)), la LCD y `reported.bloqueo_apertura`.
+  - E3 usa siempre [`entranceClear()`](../include/AutomaticBarrier.h#L44), que exige 3 lecturas válidas seguidas de ausencia y que la última no esté vencida.
+- **Muestreo del HC-SR04.** `AutomaticBarrier::sample()` corre una vez por medición nueva (cada 500 ms), no en cada vuelta de `loop()` ([`main.cpp`](../src/main.cpp#L147-L152)). Así, "3 lecturas" son 3 mediciones reales y no la misma medición leída 3 veces.
+- **Prioridad de órdenes.** En cada vuelta de `loop()` se aplica primero la configuración remota, después la orden Serial (que gana sobre la remota) y al final la lógica automática. Esta recibe `explicitOrder` para no deshacer una orden de una persona ([`main.cpp`](../src/main.cpp#L161-L171)).
+- **Sin bloqueos de la lógica local.** `loop()` publica su instantánea con `xQueueOverwrite` y nunca espera a la red. WiFiManager corre en modo no bloqueante dentro de la tarea `smartpark-aws` ([`AwsIoTManager::begin()`](../src/AwsIoTManager.cpp#L22-L27)).
+- **Heredado de la P4 sin cambios:** antirrebote de los IR, cuota del Shadow, trazas `AWS Shadow TX/RX` y publicador del histórico ([informe de la P4, §3.1](informe-practica-4.md#31-estructura-del-código)).
+
+**Lambdas (Python 3.13, funcional y separado por responsabilidad).**
+
+| Paquete | Archivos | Responsabilidad |
+|---|---|---|
+| `SmartParkAlexaBackend` | [`lambda_function.py`](../lambda/lambda_function.py), [`handlers/`](../lambda/handlers/), [`services/`](../lambda/services/) | Validación del sobre de Alexa, intents, Shadow y vinculación |
+| `SmartParkHistoryProcessor` | [`history_lambda_function.py`](../lambda/history_lambda_function.py) | Validación y `PutItem` condicional |
+| `SmartParkPairingAdmin` | [`admin_lambda_function.py`](../lambda/admin_lambda_function.py), [`administration/`](../lambda/administration/) | Generación del PIN |
+
+Las Lambdas no cambiaron respecto a la P4. Puntos que la defensa suele preguntar:
+- Un dato ausente se distingue de uno desactualizado (más de 180 s): [`get_reported_fields`](../lambda/services/shadow_service.py#L38-L77).
+- Los límites del antirrebote (50–1000 ms) están declarados junto a una nota que pide mantenerlos iguales a los del firmware ([`shadow_service.py`](../lambda/services/shadow_service.py#L11-L13)).
+- Cada llamada a AWS tiene un solo intento, con 0,5 s de conexión y 1 s de lectura ([`runtime.py`](../lambda/services/runtime.py#L41)).
+
+**Reportes.** El código y la configuración están en [`reports/powerbi/`](../reports/powerbi/) (3.5).
 
 ### 3.2 Portal cautivo (WiFiManager)
 
-<!-- PENDIENTE: AP, tiempos, persistencia en NVS, comandos serie y mecanismo de reapertura; parámetros propios si existen. Fuente: include/WifiProvisioning.h, src/WifiProvisioning.cpp, docs/rf16-wifimanager.md. Responsable: Carlos (Sesión 3). -->
+| Aspecto | Implementación |
+|---|---|
+| Biblioteca | WiFiManager `tzapu`, commit `d82d0a1`, fijado en [`platformio.ini`](../platformio.ini#L15) |
+| Modo | No bloqueante (`setConfigPortalBlocking(false)`) y procesado solo en la tarea de red ([`step()`](../src/WifiProvisioning.cpp#L115-L125)), así que IR, LCD y servo siguen funcionando |
+| Punto de acceso | `SmartPark-Config` con WPA2. La clave es `WIFI_CONFIG_AP_PASSWORD` (8–63 caracteres), en `secrets.h` local; sin ella el portal no se abre ([`openPortal()`](../src/WifiProvisioning.cpp#L72-L85)) |
+| Superficie del portal | Menú reducido a `wifi` y `exit`; las rutas `/restart`, `/erase`, `/update` y `/u` responden 403; la contraseña no se muestra ([`begin()`](../src/WifiProvisioning.cpp#L25-L41)). Desde el portal no se puede reiniciar, borrar ni actualizar el firmware |
+| Persistencia | Un único registro `profile` (SSID de 33 B y clave de 65 B) en el espacio NVS `smartpark-wifi` ([`begin()`](../src/WifiProvisioning.cpp#L44-L50)). `WiFi.persistent(false)`: el controlador no guarda su propia copia |
+| Validación | El perfil se guarda solo si la red se conectó y tiene IP ([`saveConnectedProfile()`](../src/WifiProvisioning.cpp#L99-L113)) |
+| Tiempos | Asociación 15 s, portal 180 s, reintento 30 s y prueba de la red elegida 10 s ([`WifiProvisioning.cpp`](../src/WifiProvisioning.cpp#L10-L12), [L32](../src/WifiProvisioning.cpp#L32)) |
+| Reapertura | `WIFI_CONFIG` y `WIFI_RESET CONFIRM` por Serial ([`main.cpp`](../src/main.cpp#L117-L119)). La tarea de red cierra la sesión MQTT antes de abrir el portal ([`networkStep()`](../src/AwsIoTManager.cpp#L189-L198)) |
+
+**Parámetros propios.** El portal no agrega ninguno. El código de vinculación ya se resuelve con el PIN temporal de la skill (RF7). El endpoint y los certificados no deben poder cambiarse desde una página HTTP dentro del AP.
+
+**Reapertura sin USB.** Hoy no hay pulsador. Si la red guardada falla, el portal se vuelve a ofrecer solo; para cambiar de red mientras la anterior funciona hace falta el USB. <!-- PENDIENTE (Henry): si se agrega el pulsador, documentar el GPIO y el código aquí y en 2.3; si no, mantener esta justificación. -->
+
+Pruebas host del portal con dobles de WiFiManager y NVS: [`test/host/test_aws.cpp`](../test/host/test_aws.cpp) (PA-02).
 
 ### 3.3 Configuraciones de AWS y permisos
 
-<!-- PENDIENTE: Thing, política de IoT, reglas, roles IAM de cada Lambda y regla, tablas; mínimo privilegio aplicado o justificado (O4). Lo que dependa de la consola lo confirma Henry. Fuente: aws/, lambda/iam/, docs/aws-iot-policy.example.json. Responsable: Carlos (Sesión 3) + Henry. -->
+Las plantillas usan los marcadores `<REGION>` / `<ACCOUNT_ID>` ([`aws/history/`](../aws/history/)) o `REEMPLAZAR_ACCOUNT_ID` ([`lambda/iam/`](../lambda/iam/), [`aws-iot-policy.example.json`](aws-iot-policy.example.json)). Los recursos no cambiaron respecto a la P4 ([informe de la P4, §3.2](informe-practica-4.md#32-configuraciones-en-aws-y-permisos-asignados)).
+
+| Recurso | Configuración |
+|---|---|
+| Thing y certificados | `smartpark-grupo9-01`; X.509 y Amazon Root CA 1 en `include/secrets.h`, excluido por [`.gitignore`](../.gitignore) |
+| Política del dispositivo | [`aws-iot-policy.example.json`](aws-iot-policy.example.json) (Shadow) + [`device-publish-policy.example.json`](../aws/history/device-publish-policy.example.json) (histórico) |
+| Regla | `SmartParkHistoryIngest` (2.10) |
+| Lambdas | Python 3.13, x86_64, 128 MB; *timeout* de 10 s en la skill y la administración ([`lambda/README.md`](../lambda/README.md)) |
+| Tablas | `SmartParkBindings` (PK `userId`), `SmartParkHistory` ([`table.example.json`](../aws/history/table.example.json)) |
+| Roles | Confianza `lambda.amazonaws.com` ([`execution-role-trust.example.json`](../lambda/iam/execution-role-trust.example.json)) y una política por Lambda |
+
+**Mínimo privilegio (plantillas versionadas).**
+
+| Principal | Permiso | Alcance |
+|---|---|---|
+| Certificado del ESP32 | `iot:Connect`; `iot:Publish` en `shadow/get`, `shadow/update` y `smartpark/${iot:Connection.Thing.ThingName}/history/v1`; `iot:Subscribe` / `iot:Receive` en sus 5 tópicos de respuesta | Solo su `clientId` y sus tópicos |
+| Regla | `lambda:InvokeFunction` con `SourceArn` y `SourceAccount` | Solo esa regla invoca el procesador |
+| `SmartParkHistoryProcessor` | `dynamodb:PutItem`; `logs:CreateLogStream`, `logs:PutLogEvents` | Una tabla y su grupo de logs |
+| `SmartParkAlexaBackend` | `dynamodb:Get/Put/Delete/UpdateItem` con `dynamodb:LeadingKeys`; `iot:DescribeThing`, `iot:GetThingShadow`, `iot:UpdateThingShadow`; `iot:DescribeEndpoint` | `SmartParkBindings` por prefijo; el Thing autorizado. `DescribeEndpoint` no admite ARN de recurso (único `*`) |
+| `SmartParkPairingAdmin` | `dynamodb:PutItem` con `LeadingKeys` `PAIR#*`, `PAIRUSER#*`; `iot:DescribeThing` | Solo registros de PIN |
+| Perfil de los reportes | `dynamodb:DescribeTable`, `dynamodb:Query` | `table/SmartParkHistory`, sin escritura (3.5) |
+
+Las plantillas no tienen `iot:*` ni políticas administradas por AWS. <!-- PENDIENTE (Henry, O4): confirmar que las políticas aplicadas en la consola son estas y quitar AWSIoTFullAccess / AmazonDynamoDBFullAccess; exportarlas sin ID de cuenta a aws/ o lambda/iam/; agregar la plantilla de solo lectura de los reportes (p. ej. reports/powerbi/read-only-policy.example.json). Si se mantiene algún permiso amplio, justificarlo aquí. -->
+
+**Secretos.** El repositorio no contiene certificados, claves privadas, *access keys* ni contraseñas de WiFi (`secrets.h` y `config.h` están en `.gitignore`). <!-- PENDIENTE (Henry, O13): include/config.example.h todavía tiene el endpoint real en la línea 16; reemplazarlo por el marcador. -->
 
 ### 3.4 Configuraciones de Alexa
 
-<!-- PENDIENTE: skill, invocación, endpoint Lambda (sin ARN real), vinculación. Fuente: alexa/, docs/alexa-practica-4.md. Responsable: Carlos (Sesión 3). -->
+| Elemento | Valor |
+|---|---|
+| Idioma e invocación | Spanish (US) `es-US`, `parqueo inteligente` |
+| Modelo | [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json) (16 intents propios y 4 de Amazon); se importa en **Build → JSON Editor** |
+| Endpoint | ARN de `SmartParkAlexaBackend` en `us-east-1` (no se versiona) |
+| Verificación | Disparador Alexa Skills Kit con Skill ID y comprobación de `ALEXA_SKILL_ID` en el código ([`lambda_function.py`](../lambda/lambda_function.py#L38-L41)) |
+| Prueba | **Test → Development** en el simulador |
+
+La configuración no cambió respecto a la P4 ([`alexa-practica-4.md`](alexa-practica-4.md)). <!-- PENDIENTE (Henry, O1/A4): si se despliega la skill con orden_barrera (V2), anotar aquí la versión desplegada y la fecha. -->
 
 ### 3.5 Reportes: herramienta, acceso a datos y permisos
 
-<!-- PENDIENTE: export_history.py (DescribeTable y Query), CSV, Power Query, DAX, tema; frecuencia de actualización y permisos de solo lectura. Fuente: reports/powerbi/. Responsable: Carlos (Sesión 3) + Isabella. -->
+| Archivo | Contenido |
+|---|---|
+| [`export_history.py`](../reports/powerbi/export_history.py) | Exportador de `SmartParkHistory` a CSV |
+| [`test_export_history.py`](../reports/powerbi/test_export_history.py) | 8 pruebas unitarias del exportador |
+| [`powerquery-transformaciones.pq`](../reports/powerbi/powerquery-transformaciones.pq) | Consultas M: tipos, hora local, `bootId` / `seq`, clave `EventUID` |
+| [`dax-modelo-smartpark.dax`](../reports/powerbi/dax-modelo-smartpark.dax), [`medidas-smartpark.tmdl`](../reports/powerbi/medidas-smartpark.tmdl), [`relaciones-smartpark.tmdl`](../reports/powerbi/relaciones-smartpark.tmdl) | Tablas DAX, medidas y relaciones 1:* con filtro de dimensión a hecho |
+| [`smartpark-theme.json`](../reports/powerbi/smartpark-theme.json) | Tema visual |
+| [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix), [`SmartPark_Reportes.pdf`](../reports/powerbi/SmartPark_Reportes.pdf) | Reporte y su exportación |
+| [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md), [`diccionario.md`](../reports/powerbi/diccionario.md) | Modelo, páginas y diccionario de campos |
+
+**Exportador** ([`read_dynamodb()`](../reports/powerbi/export_history.py#L73-L98)):
+1. **Comprobación del esquema:** `DescribeTable` verifica que la clave sea `thingName` + `eventKey`. Si no coincide, se detiene en lugar de leer con `Scan`.
+2. **Lectura:** `Query` con `thingName = :thing AND eventKey BETWEEN :start AND :end`, paginado con `LastEvaluatedKey` ([`read_pages()`](../reports/powerbi/export_history.py#L100-L108)).
+3. **Limpieza:** normaliza los tipos, quita los duplicados por `(thingName, eventId)` y reemplaza los cuatro CSV solo cuando terminó de leer todo ([`write_export()`](../reports/powerbi/export_history.py#L243)).
+4. **Credenciales:** usa un perfil local de AWS (`--profile`), nunca claves en el código ([L274](../reports/powerbi/export_history.py#L274)).
+5. **Salida:** los CSV quedan en `reports/powerbi/data/`, que está en `.gitignore`. La evidencia de cada sesión se copia a `docs/evidencias/` (4.1).
+
+**Permisos.** El perfil necesita solo `dynamodb:DescribeTable` y `dynamodb:Query` sobre `SmartParkHistory`. `Scan` queda fuera, salvo que alguien pase `--allow-scan` y agregue ese permiso. Power BI lee los CSV locales: no tiene credenciales de AWS ni puede escribir en las tablas o en el Shadow. PF-07 comprueba que el perfil no puede escribir.
+
+**Frecuencia de actualización.** Una exportación diaria, y una más antes de cada revisión o demo (RNF14). <!-- PENDIENTE (Isabella): confirmar la frecuencia real y la licencia de Power BI usada. -->
 
 ## 4. Pruebas y Validaciones
 
