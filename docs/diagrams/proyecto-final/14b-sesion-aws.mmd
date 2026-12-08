@@ -1,0 +1,34 @@
+%% Sesión AWS de la tarea de red (AwsIoTManager::networkStep, connectStep y step).
+%% La sesión depende del estado de 14a: solo conecta con WiFi conectado y el portal cerrado.
+stateDiagram-v2
+    direction TB
+    state "EsperandoRed" as EsperandoRed
+    state "SincronizandoHora<br/>(NTP, hasta 30 s)" as SincronizandoHora
+    state "ConectandoMQTT<br/>(TLS X.509, 5 suscripciones)" as ConectandoMQTT
+    state "ObteniendoShadow<br/>(GET, hasta 15 s)" as ObteniendoShadow
+    state "Sincronizado<br/>(reported, delta, histórico)" as Sincronizado
+    state "Espera<br/>(backoff 5 s ×2, máx. 300 s)" as Espera
+    state "Suspendida" as Suspendida
+    state "DemoFinalizada" as DemoFinalizada
+
+    [*] --> EsperandoRed
+    EsperandoRed --> SincronizandoHora : WiFi conectado y portal cerrado (14a)
+    SincronizandoHora --> ConectandoMQTT : hora UTC válida
+    SincronizandoHora --> Espera : NTP sin hora
+    ConectandoMQTT --> ObteniendoShadow : conectado
+    ConectandoMQTT --> Espera : fallo
+    ObteniendoShadow --> Sincronizado : get/accepted (aplica desired pendiente)
+    ObteniendoShadow --> Espera : sin respuesta
+    Sincronizado --> Espera : conexión MQTT perdida
+    Sincronizado --> EsperandoRed : WiFi perdido o portal abierto
+    Sincronizado --> DemoFinalizada : 60 min conectados acumulados
+    Espera --> ConectandoMQTT : vence la espera (hora válida)
+    Espera --> SincronizandoHora : vence la espera (hora sin validar)
+    Espera --> Suspendida : 10 intentos sin sincronizar
+    Suspendida --> EsperandoRed : cambio de red o WIFI_CONFIG
+    DemoFinalizada --> [*] : solo se reanuda al reiniciar
+    note right of EsperandoRed
+        Un cambio de red cierra la sesión MQTT,
+        invalida las órdenes en cola
+        y reinicia los intentos.
+    end note
