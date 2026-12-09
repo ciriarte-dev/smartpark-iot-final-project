@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    participant SRC as Origen de la apertura<br/>(voz vía Shadow · Serial OPEN · E5 automática)
+    participant LP as loop(): applyPending() / execute() / AutomaticBarrier::update()
+    participant PK as Parking::State
+    participant SV as BarrierServo
+    participant NET as Tarea smartpark-aws
+    SRC->>LP: pedido de apertura
+    opt orden remota (voz)
+        LP->>LP: ¿now < vence_s (≤ 30 s)? si no → resultado vencida (E4)
+    end
+    LP->>PK: openingBlocked() = modo automatico y available == 0
+    alt bloqueada por E2
+        LP-->>SRC: Serial: "Apertura bloqueada: sin plazas confirmadas"
+        LP->>NET: ultima_orden {objetivo: abierta, resultado: bloqueada}
+        Note over SV: sin pulso PWM, sin barrier_changed<br/>LCD fila 1: "APERTURA BLOQ."<br/>E5: no abre ni escribe ultima_orden
+    else barrera moviéndose hacia cerrada
+        LP-->>SRC: Serial: "Orden bloqueada: barrera en movimiento"
+        LP->>NET: ultima_orden {resultado: bloqueada}
+    else E5: falta hasConfirmedFreeSlot()
+        Note over LP: la apertura automática no se intenta<br/>y no escribe ultima_orden
+    else permitida
+        LP->>SV: open()
+        LP->>NET: ultima_orden {resultado: aceptada} (voz o Serial)
+        Note over SV: tras SERVO_TRAVEL_MS (700 ms): barrier_changed al histórico<br/>origen voz, nube, legado o edge
+    end
+    NET->>NET: report(Control) con bloqueo_apertura y ultima_orden
