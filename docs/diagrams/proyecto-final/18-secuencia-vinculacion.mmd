@@ -1,0 +1,30 @@
+%% Vinculación usuario ↔ Thing con PIN temporal (RF7–RF9).
+%% Fuente: lambda/administration/pairing_service.py (generate),
+%% lambda/handlers/binding_handlers.py y lambda/services/dynamodb_service.py
+%% (authorize_code, save_binding).
+sequenceDiagram
+    autonumber
+    actor AD as Administrador
+    participant PA as SmartParkPairingAdmin
+    participant IOT as AWS IoT Core
+    participant BT as SmartParkBindings
+    actor U as Encargado (Alexa)
+    participant SK as SmartParkAlexaBackend
+
+    AD->>PA: generar PIN (userId, thingName)
+    PA->>IOT: DescribeThing(thingName)
+    PA->>BT: TransactWrite: PAIRUSER#35;hash(userId) y PAIR#35;hash(PIN)<br/>expiresAt = ahora + 300 s, remainingAttempts = 3
+    PA-->>AD: PIN de 4 dígitos (válido 300 s)
+    AD-->>U: entrega el PIN fuera de banda
+    U->>SK: "vincula mi parqueo con el código 1234"
+    SK->>BT: GetItem(userId): ¿ya hay vinculación?
+    SK->>BT: UpdateItem PAIRUSER: remainingAttempts − 1<br/>(condición: activa, vigente y > 0)
+    alt PIN distinto, vencido o sin intentos
+        SK-->>U: "El código no es válido, caducó..."
+    else PIN correcto
+        SK->>BT: GetItem PAIR#35;hash(PIN): mismo usuario, Thing y generación
+        SK->>IOT: DescribeThing(thingName)
+        SK->>BT: TransactWrite: borrar PAIR, guardar binding<br/>userId → thingName, consumir la ventana
+        SK-->>U: "Tu parqueo quedó vinculado..."
+    end
+    Note over SK: Consultas y órdenes posteriores:<br/>Thing = GetItem(userId)<br/>(bound_device)

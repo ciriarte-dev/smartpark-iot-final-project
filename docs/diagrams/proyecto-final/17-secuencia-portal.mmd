@@ -1,0 +1,36 @@
+%% Configuración de red por portal cautivo (RF16).
+%% Fuente: src/WifiProvisioning.cpp (begin, openPortal, saveConnectedProfile, step)
+%% y src/AwsIoTManager.cpp (networkStep, connectStep, requestShadow).
+sequenceDiagram
+    autonumber
+    actor E as Encargado (celular)
+    participant WP as WifiProvisioning<br/>(tarea smartpark-aws)
+    participant WM as WiFiManager<br/>AP SmartPark-Config
+    participant NVS as NVS smartpark-wifi
+    participant RT as Router de la red elegida
+    participant AM as AwsIoTManager
+    participant SH as AWS IoT Core<br/>Device Shadow
+
+    WP->>NVS: leer "profile"
+    NVS-->>WP: sin perfil (o la red guardada falló 15 s)
+    WP->>WM: startConfigPortal(SmartPark-Config, clave WPA2)
+    Note over WP,WM: Portal no bloqueante, 180 s.<br/>loop() sigue con IR, LCD y servo.
+    E->>WM: conectarse al AP con la clave del portal
+    E->>WM: elegir SSID e ingresar la contraseña
+    WM->>RT: probar la red (hasta 10 s)
+    alt contraseña incorrecta o red sin respuesta
+        RT-->>WM: sin conexión
+        WM-->>E: el portal sigue abierto
+        Note over WP,NVS: No se llama a saveConnectedProfile().<br/>El perfil anterior se conserva.
+    else red válida
+        RT-->>WM: conectado con IP
+        WM->>WP: saveConfigCallback
+        WP->>NVS: putBytes("profile") solo si hay IP
+        WP->>WP: estado Online<br/>"WiFi: perfil validado y guardado"
+        AM->>AM: networkStep(): WiFi lista, intentos en 0
+        AM->>AM: connectStep(): NTP
+        AM->>SH: MQTT/TLS X.509 + 5 suscripciones
+        AM->>SH: shadow/get (GET único)
+        SH-->>AM: get/accepted con desired y reported
+        AM->>AM: aplicar el desired pendiente (RNF6)
+    end
