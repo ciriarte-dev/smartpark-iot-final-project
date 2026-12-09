@@ -1,10 +1,11 @@
 # PNF-03 — Tiempo de respuesta por voz
 
-Respalda RNF4. Procedimiento, resultado esperado y criterio: [PNF-03 en 4.3 del informe](../../../informe-practica-4.md#43-pruebas-no-funcionales). Los valores se anotan primero en la [hoja de registro](../../hojas-registro/hoja-pruebas-no-funcionales.md).
+**Requisito:** RNF4. Procedimiento y criterio: [4.3 del informe](../../../informe-practica-4.md#43-pruebas-no-funcionales). Análisis: [ficha F2](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#f2-respuesta-por-voz-pnf-03).
 
-| Archivo esperado | Cómo obtenerlo |
+| Fuente | Qué contiene |
 |---|---|
-| `voz-servo.mp4` | Video a ≥ 30 fps durante PF-02, con el simulador y el servo en el mismo cuadro. Si supera 100 MB, guardar su enlace en `video.md`. |
-| `cuadros.md` | Tabla con el cuadro de inicio (frase enviada en el simulador) y de fin (barrera detenida) de cada orden, y t = Δcuadros / fps. |
+| [`../PNF-01/registro-no-funcionales.md`](../PNF-01/registro-no-funcionales.md#pnf-03-pdf--tiempo-de-respuesta-de-alexa-rnf4) | 10 tiempos medidos con cronómetro |
 
-Las rutas con `../` apuntan a archivos compartidos con otras pruebas. Esta carpeta se completa durante la sesión de banco; no contiene resultados todavía.
+**Resultado.** 2, 3, 1, 2, 4, 1, 1, 1, 1, 3 s: mínimo 1 s, mediana 1,5 s, promedio 1,9 s, máximo 4 s; 9/10 ≤ 3,0 s. El PDF anota 5 s como máximo, pero ninguna medición vale 5 s. Resolución de 1 s, sin conteo de cuadros.
+
+**Estado:** ❌ No cumple (máximo 4 s > 3,0 s).
