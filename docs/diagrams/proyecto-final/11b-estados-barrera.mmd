@@ -1,0 +1,23 @@
+%% Reemplaza en el Proyecto Final a docs/diagrams/11b-estados-barrera.mmd.
+%% Máquina de estados de AutomaticBarrier (include/AutomaticBarrier.h), E5 y E6.
+stateDiagram-v2
+    direction LR
+    state "EsperandoVehiculo" as Wait
+    state "ConfirmandoPresencia" as Confirm
+    state "Abriendo" as Opening
+    state "Abierta" as Open
+    state "Cerrando" as Closing
+    state "EsperandoRearme" as Rearm
+    [*] --> Wait
+    Wait --> Confirm : HC-SR04 presente (1 lectura)
+    Confirm --> Wait : lectura ausente o inválida
+    Confirm --> Opening : 3 lecturas presentes, plaza libre confirmada, sin bloqueo (E5)
+    Opening --> Open : vehículo aún en la entrada
+    Opening --> Closing : 1.ª lectura válida de ausencia (E6)
+    Open --> Closing : 1.ª lectura válida de ausencia (E6)
+    Closing --> Wait : fin del recorrido (700 ms)
+    Closing --> Opening : vehículo durante el cierre (reapertura)
+    Wait --> Rearm : barrera abierta por orden explícita
+    Opening --> Rearm : orden explícita o modo manual
+    Open --> Rearm : orden explícita o modo manual
+    Rearm --> Wait : entrada libre confirmada (3 lecturas) y barrera cerrada

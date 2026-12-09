@@ -1,0 +1,26 @@
+%% Apertura y cierre automáticos en el Edge (E5, E6). Fuente: include/AutomaticBarrier.h y src/main.cpp.
+sequenceDiagram
+    autonumber
+    participant HC as HC-SR04 (cada 500 ms)
+    participant AB as AutomaticBarrier
+    participant PK as Parking
+    participant SV as BarrierServo
+    participant NET as Tarea smartpark-aws
+    Note over AB: modo automatico, barrera cerrada
+    loop 3 lecturas seguidas < 15 cm
+        HC->>AB: sample(): presencia
+    end
+    AB->>PK: openingBlocked()? hasConfirmedFreeSlot()?
+    alt sin plaza libre confirmada (E2)
+        Note over AB,SV: no abre, LCD APERTURA BLOQ.
+    else plaza libre (E5)
+        AB->>SV: open()
+        AB->>NET: noteAutomaticMotion() → barrier_changed, origin edge
+        HC->>AB: 1.ª lectura válida ≥ 18 cm (ausencia)
+        AB->>SV: close() (E6)
+        AB->>NET: noteAutomaticMotion() → barrier_changed, origin edge
+        opt vehículo detectado durante el cierre
+            HC->>AB: lectura < 15 cm
+            AB->>SV: open() (reapertura)
+        end
+    end
