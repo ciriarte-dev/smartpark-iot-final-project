@@ -18,7 +18,7 @@
 
 ## Documentación
 
-- **Informe técnico del Proyecto Final:** [docs/informe-proyecto-final.md](docs/informe-proyecto-final.md)
+- **Informe técnico del Proyecto Final:** [docs/informe-proyecto-final.md](docs/informe-proyecto-final.md). Verificación punto por punto contra el enunciado: [anexo 9.7](docs/informe-proyecto-final.md#97-verificación-contra-el-enunciado).
 - Configuración de red con portal cautivo (RF16): [docs/rf16-wifimanager.md](docs/rf16-wifimanager.md)
 - Reportes en Power BI y exportación de datos (RF17, RF18): [reports/powerbi/README.md](reports/powerbi/README.md)
 - Firmware V2 (plazas, circuito, control local y Shadow): [docs/firmware-v2.md](docs/firmware-v2.md)
@@ -73,6 +73,8 @@ Diagramas principales del Proyecto Final. La lista completa, con los diagramas d
 | Estados del modo de control y de la barrera automática | [11-estados-control](docs/diagrams/proyecto-final/11-estados-control.png) · [11b-estados-barrera](docs/diagrams/proyecto-final/11b-estados-barrera.png) | [2.6](docs/informe-proyecto-final.md#26-lógica-de-control-edge--nube) |
 | Apertura y cierre automáticos en el Edge (E5, E6) | [15-secuencia-edge-automatica](docs/diagrams/proyecto-final/15-secuencia-edge-automatica.png) | [2.5](docs/informe-proyecto-final.md#25-diagramas-de-secuencia) |
 | Flujo de datos hacia los reportes | [16-flujo-reportes](docs/diagrams/proyecto-final/16-flujo-reportes.png) | [2.13](docs/informe-proyecto-final.md#213-diseño-de-reportes-y-dashboards) |
+| Configuración de red por portal cautivo (secuencia) | [17-secuencia-portal](docs/diagrams/proyecto-final/17-secuencia-portal.png) | [2.7](docs/informe-proyecto-final.md#27-arranque-y-configuración-de-red) |
+| Vinculación usuario ↔ *Thing* con PIN | [18-secuencia-vinculacion](docs/diagrams/proyecto-final/18-secuencia-vinculacion.png) | [2.5](docs/informe-proyecto-final.md#25-diagramas-de-secuencia) |
 
 ## Funcionalidades principales
 
@@ -192,6 +194,8 @@ Las salidas de [`docs/evidencias/pruebas-automaticas/`](docs/evidencias/pruebas-
 ## Reportes
 
 El reporte está hecho en Power BI Desktop: [`SmartPark_Reportes.pbix`](reports/powerbi/SmartPark_Reportes.pbix) y su exportación en [PDF](reports/powerbi/SmartPark_Reportes.pdf). El modelo, las medidas DAX, las transformaciones de Power Query y el tema están en [`reports/powerbi/`](reports/powerbi/), con el detalle de las tablas en [`modelo-y-tablas-powerbi.md`](reports/powerbi/modelo-y-tablas-powerbi.md) y de los campos en [`diccionario.md`](reports/powerbi/diccionario.md).
+
+Capturas de las 6 páginas, exportadas del PDF: [resumen](docs/evidencias/proyecto-final/reportes/pagina-1.png) · [ocupación](docs/evidencias/proyecto-final/reportes/pagina-2.png) · [barrera por origen](docs/evidencias/proyecto-final/reportes/pagina-3.png) · [saturación](docs/evidencias/proyecto-final/reportes/pagina-4.png) · [permanencia](docs/evidencias/proyecto-final/reportes/pagina-5.png) · [calidad de datos](docs/evidencias/proyecto-final/reportes/pagina-6.png). Por ahora muestran los datos de la Práctica 4 (84 eventos, 19 al 22 de noviembre).
 
 Para actualizar los datos, exporta `SmartParkHistory` con un perfil AWS de solo lectura (`dynamodb:DescribeTable` y `dynamodb:Query` sobre la tabla) y luego pulsa **Actualizar** en Power BI:
 
