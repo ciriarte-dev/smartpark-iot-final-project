@@ -46,7 +46,7 @@ Caso de uso, actores y ampliación respecto a la Práctica 4: [sección 1.1 del 
 | LED rojo y LED verde | 8 (2 por plaza) | Indicación local de ocupación |
 | LCD 16×2 con adaptador I²C PCF8574 | 1 | Resumen de ocupación, modo, barrera y bloqueo |
 
-Pines, adaptación de niveles y alimentación: [sección 2.3 del informe de la Práctica 4](docs/informe-practica-4.md#23-diagrama-de-circuito) y [`include/config.example.h`](include/config.example.h). La justificación de cada componente y de usar un solo objeto inteligente está en la [sección 1.2 del informe](docs/informe-proyecto-final.md#12-justificación-de-los-objetos-sensores-y-actuadores).
+Pines, adaptación de niveles y alimentación: [sección 2.3 del informe](docs/informe-proyecto-final.md#23-diagrama-de-circuito) y [`include/config.example.h`](include/config.example.h). La justificación de cada componente y de usar un solo objeto inteligente está en la [sección 1.2 del informe](docs/informe-proyecto-final.md#12-justificación-de-los-objetos-sensores-y-actuadores).
 
 ## Arquitectura
 

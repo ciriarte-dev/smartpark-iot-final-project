@@ -87,7 +87,7 @@
 |---|---|
 | LEDs no como únicos actuadores | Servo SG90 (barrera) y LCD 16×2, además de los 8 LEDs (1.2) |
 | Uso justificado del ultrasónico | El HC-SR04 detecta el vehículo en la barrera y decide E3, E5 y E6; los IR no ven la entrada (1.2) |
-| Actuadores a ≤ 12 V DC | Todo a 5 V: USB para el ESP32 (el pin 5V/VIN alimenta la LCD y el HC-SR04; el pin 3V3, los IR; los LEDs, los GPIO a 3,3 V) y una fuente de 5 V propia para el servo, con masa común (O3, 2.3) |
+| Actuadores a ≤ 12 V DC | Todo a 5 V o menos: USB para el ESP32 (el pin 5V/VIN alimenta la LCD y el HC-SR04; el pin 3V3, los IR; los LEDs, los GPIO a 3,3 V) y una fuente de 5 V propia para el servo, con masa común (O3, 2.3) |
 | Vinculación usuario ↔ *Thing* | PIN temporal de 300 s y 3 intentos (RF7–RF9, diagrama 18 en 2.5) |
 | Seguridad de la P4 | TLS mutuo X.509, sin secretos en el repositorio, mínimo privilegio (3.3) |
 
@@ -212,13 +212,28 @@ Fuente: [`02-arquitectura.html`](diagrams/proyecto-final/02-arquitectura.html). 
 
 ### 2.3 Diagrama de circuito
 
-![Circuito de la Práctica 4](diagrams/03-circuito.png)
+![Circuito del Proyecto Final](diagrams/proyecto-final/03-circuito.png)
 
-El circuito de la P4 ([informe de la P4, §2.3](informe-practica-4.md#23-diagrama-de-circuito); pines en [`config.example.h`](../include/config.example.h#L42-L75)) sigue vigente con un cambio: el SG90 pasa del pin 3V3 a una fuente de 5 V propia, con masa común y un capacitor junto al servo (O3, sección 6, donde están la foto del montaje final y el circuito actualizado). No hay pulsador de reapertura del portal (1.2).
+Fuente: [`03-circuito.excalidraw`](diagrams/proyecto-final/03-circuito.excalidraw), construido con los pines de [`config.example.h`](../include/config.example.h#L41-L75) y el montaje descrito en [`firmware-v2.md`](firmware-v2.md#cableado-del-montaje). Todo se alimenta por el USB del ESP32 y todas las masas están unidas a su GND.
 
-<img src="evidencias/montaje/foto-circuito-protoboard.jpeg" alt="Montaje en protoboard de la Práctica 4" width="520">
+| Componente | Señal | GPIO | Alimentación |
+|---|---|---|---|
+| HC-SR04 | TRIG | [32](../include/config.example.h#L42) | 5V (pin VIN) |
+| HC-SR04 | ECHO (directo al GPIO) | [35](../include/config.example.h#L43) | 5V (pin VIN) |
+| Servo SG90 | PWM, 50 Hz | [18](../include/config.example.h#L55) | Ver O3 (sección 6) |
+| LCD 16×2 + PCF8574 (I²C `0x27`) | SDA / SCL (directos) | [21 / 22](../include/config.example.h#L75) | 5V (pin VIN) |
+| Plaza 1 | IR / LED rojo / LED verde | [34 / 17 / 13](../include/config.example.h#L68) | IR: 3V3; LEDs: GPIO → R → GND |
+| Plaza 2 | IR / LED rojo / LED verde | [36 / 14 / 19](../include/config.example.h#L68) | IR: 3V3; LEDs: GPIO → R → GND |
+| Plaza 3 | IR / LED rojo / LED verde | [39 / 23 / 25](../include/config.example.h#L68) | IR: 3V3; LEDs: GPIO → R → GND |
+| Plaza 4 | IR / LED rojo / LED verde | [33 / 26 / 27](../include/config.example.h#L68) | IR: 3V3; LEDs: GPIO → R → GND |
 
-*Montaje de la P4: ESP32 por USB; HC-SR04 en la protoboard izquierda; IR y LEDs de las plazas en la derecha; LCD y servo cableados aparte. La LCD muestra el formato de texto anterior (`Ocup:1 Libres:3`).*
+- **Resistencias:** una en serie con cada LED; el montaje usa 4 de 220 Ω y 4 de 330 Ω, y el repositorio no registra qué valor lleva cada color ([`firmware-v2.md`](firmware-v2.md#cableado-del-montaje)).
+- **Entradas:** los GPIO 34, 35, 36 y 39 solo admiten entrada; los IR son activos en bajo (`IR_OCCUPIED_LEVEL = LOW`, [L70](../include/config.example.h#L70)).
+- **Niveles:** ECHO y SDA/SCL llegan directos al ESP32; el divisor en ECHO y el traductor de nivel I²C quedan como recomendación (8).
+- **Alimentación del servo:** [`firmware-v2.md`](firmware-v2.md#cableado-del-montaje) documenta el SG90 en el pin 3V3 y la fila O3 de la sección 6 declara una fuente de 5 V propia con masa común. El diagrama la marca como "ver O3".
+- **Portal:** no hay pulsador de reapertura (1.2).
+
+<!-- EVIDENCIA: foto del montaje final en docs/evidencias/montaje/ (grupo) -->
 
 ### 2.4 Diagramas de clases
 
@@ -241,7 +256,7 @@ Fuente: [`04-clases-firmware.mmd`](diagrams/proyecto-final/04-clases-firmware.mm
 | Cambio de modo por voz | [07b](diagrams/07b-secuencia-modo.png) | Sin cambios |
 | Almacenamiento de un dato | [08](diagrams/08-secuencia-almacenamiento.png) | Sin cambios |
 | Edge: indicación de plaza (E1) | [09](diagrams/09-secuencia-edge-plaza.png) | Sin cambios |
-| Edge: bloqueo de apertura (E2) | [10](diagrams/10-secuencia-edge-bloqueo.png) | Sin cambios |
+| Edge: bloqueo de apertura (E2) | [10 actualizado](diagrams/proyecto-final/10-secuencia-edge-bloqueo.png) | Agrega la apertura automática (E5) y el bloqueo con la barrera en movimiento |
 | Edge: apertura y cierre automáticos (E5, E6) | [15](diagrams/proyecto-final/15-secuencia-edge-automatica.png) | Nuevo |
 | Configuración de red por portal cautivo (RF16) | [17](diagrams/proyecto-final/17-secuencia-portal.png) | Nuevo (en 2.7) |
 | Vinculación usuario ↔ *Thing* con PIN (RF7–RF9) | [18](diagrams/proyecto-final/18-secuencia-vinculacion.png) | Nuevo: la P4 no tenía este diagrama |
@@ -749,7 +764,7 @@ Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (
 | RF14 | PF-04 | ✅ Cumple (heredada de la P4) | 4.2 |
 | RF16 | PF-05 | | |
 | RF17, RF18 | PF-08 | | |
-| RF19 | Sección 6 | ✅ 16 atendidas · 2 justificadas | Sección 6 |
+| RF19 | Sección 6 | ✅ 15 atendidas · ⚠️ 1 parcial (O14) · 2 justificadas | Sección 6 |
 | RNF1 | PNF-05 | | |
 | RNF2 | PNF-01 | ✅ Cumple (heredada de la P4) | 4.3 |
 | RNF3 | PA-02 | 🔬 Verificado con prueba automática (antirrebote y conteos con dobles) | [`host-tests.txt`](evidencias/proyecto-final/pruebas-automaticas/host-tests.txt) |
@@ -853,7 +868,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 |---|---|---|---|---|---|
 | O1 | RF12: la voz se registra como `legado`, porque la skill escribe `desired.barrera` (V1). | [`set_barrier`](../lambda/services/shadow_service.py#L79-L82) escribe `desired.orden_barrera` (V2) con `id`, `objetivo`, `origen: "voz"`, `solicitada_ms` y `vence_s`; el firmware ya aceptaba V2 ([`applyDesired()`](../src/AwsIoTManager.cpp#L327-L355)) y el histórico registra la voz como `voz`. | <!-- EVIDENCIA: commit (Henry) --> Ítems `barrier_changed` con `origin = voz` en [PF-08](#42-pruebas-funcionales) | Henry | ✅ Atendida |
 | O2 | El *backoff* duplica la espera hasta 300 s; tras un corte de más de ≈ 20 min se agotan los 10 intentos y no reconecta sin reiniciar. | Tope de la espera entre reintentos en `AWS_RETRY_MAX_MS` ([`config.example.h`](../include/config.example.h#L104), [`failedAttempt()`](../src/AwsIoTManager.cpp#L232-L242)) y reinicio del contador de intentos al reasociar la red ([`networkStep()`](../src/AwsIoTManager.cpp#L201-L207)). | <!-- EVIDENCIA: commit (Henry) --> | Henry | ✅ Atendida |
-| O3 | Servo SG90 alimentado desde 3V3: *brownout* probable (F1). | El servo se alimenta con una fuente de 5 V propia, con masa común con el ESP32 y un capacitor junto al servo. | <!-- EVIDENCIA: commit (Henry y grupo): foto del montaje en docs/evidencias/montaje/ y circuito en docs/diagrams/proyecto-final/ --> 0 reinicios en [PNF-05](#43-pruebas-no-funcionales) | Grupo | ✅ Atendida |
+| O3 | Servo SG90 alimentado desde 3V3: *brownout* probable (F1). | El servo se alimenta con una fuente de 5 V propia, con masa común con el ESP32 y un capacitor junto al servo. | <!-- EVIDENCIA: commit (Henry y grupo) y foto del montaje final en docs/evidencias/montaje/ --> [Circuito en 2.3](#23-diagrama-de-circuito) ([`03-circuito.png`](diagrams/proyecto-final/03-circuito.png)); 0 reinicios en [PNF-05](#43-pruebas-no-funcionales) | Grupo | ✅ Atendida |
 | O4 | Permisos amplios en la consola: `iot:*` sobre `*`, `AWSIoTFullAccess`, `AmazonDynamoDBFullAccess`. | Se quitaron las políticas administradas y `iot:*` de la consola; las políticas aplicadas son las plantillas de mínimo privilegio ([`aws-iot-policy.example.json`](aws-iot-policy.example.json), [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json), [`alexa-execution-policy.example.json`](../lambda/iam/alexa-execution-policy.example.json)). Se versionó la plantilla de solo lectura de los reportes (`dynamodb:DescribeTable` y `dynamodb:Query` sobre `SmartParkHistory`). | <!-- EVIDENCIA: commit (Henry) --> Escritura rechazada en [PF-08](#42-pruebas-funcionales) | Henry | ✅ Atendida |
 | O5 | El firmware no imprime `esp_reset_reason()` ni el heap. | [`setup()`](../src/main.cpp#L128-L141) imprime la causa de reinicio (`esp_reset_reason()`) y [`printStatus()`](../src/AwsIoTManager.cpp#L115-L139) imprime `ESP.getFreeHeap()` y `ESP.getMinFreeHeap()`. | <!-- EVIDENCIA: commit (Henry) --> Log serie de [PNF-05](#43-pruebas-no-funcionales) | Henry | ✅ Atendida |
 | O6 | Las aperturas rechazadas por E2 no llegan al histórico. | El firmware publica `order_rejected` (orden `bloqueada` o `vencida`) y [`validate_event()`](../lambda/history_lambda_function.py#L87-L108) lo acepta, con su prueba en `lambda/tests/`. | <!-- EVIDENCIA: commit (Henry) --> Ítems `order_rejected` en [PF-07](#42-pruebas-funcionales) | Henry | ✅ Atendida |
@@ -864,13 +879,13 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | O11 | RNF10, E2, E3, E4 y la vinculación solo con pruebas automáticas. | E2, E3, E5 y E6 se prueban en vivo con el objeto físico. E4, RNF10 y la vinculación quedan 🔬 con PA-02 y PA-03 (5.1). | [PF-06, PF-07](#42-pruebas-funcionales) | Isabella | ✅ Atendida |
 | O12 | Ninguna falla se volvió a medir tras identificar su causa. | Cada falla de las pruebas nuevas se registra con diagnóstico, corrección (commit) y nueva medición. | [4.4](#44-análisis-de-fallas-correcciones-y-nueva-medición) | Equipo | ✅ Atendida |
 | O13 | Endpoint real de AWS IoT en la plantilla de configuración. | Endpoint reemplazado por un marcador en [`config.example.h`](../include/config.example.h#L16). El endpoint anterior sigue en el historial de git; no es una credencial, porque la conexión exige el certificado X.509. | <!-- EVIDENCIA: commit (Henry) --> | Henry | ✅ Atendida |
-| O14 | Trabajo desigual y commits en ráfaga. | Cada integrante hizo commits con su propia cuenta, en ramas por funcionalidad integradas por *pull request*. | <!-- EVIDENCIA: resumen de git shortlog -sn por autor (Carlos) --> Historial de commits | Equipo | ✅ Atendida |
+| O14 | Trabajo desigual y commits en ráfaga. | Cada integrante trabajó con su propia cuenta, en ramas integradas por *pull request*, con un reparto por roles: Henry, firmware y AWS; Isabella, pruebas y reportes; Carlos, informe, diagramas y documentación. En `main` (`6393f`, 9-Dic-2026), `git shortlog -sne` uniendo las cuentas y correos de cada integrante da: Carlos 114 commits (109 + 5 *merges*), Isabella 15 (11 + 4) y Henry 11 (7 + 4). La cantidad sigue desigual: 105 de los 109 commits sin *merge* de Carlos son de documentación (`docs`). | <!-- EVIDENCIA: actualizar los números de git shortlog en la entrega --> Historial de commits | Equipo | ⚠️ Atendida parcialmente |
 | A1 | El firmware no registra la hora ni el `eventId` de cada publicación del histórico. | [`HistoryPublisher::publish()`](../src/HistoryPublisher.cpp#L135-L158) imprime en el log serie `epoch_ms` y `eventId` de cada publicación. | <!-- EVIDENCIA: commit (Henry) --> Cruce por `eventId` en [PNF-05](#43-pruebas-no-funcionales) | Henry | ✅ Atendida |
 | A2 | TTL (`expiresAt`, 13 meses) en `SmartParkHistory`. | No se aplicó. Con un Thing y unos pocos miles de ítems dentro de la capa gratuita (25 GB), la retención no influye en ningún RF ni en el costo (RNF11). Queda como recomendación (8). | [`table.example.json`](../aws/history/table.example.json) | — | No atendida — justificada |
 | A3 | GSI `eventType` + `eventKey` para paneles de varios Things. | No se aplicó. Los reportes consultan un Thing con `Query` sobre la clave primaria (RF18); el índice solo sirve para varios parqueos, que este caso no tiene (1.2). | [`table.example.json`](../aws/history/table.example.json), [`export_history.py`](../reports/powerbi/export_history.py#L74-L90) | — | No atendida — justificada |
 | A4 | La respuesta de voz no explica un bloqueo (`reported.ultima_orden`). | Tras una orden de barrera, la skill lee `reported.ultima_orden` y explica si quedó `bloqueada` (E2 o E3) o `vencida` ([`barrier_handlers.py`](../lambda/handlers/barrier_handlers.py)). Mismo despliegue que O1. | <!-- EVIDENCIA: commit (Henry) --> Respuesta de Alexa en [PF-07](#42-pruebas-funcionales) | Henry | ✅ Atendida |
 
-**Resumen:** 18 observaciones: 16 atendidas · 2 justificadas.
+**Resumen:** 18 observaciones: 15 atendidas · 1 atendida parcialmente (O14) · 2 justificadas.
 
 ## 7. Conclusiones
 
@@ -954,7 +969,6 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | Pruebas nuevas: logs serie, exportaciones, videos y capturas | `docs/evidencias/proyecto-final/<ID>/` (4.1) |
 | Hojas de registro (una por prueba nueva) y checklist | [`evidencias/hojas-registro/`](evidencias/hojas-registro/) |
 | Salidas de las pruebas automáticas | [`evidencias/proyecto-final/pruebas-automaticas/`](evidencias/proyecto-final/pruebas-automaticas/) |
-| Fotos del montaje | [Montaje de la P4](evidencias/montaje/foto-circuito-protoboard.jpeg) (2.3); montaje final en O3 (sección 6) |
 | Muestra de datos de DynamoDB | [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv), [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (5.3) |
 | Capturas del reporte | [`evidencias/proyecto-final/reportes/`](evidencias/proyecto-final/reportes/) (9.6) |
 
@@ -976,10 +990,11 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 |---|---|---|---|
 | 01 | Bloques | [PNG](diagrams/proyecto-final/01-bloques.png) | [`.mmd`](diagrams/proyecto-final/01-bloques.mmd) |
 | 02 | Arquitectura | [PNG](diagrams/proyecto-final/02-arquitectura.png) | [`.html`](diagrams/proyecto-final/02-arquitectura.html) |
-| 03 | Circuito (P4) | [PNG](diagrams/03-circuito.png) | [`.excalidraw`](diagrams/03-circuito.excalidraw) |
+| 03 | Circuito | [PNG](diagrams/proyecto-final/03-circuito.png) | [`.excalidraw`](diagrams/proyecto-final/03-circuito.excalidraw) |
 | 04 | Clases del firmware | [PNG](diagrams/proyecto-final/04-clases-firmware.png) | [`.mmd`](diagrams/proyecto-final/04-clases-firmware.mmd) |
 | 05 | Clases de las Lambdas (P4) | [PNG](diagrams/05-clases-lambdas.png) | [`.mmd`](diagrams/05-clases-lambdas.mmd) |
-| 06, 07b, 08, 09, 10 | Secuencias sin cambios (P4) | [06](diagrams/06-secuencia-consulta.png) · [07b](diagrams/07b-secuencia-modo.png) · [08](diagrams/08-secuencia-almacenamiento.png) · [09](diagrams/09-secuencia-edge-plaza.png) · [10](diagrams/10-secuencia-edge-bloqueo.png) | `.mmd` junto a cada imagen |
+| 06, 07b, 08, 09 | Secuencias sin cambios (P4) | [06](diagrams/06-secuencia-consulta.png) · [07b](diagrams/07b-secuencia-modo.png) · [08](diagrams/08-secuencia-almacenamiento.png) · [09](diagrams/09-secuencia-edge-plaza.png) | `.mmd` junto a cada imagen |
+| 10 | Bloqueo de apertura (E2) | [PNG](diagrams/proyecto-final/10-secuencia-edge-bloqueo.png) | [`.mmd`](diagrams/proyecto-final/10-secuencia-edge-bloqueo.mmd) |
 | 07 | Orden de barrera por voz | [PNG](diagrams/proyecto-final/07-secuencia-comando.png) | [`.mmd`](diagrams/proyecto-final/07-secuencia-comando.mmd) |
 | 11, 11b | Modo de control y barrera automática | [11](diagrams/proyecto-final/11-estados-control.png) · [11b](diagrams/proyecto-final/11b-estados-barrera.png) | [`11.mmd`](diagrams/proyecto-final/11-estados-control.mmd) · [`11b.mmd`](diagrams/proyecto-final/11b-estados-barrera.mmd) |
 | 12, 13 | Plaza y modelo de datos (P4) | [12](diagrams/12-estados-plaza.png) · [13](diagrams/13-modelo-datos.png) | `.mmd` junto a cada imagen |
@@ -1013,13 +1028,13 @@ Cada exigencia de [`Proyecto_final.md`](../Proyecto_final.md) y dónde se cumple
 | §2 | Skill en el simulador y Lambda backend | 2.12, 3.4, 2.10 | ✅ | — |
 | §2 | Reglas de IoT + Lambda + DynamoDB | 2.9, 2.10 | ✅ | — |
 | §2 | Reportes con datos reales del prototipo | RF17: 2.13, 9.6, PF-08 | ⬜ | Capturas de PF-08 |
-| §2 | Prototipo | 2.3, O3 | ✅ | — |
+| §2 | Prototipo | 2.3, O3 | ✅ circuito · ⬜ foto | Foto del montaje final (O3) |
 | §2 | LEDs no únicos, ultrasónico justificado, ≤ 12 V DC | 1.1 (restricciones), 1.2 | ✅ | — |
 | §2.1 | RF1–RF15 de las prácticas | 1.3, 1.5, 4.2, 5.1 | ✅ heredadas y 🔬 · ⬜ RF12, RF13 | PF-03, PF-06, PF-07 |
 | §2.1 | RF16 portal, persistencia y reapertura | 1.3, 2.7, 3.2, PF-05 | ✅ diseño · ⬜ medición | Resultado de PF-05 |
 | §2.1 | RF17 filtros por *Thing* y fecha, indicadores | 2.13, PF-08 | ✅ diseño · ⬜ medición | Resultado de PF-08 |
 | §2.1 | RF18 flujo documentado y frecuencia | 1.3, 2.13, 3.5, RNF14 | ✅ | — |
-| §2.1 | RF19 tabla de observaciones | 6 | ✅ | — |
+| §2.1 | RF19 tabla de observaciones | 6 | ✅ (O14 ⚠️) | — |
 | §2.2 | Estabilidad ≥ 30 min | RNF1, PNF-05 | ⬜ | Resultado de PNF-05 |
 | §2.2 | Configuración de red: tiempo y clave incorrecta | RNF13, PF-05, PNF-03 | ⬜ | Resultados de PF-05 y PNF-03 |
 | §2.2 | Actualidad de los reportes | RNF14, PNF-06 | ⬜ | Resultado de PNF-06 |
@@ -1052,6 +1067,6 @@ Cada exigencia de [`Proyecto_final.md`](../Proyecto_final.md) y dónde se cumple
 | §5 | Modelo de la skill, política IoT, regla SQL y acción, roles IAM, tabla, plantilla del objeto | 9.4 | ✅ | — |
 | §5 | Configuración del acceso a datos de los reportes | 3.5, 9.4, O4 | ✅ | — |
 | §5 | Reportes: archivo, PDF y capturas | 9.6, PF-08 | ✅ con datos de la P4 · ⬜ | Capturas de PF-08 |
-| §5 | Fotos del prototipo y evidencias de las pruebas | 2.3, 4.2, 4.3, 9.3 | ✅ heredadas · ⬜ nuevas | Evidencias de las pruebas nuevas |
+| §5 | Fotos del prototipo y evidencias de las pruebas | 2.3, 4.2, 4.3, 9.3 | ✅ heredadas · ⬜ nuevas | Foto del montaje final (O3); evidencias de las pruebas nuevas |
 | §5 | Muestra de los datos almacenados en DynamoDB | 5.3, 9.3 | ✅ P4 · ⬜ | Exportación de PNF-05 |
-| §5 | Commits de cada integrante con su cuenta | O14 | ✅ | — |
+| §5 | Commits de cada integrante con su cuenta | O14 | ⚠️ | Commits con cuenta propia y reparto por roles; cantidad desigual (Carlos 114 · Isabella 15 · Henry 11). Actualizar en la entrega |
