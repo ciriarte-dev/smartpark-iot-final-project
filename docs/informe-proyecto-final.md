@@ -680,23 +680,19 @@ El peor caso (1,0 cm a 20 cm) queda justo en el criterio. *Código:* `Ultrasonic
 
 ### 4.4 Análisis de fallas, correcciones y nueva medición
 
-Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (O12). Las fichas F1–F13 de la P4 ([§4.4 del informe entregado](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#44-análisis-de-fallas-y-correcciones)) son el antecedente; esta guía sale de ellas y del código:
+Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (O12). La guía sale de las fichas F1–F13 de la P4 (informe entregado, §4.4) y del código:
 
 | Síntoma | Qué revisar | Causa probable |
 |---|---|---|
-| Reinicio (reaparece `=== SmartPark V2 - ESP32 ===`, [`main.cpp`](../src/main.cpp#L137)) | Tensión del pin 3V3 al mover el servo; causa de reinicio (O5) | Caída de tensión por el SG90 (F1 de la P4, O3) |
-| Reconexión de más de 60 s | `AWS: intento fallido n/10; siguiente en … ms` ([L239](../src/AwsIoTManager.cpp#L239)) | Espera acumulada del *backoff* (O2) |
+| Reinicio (reaparece `=== SmartPark V2 - ESP32 ===`, [`main.cpp`](../src/main.cpp#L137)) | Causa de reinicio y heap impresos al arrancar y en `STATUS` (O5) | Caída de tensión (F1 de la P4; atendida con O3) o falta de memoria |
+| Reconexión de más de 60 s | `AWS: intento fallido n/10; siguiente en … ms` ([L239](../src/AwsIoTManager.cpp#L239)) | Espera del *backoff* (O2) |
 | Hueco de `seq` en DynamoDB | `Historico: … cola_llena=…` de `STATUS` ([L135](../src/AwsIoTManager.cpp#L135)); `history_invalid` en CloudWatch ([L119](../lambda/history_lambda_function.py#L119)) | Cola de plazas llena en una ráfaga (F6 de la P4) o evento inválido |
 | El portal no aparece | `WiFi: portal no disponible` ([L76](../src/WifiProvisioning.cpp#L76)) | Clave del AP fuera de 8–63 caracteres o NVS no disponible |
 | El reporte no muestra datos nuevos | `resumen.json` y hora de la exportación | Exportación no ejecutada; falta `tzdata` en Windows (3.5) |
 
-Fichas de la sesión:
-
 | Ficha | Prueba | Síntoma | Datos de diagnóstico | Causa | Corrección (commit) | Nueva medición | Estado |
 |---|---|---|---|---|---|---|---|
 | F1 | | | | | | | |
-
-<!-- PENDIENTE (Isabella + Carlos, con los datos de mañana): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 4.5 Pruebas automáticas
 
@@ -704,15 +700,11 @@ Fichas de la sesión:
 |---|---|---|---|---|---|
 | PA-01 | Compilación del firmware | `pio run` (después de `pio run -t clean`) | `1cdce` | SUCCESS · RAM 15,6 % (51 272 / 327 680 B) · Flash 77,3 % (1 013 401 / 1 310 720 B) | [`pio-run.txt`](evidencias/proyecto-final/pruebas-automaticas/pio-run.txt) |
 | PA-02 | Firmware con dobles (incluye portal y barrera automática) + contrato del histórico | `SMARTPARK_HISTORY_PYTHON=… sh test/run_host_tests.sh` | `1cdce` | 9/9 suites PASS (8 del firmware + contrato: 14 cargas MQTT del firmware aceptadas por la Lambda) | [`host-tests.txt`](evidencias/proyecto-final/pruebas-automaticas/host-tests.txt) |
-| PA-03 | Lambdas y exportador de reportes | `python -m unittest discover -s tests -v` (en `lambda/`, con `AWS_EC2_METADATA_DISABLED=true` y `PYTHONUTF8=1`); `python -m unittest discover -s reports/powerbi -v` | `1cdce` | Lambdas 108/108 OK · exportador 8/8 OK con `tzdata` instalado | [`lambda-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/lambda-unittest.txt), [`powerbi-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt) |
+| PA-03 | Lambdas y exportador de reportes | `python -m unittest discover -s tests -v` (en `lambda/`, con `AWS_EC2_METADATA_DISABLED=true` y `PYTHONUTF8=1`); `python -m unittest discover -s reports/powerbi -v` | `1cdce` | Lambdas 108/108 OK · exportador 8/8 OK | [`lambda-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/lambda-unittest.txt), [`powerbi-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt) |
 
-Ejecutadas el 2026-12-08 sobre el commit `1cdce`, sin cambios locales en `src/`, `include/`, `lib/`, `test/`, `lambda/` ni `reports/powerbi/`, en Windows 11 (PlatformIO Core 6.2.0, g++ 16.2.0 de MSYS2, Python 3.13.0). `pio run` usó `include/config.h` e `include/secrets.h` locales copiados de las plantillas, sin versionar. Cada salida tiene una cabecera con fecha, commit, comando y versión de la herramienta.
-
-Frente a la P4 (PA-02 6/6, PA-03 108/108): las Lambdas siguen en 108/108; PA-02 pasa de 6 a 9 suites, con las nuevas de la barrera automática (E5, E6) y del portal (RF16), y el contrato pasa de 12 a 14 cargas; el exportador de reportes (8 pruebas) es nuevo.
-
-**Fallo de entorno en el exportador.** La primera ejecución de `reports/powerbi` falló al importar `test_export_history` (`ZoneInfoNotFoundError: 'No time zone found with key America/La_Paz'`): Windows no trae la base de zonas IANA y [`requirements.txt`](../reports/powerbi/requirements.txt) solo instala `boto3`. Con `tzdata` en el entorno, como indica [`reports/powerbi/README.md`](../reports/powerbi/README.md), pasaron las 8 pruebas sin cambiar código. Las dos ejecuciones están en [`powerbi-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt). Las salidas de la P4 (commit `b6f1c5e`) quedan como antecedente en [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/).
-
-<!-- PENDIENTE (Carlos, en la entrega): si el código cambia antes de la entrega, volver a ejecutar PA-01 a PA-03 sobre el commit final y actualizar esta tabla. -->
+- **Entorno:** 2026-12-08, Windows 11, PlatformIO Core 6.2.0, g++ 16.2.0 (MSYS2), Python 3.13.0, sin cambios locales en el código; `config.h` y `secrets.h` locales copiados de las plantillas. Cada salida tiene una cabecera con fecha, commit, comando y versión.
+- **Frente a la P4:** PA-02 pasa de 6 a 9 suites (barrera automática y portal) y el contrato de 12 a 14 cargas; las Lambdas siguen en 108/108; el exportador (8 pruebas) es nuevo. Las salidas de la P4 están en [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/).
+- **Fallo de entorno:** la primera ejecución del exportador falló por falta de `tzdata` (3.5); con el paquete instalado pasaron las 8 pruebas sin cambiar código. Ambas ejecuciones están en [`powerbi-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt).
 
 ## 5. Resultados
 
@@ -773,11 +765,13 @@ Frente a la P4 (PA-02 6/6, PA-03 108/108): las Lambdas siguen en 108/108; PA-02 
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
 
-**Muestra de datos almacenados.** Antecedente de la P4: [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv) (50 ítems: 8 `sample`, 40 `occupancy_changed` y 2 `barrier_changed`) y [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (38 `barrier_changed`), exportados de la consola de DynamoDB. <!-- PENDIENTE (Isabella, con los datos de mañana): enlazar la exportación de la sesión en docs/evidencias/proyecto-final/PF-04/ y copiar aquí un ítem por tipo de evento. -->
+**Muestra de datos almacenados.** De la P4 (PF-03): [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv) (50 ítems: 8 `sample`, 40 `occupancy_changed` y 2 `barrier_changed`) y [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (38 `barrier_changed`).
+
+<!-- PENDIENTE: exportación de PNF-05 (bootId, seq e integridad) y un ítem por tipo de evento. -->
 
 ### 5.4 Indicadores obtenidos en los reportes
 
-| Página | Indicador | Valor con los datos de la sesión | Decisión que permite |
+| Página | Indicador | Valor con los datos del Proyecto Final | Decisión que permite |
 |---|---|---|---|
 | 1 | Eventos por día y por origen | | |
 | 2 | % de ocupación por plaza y hora pico | | |
@@ -786,23 +780,20 @@ Frente a la P4 (PA-02 6/6, PA-03 108/108): las Lambdas siguen en 108/108; PA-02 
 | 5 | Permanencia media y P95 por plaza | | |
 | 6 | Integridad por `bootId` / `seq`; latencia | | |
 
-<!-- PENDIENTE (Isabella + Carlos, con los datos de mañana): llenar con los datos de la sesión de pruebas del 9-Dic. -->
+<!-- PENDIENTE: indicadores de PF-08. -->
 
 ### 5.5 Análisis de la decisión Edge / Nube
 
-| Regla | Edge, P4 (informe entregado) | Edge, Proyecto Final | Camino equivalente en la Nube | ¿Funciona sin red? |
-|---|---|---|---|---|
-| E1 IR → LED | Máx 0,167 s en 4 ocupaciones (PNF-02) | | Shadow → regla → Lambda → `desired` → `delta` | Sí (Edge) / No (Nube) |
-| E5 apertura automática | — (regla nueva) | | ídem | Sí / No |
-| E6 cierre automático | — (regla nueva) | | ídem | Sí / No |
-| E2 / E3 bloqueos | Bloqueo visto en la LCD; sin tiempo medido | | ídem | Sí / No |
+| Regla | Edge, medido | Camino equivalente en la Nube | ¿Funciona sin red? |
+|---|---|---|---|
+| E1 IR → LED | Máx 0,167 s (PNF-02) | Shadow → regla → Lambda → `desired` → `delta` | Sí (Edge) / No (Nube) |
+| E5 apertura automática | PNF-04 (5.2) | ídem | Sí / No |
+| E6 cierre automático | PNF-04 (5.2) | ídem | Sí / No |
+| E2 / E3 bloqueos | PF-06 y PF-07 (sin tiempo) | ídem | Sí / No |
 
-**Análisis con los datos de la P4** ([§5.1](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#51-matriz-de-cumplimiento) y [§5.4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#54-análisis-de-la-decisión-edge--nube) del informe entregado).
-- **Tiempo.** Una decisión en el Edge tardó como máximo 0,167 s. Una orden de voz, que recorre Alexa → Lambda → Shadow → ESP32, tardó 1,9 s de media y hasta 4 s medidos con cronómetro. Una regla en la Nube tendría que recorrer un camino parecido (Shadow → regla → Lambda → `desired` → `delta`), así que cada decisión pasaría de décimas de segundo a segundos. Para E5 eso es un conductor esperando frente a la barrera.
-- **Disponibilidad.** En la P4 la reconexión tardó de 1 a 4 min. Con las reglas en la Nube, la barrera quedaría sin control durante cada corte. En el Edge, E1–E6 no dependen de la red (RNF10).
+- **Tiempo.** Una decisión en el Edge tardó como máximo 0,167 s. Una orden de voz, que recorre Alexa → Lambda → Shadow → ESP32, tardó en la P4 1,9 s de media y hasta 4 s. Una regla en la Nube recorrería un camino parecido, así que cada decisión pasaría de décimas de segundo a segundos: para E5, un conductor esperando frente a la barrera.
+- **Disponibilidad.** En la P4 la reconexión tardó de 1 a 4 min. Con las reglas en la Nube, la barrera quedaría sin control durante cada corte; en el Edge, E1–E6 no dependen de la red (RNF10).
 - **Costo de la decisión.** Cambiar una regla del Edge exige reprogramar el ESP32. Por eso el modo y el antirrebote se exponen por el Shadow (RF14), y las reglas que necesitan histórico o varios parqueos se proponen en la Nube (8).
-
-<!-- PENDIENTE (Isabella + Carlos, con los datos de mañana): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
 ### 5.6 Desviaciones
 
@@ -815,7 +806,7 @@ Frente a la P4 (PA-02 6/6, PA-03 108/108): las Lambdas siguen en 108/108; PA-02 
 
 ### 5.7 Costo ampliado
 
-Escenario de la P4: un Thing, 30 días con conexión continua (cota superior), con las frecuencias del código (2.11) y las tarifas de `us-east-1` verificadas el 2026-11-21 ([informe de la P4, §5.6](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#56-costo-mensual-estimado)).
+Escenario de la P4 (informe entregado, §5.6): un Thing, 30 días con conexión continua (cota superior), frecuencias del código (2.11) y tarifas de `us-east-1` verificadas el 2026-11-21.
 
 | Componente | Uso mensual | Costo sin capa gratuita (USD) |
 |---|---|---|
@@ -826,7 +817,7 @@ Escenario de la P4: un Thing, 30 días con conexión continua (cota superior), c
 | Herramienta de reportes | Power BI Desktop, archivo local sin publicación en Power BI Service | 0 |
 | **Total** | | **≈ 0,15 USD/mes** (< 0,30 de RNF11); con la capa gratuita ≈ 0,01 |
 
-Ampliar los reportes no cambia el costo: leer el histórico una vez al día cuesta menos de una milésima de dólar al mes. Publicar en Power BI Service para compartirlo con actualización programada costaría una licencia Pro por usuario; para un solo administrador no se justifica (8). <!-- PENDIENTE (Isabella, antes de las pruebas): confirmar que se usa Power BI Desktop sin licencia de pago. -->
+Publicar en Power BI Service con actualización programada costaría una licencia Pro por usuario; para un solo administrador no se justifica (8).
 
 ## 6. Atención de observaciones de la Práctica 4 (RF19)
 
@@ -861,13 +852,13 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 | # | Conclusión | Evidencia |
 |---|---|---|
-| C1 | Las seis reglas de control corren en el Edge y no dependen de la red. Con los tiempos de la P4, una decisión local tarda décimas de segundo y un viaje por AWS, segundos (5.5). | Diseño en 2.6; PA-02 9/9 suites, incluidas las de E5, E6 y el portal ([`host-tests.txt`](evidencias/proyecto-final/pruebas-automaticas/host-tests.txt)) 🔬 |
+| C1 | Las seis reglas de control corren en el Edge y no dependen de la red. Una decisión local tarda décimas de segundo (IR → LED, máx 0,167 s) y un viaje por AWS, segundos (5.5). | PNF-02; diseño en 2.6; PA-02 9/9 suites, incluidas E5, E6 y el portal 🔬 |
 | C2 | El portal cambia la red sin recompilar y nunca guarda una red que no se conectó, así que un error de tipeo no deja al objeto sin red. | [`saveConnectedProfile()`](../src/WifiProvisioning.cpp#L99-L113); suite RF16 de PA-02 🔬 |
-| C3 | Los reportes no pueden modificar el sistema: leen con un único patrón (P2) y un perfil de solo lectura, y Power BI no guarda credenciales. Si falla el acceso a mitad de la lectura, se conservan los CSV anteriores. | 3.5; PA-03 del exportador 8/8, incluidas `test_scan_requires_opt_in_and_keeps_filters` y `test_access_denied_mid_query_keeps_previous_exports` ([`powerbi-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt)) 🔬 |
-| C4 | Agregar los reportes no cambia el costo: leer el histórico una vez al día cuesta menos de 0,001 USD al mes y el total sigue en ≈ 0,15 USD/mes. | 5.7 (cálculo) |
-| C5 | Las fallas de medición de la P4 (cronómetro en segundos enteros, 7 de 40 transiciones IR, integridad por conteo) se convirtieron en condiciones del plan: ≥ 10 repeticiones en décimas, 40 transiciones e integridad por `eventId`. | 4.1, sección 6 (O8–O11) |
+| C3 | Los reportes no pueden modificar el sistema: leen con un único patrón (P2) y un perfil de solo lectura, y Power BI no guarda credenciales. Si el acceso falla a mitad de la lectura, se conservan los CSV anteriores. | 3.5; PA-03 del exportador 8/8, incluidas `test_scan_requires_opt_in_and_keeps_filters` y `test_access_denied_mid_query_keeps_previous_exports` 🔬 |
+| C4 | Agregar los reportes no cambia el costo: leer el histórico una vez al día cuesta menos de 0,001 USD al mes y el total sigue en ≈ 0,15 USD/mes. | 5.7 |
+| C5 | Reutilizar las pruebas de la P4 sobre componentes sin cambios permitió concentrar la medición en lo nuevo, con las condiciones que faltaron en la P4: ≥ 10 repeticiones en décimas de segundo, integridad por `eventId` y log serie completo. | 4.1, sección 6 (O7–O11) |
 
-<!-- PENDIENTE (Carlos, con los datos de mañana): agregar las conclusiones de los resultados medidos (4.2–4.3, 5.1–5.4) y pasar C1–C3 de 🔬 a ✅ si la sesión las confirma. -->
+<!-- PENDIENTE: conclusiones con los resultados de PF-05 a PF-08 y PNF-03 a PNF-06; pasar C1–C3 de 🔬 a ✅ si las pruebas nuevas las confirman. -->
 
 ## 8. Recomendaciones
 
