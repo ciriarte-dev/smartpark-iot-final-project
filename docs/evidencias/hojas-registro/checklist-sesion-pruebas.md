@@ -1,34 +1,29 @@
-# Checklist — sesión de pruebas del Proyecto Final
+# Checklist — pruebas nuevas del Proyecto Final
 
-Hojas: [bloque 1](bloque-1-ventana-30min.md) · [bloque 2](bloque-2-portal.md) · [bloque 3](bloque-3-cortes.md) · [bloque 4](bloque-4-reportes.md). Plan: [informe, sección 4.1](../../informe-proyecto-final.md#41-plan-de-pruebas-y-hojas-de-registro).
+Plan: [informe, 4.1](../../informe-proyecto-final.md#41-plan-de-pruebas). Las pruebas PF-01 a PF-04, PNF-01 y PNF-02 son heredadas de la P4 y no se repiten.
 
-## Avisos
+## Antes
 
-1. **Límite de 60 min de AWS.** La conexión se corta a los 60 min conectados acumulados (`AWS_DEMO_MAX_CONNECTED_MS`) y no vuelve hasta reiniciar. Reiniciar el ESP32 **antes de cada bloque** y **nunca durante el bloque 1**.
-2. **Integridad por `eventId` (PF-04).** Necesita el log de `eventId` de cada publicación (A1, Henry). Si no está cargado, se usa el plan B: huecos de `seq` por `bootId` en la exportación de DynamoDB. Anotar cuál se usó.
-3. **Origen `voz`.** Para que el reporte tenga eventos `voz`, O1 debe estar desplegado antes del bloque 1. Si no, las órdenes por voz quedan como `legado`: anotarlo en la hoja del bloque 4.
+- [ ] Firmware final cargado; anotar el commit en cada hoja.
+- [ ] Skill abierta en el simulador (*Test → Development*) y vinculada al Thing.
+- [ ] Perfil de AWS de solo lectura configurado para `export_history.py`; `tzdata` instalado en Windows.
+- [ ] Cámara ≥ 30 fps con el reloj del PC en cuadro.
+- [ ] Carpetas `docs/evidencias/proyecto-final/PF-05` a `PF-08` y `PNF-03` a `PNF-06` creadas.
 
-## Antes de empezar
+## Orden
 
-- [ ] Firmware final cargado; anotar commit y marca de compilación.
-- [ ] Servo con fuente de 5 V propia y masa común; foto del montaje en `docs/evidencias/montaje/`.
-- [ ] Skill abierta en el simulador (pestaña *Test*); `SmartParkPairingAdmin` listo para generar PIN.
-- [ ] Consola de AWS: cliente MQTT, CloudWatch de `SmartParkHistoryProcessor` y de la Lambda de la skill.
-- [ ] Perfil AWS de solo lectura configurado para `export_history.py`.
-- [ ] Cámara ≥ 30 fps con el reloj del PC visible en cuadro.
-- [ ] Router de la red A al alcance para cortarlo; segunda red B disponible.
-- [ ] Carpetas `docs/evidencias/proyecto-final/bloque-1` a `bloque-4` y `PF-01` a `PF-07` creadas.
+1. [ ] **Reiniciar el ESP32** (la conexión con AWS se corta a los 60 min conectados) y abrir el log serie de PNF-05.
+2. [ ] [PNF-05](pnf-05-estabilidad-integridad.md), 30 min sin reiniciar, con estas pruebas dentro:
+   - [ ] [PF-06](pf-06-apertura-cierre-automaticos.md): 3 ciclos + parqueo lleno.
+   - [ ] [PNF-04](pnf-04-respuesta-logica-automatica.md): 10 aperturas y 10 cierres.
+   - [ ] [PF-07](pf-07-cierre-bloqueado-e3.md): 3 cierres bloqueados + 3 aceptados.
+3. [ ] Exportar `SmartParkHistory` del periodo y cruzar por `eventId` (PNF-05).
+4. [ ] **Reiniciar el ESP32.** [PF-05](pf-05-portal.md) (4 casos) y [PNF-03](pnf-03-tiempo-configuracion-red.md) (10 configuraciones).
+5. [ ] [PF-08](pf-08-reportes.md) y [PNF-06](pnf-06-actualidad-reportes.md) (10 ciclos de exportar y **Actualizar**).
 
-## Durante
+## Después
 
-- [ ] Bloque 1 (≈ 30 min): vincular → consultas → 10 voz → E1–E6 → almacenamiento → cambiar vinculación, desvincular y volver a vincular → `STATUS` final.
-- [ ] Bloque 2: 10 configuraciones + clave incorrecta + red ausente (15 s / 180 s / 30 s) + persistencia + reapertura + borrado.
-- [ ] Bloque 3: 10 cortes de 45 s + E5/E6 sin red + cola + E4.
-- [ ] Bloque 4: 10 ciclos exportar + Actualizar + filtros y orígenes + PDF.
-
-## Al terminar
-
-- [ ] Logs serie, exportaciones de DynamoDB y de CloudWatch, videos y capturas en `docs/evidencias/proyecto-final/`.
-- [ ] Hojas llenas (escaneadas o transcritas) en este directorio.
-- [ ] Repetir las pruebas automáticas PA-01 a PA-03 sobre el código final y guardar las salidas en `docs/evidencias/pruebas-automaticas/`.
+- [ ] Logs, exportaciones, videos y capturas en `docs/evidencias/proyecto-final/<ID>/`.
+- [ ] Hojas llenas (transcritas o escaneadas) en este directorio.
+- [ ] Pruebas automáticas PA-01 a PA-03 sobre el commit final; salidas en `docs/evidencias/proyecto-final/pruebas-automaticas/`.
 - [ ] Ninguna contraseña, certificado, ID de cuenta ni endpoint real en los archivos subidos.
