@@ -152,7 +152,7 @@ Las pruebas en vivo se hacen en una sesión de cuatro bloques ([sección 4.1 del
 | 3 · Cortes de red | PF-06 | 10 cortes de 45 s: reconexión, `desired` aplicado al volver, E5 y E6 sin red, cola del histórico y orden vencida (E4) (RF3, RF13, RNF6, RNF10) | [bloque 3](docs/evidencias/hojas-registro/bloque-3-cortes.md) |
 | 4 · Reportes | PF-07 | 10 ciclos de exportar y **Actualizar** en Power BI; filtros por Thing y fechas; orígenes de las aperturas; permiso de solo lectura (RF17, RF18, RNF14) | [bloque 4](docs/evidencias/hojas-registro/bloque-4-reportes.md) |
 
-Las pruebas automáticas PA-01 a PA-03 se repiten sobre el código final. Condiciones de la sesión:
+Condiciones de la sesión:
 
 - Cada tiempo se mide al menos 10 veces y se informa con media y máximo, en décimas de segundo (video de ≥ 30 fps con el reloj del PC en cuadro, o log serie con hora).
 - Todo se mide sobre el objeto físico.
@@ -160,6 +160,16 @@ Las pruebas automáticas PA-01 a PA-03 se repiten sobre el código final. Condic
 - Logs, exportaciones, videos y capturas se suben al repositorio, en `docs/evidencias/proyecto-final/`.
 
 Los resultados se registran en la [sección 4 del informe](docs/informe-proyecto-final.md#4-pruebas-y-validaciones) y el estado de cada requerimiento en la [matriz de cumplimiento (5.1)](docs/informe-proyecto-final.md#51-matriz-de-cumplimiento).
+
+### Pruebas automáticas del Proyecto Final
+
+Ejecutadas el 2026-12-08 sobre el commit `1cdce`, sin cambios locales en el código ([sección 4.5 del informe](docs/informe-proyecto-final.md#45-pruebas-automáticas)). Si el código cambia antes de la entrega, se vuelven a ejecutar.
+
+| ID | Suite | Resultado | Salida |
+|---|---|---|---|
+| PA-01 | Compilación del firmware (`pio run`) | SUCCESS · RAM 15,6 % · Flash 77,3 % | [`pio-run.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/pio-run.txt) |
+| PA-02 | Firmware con dobles y contrato del histórico | 9/9 suites PASS; 14 cargas del firmware aceptadas por la Lambda | [`host-tests.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/host-tests.txt) |
+| PA-03 | Lambdas y exportador de reportes | Lambdas 108/108 OK · exportador 8/8 OK (en Windows, con `tzdata` instalado) | [`lambda-unittest.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/lambda-unittest.txt), [`powerbi-unittest.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt) |
 
 ### Pruebas de la Práctica 4 (antecedentes)
 
@@ -177,7 +187,7 @@ Estas pruebas son de la Práctica 4: sesión en vivo del 22/11/2026 y pruebas au
 | PA-02 | Firmware con dobles en el host y contrato firmware → Lambda | ✅ 6/6 suites PASS; 12 cargas del firmware aceptadas por la Lambda | [`host-tests.txt`](docs/evidencias/pruebas-automaticas/host-tests.txt) |
 | PA-03 | Lambdas (vinculación, skill, modelo de Alexa, sesión e histórico) | ✅ 108/108 OK | [`lambda-unittest.txt`](docs/evidencias/pruebas-automaticas/lambda-unittest.txt) |
 
-Las salidas guardadas en [`docs/evidencias/pruebas-automaticas/`](docs/evidencias/pruebas-automaticas/) siguen siendo de la Práctica 4: se generaron el 2026-11-23 sobre el commit `b6f1c5e`. Para el Proyecto Final se vuelven a ejecutar sobre el código final ([sección 4.5 del informe](docs/informe-proyecto-final.md#45-pruebas-automáticas)).
+Las salidas de [`docs/evidencias/pruebas-automaticas/`](docs/evidencias/pruebas-automaticas/) son de la Práctica 4 (2026-11-23, commit `b6f1c5e`) y quedan como antecedente; las del Proyecto Final están en [`docs/evidencias/proyecto-final/pruebas-automaticas/`](docs/evidencias/proyecto-final/pruebas-automaticas/).
 
 ## Reportes
 
