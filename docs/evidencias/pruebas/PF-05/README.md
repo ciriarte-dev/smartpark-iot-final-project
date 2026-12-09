@@ -1,11 +1,14 @@
-# PF-05 — Descarte de inválidos y duplicados
+# PF-05 — Inválidos y duplicados del histórico
 
-Respalda RF11. Procedimiento, resultado esperado y criterio: [PF-05 en 4.2 del informe](../../../informe-practica-4.md#42-pruebas-funcionales). Los valores se anotan primero en la [hoja de registro](../../hojas-registro/hoja-pruebas-funcionales.md).
+**Requisitos:** RF11, RNF7. Procedimiento y criterio: [4.2 del informe](../../../informe-practica-4.md#42-pruebas-funcionales). Análisis: [ficha F6](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#f6-integridad-del-almacenamiento-pf-05-y-pnf-05).
 
-| Archivo esperado | Cómo obtenerlo |
+**Procedimiento planificado.** Publicar desde el cliente MQTT 4 mensajes inválidos y 1 duplicado en `smartpark/smartpark-grupo9-01/history/v1` y comprobar que no crean ítems.
+
+| Archivo | Qué demuestra |
 |---|---|
-| [`mensajes.txt`](mensajes.txt) | Cuerpos JSON listos para publicar en el cliente de prueba MQTT (4 inválidos) y espacio para pegar el mensaje real que se publica dos veces. |
-| `../PF-04/cloudwatch.csv` | Se exporta en PF-04: CloudWatch Logs Insights sobre `/aws/lambda/SmartParkHistoryProcessor` con `fields @timestamp, @message \| sort @timestamp asc` → *Export results* → CSV. |
-| `../PF-04/historial-sesion.csv` | Se exporta en PF-04: consola de DynamoDB → `SmartParkHistory` → *Query* por `thingName` y rango de `eventKey` de la sesión → *Download results to CSV*. |
+| [`../../pruebas-automaticas/lambda-unittest.txt`](../../pruebas-automaticas/lambda-unittest.txt) | PA-03 `test_history`: `test_invalid_never_initializes_sdk` (inválidos sin ítem), `test_put_conditional_duplicate_and_retry` (duplicado sin segundo ítem), `test_snapshot_item_and_reduced_capacity` |
+| [`../../pruebas-automaticas/host-tests.txt`](../../pruebas-automaticas/host-tests.txt) | PA-02: 12 cargas MQTT del firmware aceptadas por la Lambda; el reintento conserva el `eventKey` |
 
-Las rutas con `../` apuntan a archivos compartidos con otras pruebas. Esta carpeta se completa durante la sesión de banco; no contiene resultados todavía.
+**Resultado.** No se publicaron inválidos ni duplicados en vivo. Los 2 ítems `prueba-*` de [`../PF-04/historial-muestra.csv`](../PF-04/historial-muestra.csv) son mensajes válidos publicados a mano, no pruebas de descarte.
+
+**Estado:** Verificada con PA-03.
