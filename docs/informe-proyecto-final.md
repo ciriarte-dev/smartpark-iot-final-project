@@ -622,7 +622,7 @@ La configuración no cambió respecto a la P4 ([`alexa-practica-4.md`](alexa-pra
 
 ### 4.1 Plan de pruebas y hojas de registro
 
-El plan junta en una sola sesión todas las pruebas que se pueden medir a la vez. Cumple las condiciones de §2.2 del enunciado: cada tiempo se mide **≥ 10 veces** con media y máximo, en décimas de segundo; la integridad se comprueba **por `eventId`**; todo se hace con el **objeto físico**; y la evidencia queda en [`docs/evidencias/proyecto-final/`](evidencias/). Los IDs son nuevos y no coinciden con los de la P4.
+El plan junta en una sola sesión todas las pruebas que se pueden medir a la vez. Cumple las condiciones de §2.2 del enunciado: cada tiempo se mide **≥ 10 veces** con media y máximo, en décimas de segundo; la integridad se comprueba **por `eventId`**; todo se hace con el **objeto físico**; y la evidencia queda en [`docs/evidencias/proyecto-final/`](evidencias/proyecto-final/). Los IDs son nuevos y no coinciden con los de la P4.
 
 | Bloque | ID | Prueba | Requisitos | Repeticiones | Evidencia |
 |---|---|---|---|---|---|
