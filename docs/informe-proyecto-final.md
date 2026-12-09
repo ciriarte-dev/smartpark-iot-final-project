@@ -540,7 +540,15 @@ Configuración de la consola igual a la P4 ([`alexa-practica-4.md`](alexa-practi
 
 ### 3.5 Reportes: herramienta, acceso a datos y permisos
 
-Archivos en [`reports/powerbi/`](../reports/powerbi/): exportador y sus 8 pruebas, consultas de Power Query, modelo DAX y medidas TMDL, tema, `.pbix` y PDF; guía en su [README](../reports/powerbi/README.md) y diccionario en [`diccionario.md`](../reports/powerbi/diccionario.md).
+| Archivo | Contenido |
+|---|---|
+| [`export_history.py`](../reports/powerbi/export_history.py) | Exportador de `SmartParkHistory` a CSV |
+| [`test_export_history.py`](../reports/powerbi/test_export_history.py) | 8 pruebas unitarias del exportador |
+| [`powerquery-transformaciones.pq`](../reports/powerbi/powerquery-transformaciones.pq) | Consultas M: tipos, hora local, `bootId` / `seq`, clave `EventUID` |
+| [`dax-modelo-smartpark.dax`](../reports/powerbi/dax-modelo-smartpark.dax), [`medidas-smartpark.tmdl`](../reports/powerbi/medidas-smartpark.tmdl), [`relaciones-smartpark.tmdl`](../reports/powerbi/relaciones-smartpark.tmdl) | Tablas DAX, medidas y relaciones 1:* con filtro de dimensión a hecho |
+| [`smartpark-theme.json`](../reports/powerbi/smartpark-theme.json) | Tema visual |
+| [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix), [`SmartPark_Reportes.pdf`](../reports/powerbi/SmartPark_Reportes.pdf) | Reporte y su exportación |
+| [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md), [`diccionario.md`](../reports/powerbi/diccionario.md) | Modelo, páginas y diccionario de campos |
 
 **Exportador** ([`read_dynamodb()`](../reports/powerbi/export_history.py#L73-L98)):
 1. **Esquema:** `DescribeTable` verifica que la clave sea `thingName` + `eventKey`; si no coincide, se detiene en lugar de leer con `Scan`.
@@ -898,13 +906,17 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 | Término | Significado |
 |---|---|
-| Thing / Device Shadow | Registro del objeto en AWS IoT Core / documento JSON con su estado `desired` (pedido) y `reported` (real) |
+| Thing | Registro del objeto en AWS IoT Core (`smartpark-grupo9-01`) |
+| Device Shadow | Documento JSON con el estado `desired` (pedido) y `reported` (real) del Thing |
 | `delta` | Diferencia entre `desired` y `reported` que AWS envía al objeto |
 | Edge | Lógica que corre en el ESP32 |
 | Portal cautivo | Página web que abre el ESP32 en su propio punto de acceso para configurar la red |
-| NVS | Memoria no volátil del ESP32 (perfil de red, modo, cuota) |
-| `eventId` | `bootId` (128 bits aleatorios por arranque) + `seq` (contador) |
+| NVS | Memoria no volátil del ESP32 donde persisten el perfil de red, el modo y la cuota |
+| Antirrebote | Tiempo que una lectura del IR debe mantenerse antes de aceptarse |
+| `eventId` | Identificador de evento: `bootId` (128 bits aleatorios por arranque) + `seq` (contador) |
+| Backoff | Espera creciente entre reintentos de conexión |
 | RRU / WRU | Unidades de lectura y escritura bajo demanda de DynamoDB |
+| Power Query / DAX | Lenguajes de transformación de datos y de cálculo de Power BI |
 
 ### 9.2 Referencias
 
