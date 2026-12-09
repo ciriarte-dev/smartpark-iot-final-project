@@ -25,7 +25,7 @@
 - Histórico en AWS (regla de IoT, Lambda y DynamoDB): [docs/historial-aws-practica-4.md](docs/historial-aws-practica-4.md)
 - Skill de Alexa (intents y despliegue): [docs/alexa-practica-4.md](docs/alexa-practica-4.md)
 
-Antecedentes: el Proyecto Final extiende la Práctica 4 ([informe de la Práctica 4](docs/informe-practica-4.md), [repositorio de la Práctica 4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa)), que a su vez extiende la Práctica 3 ([repositorio de la Práctica 3](https://github.com/HenryRiveraM/smartpark-practica-3)).
+Antecedentes: el Proyecto Final extiende la Práctica 4 ([informe entregado de la Práctica 4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md) (commit `49b544f`), [copia local, anterior a la sesión de pruebas](docs/informe-practica-4.md), [repositorio de la Práctica 4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa)), que a su vez extiende la Práctica 3 ([repositorio de la Práctica 3](https://github.com/HenryRiveraM/smartpark-practica-3)).
 
 ---
 
@@ -163,7 +163,7 @@ Los resultados se registran en la [sección 4 del informe](docs/informe-proyecto
 
 ### Pruebas de la Práctica 4 (antecedentes)
 
-Estas pruebas son de la Práctica 4: sesión en vivo del 22/11/2026 y pruebas automáticas del 23/11/2026. Usan la numeración de la P4, que no coincide con la del Proyecto Final; las pruebas del Proyecto Final están en la [sección 4 del informe](docs/informe-proyecto-final.md#4-pruebas-y-validaciones). El resultado es el que declara el informe entregado de la P4 ([matriz de cumplimiento en su repositorio](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/main/docs/informe-practica-4.md#51-matriz-de-cumplimiento)). La copia de [`docs/informe-practica-4.md`](docs/informe-practica-4.md) en este repositorio es anterior a esa sesión: sus tablas de resultados dicen "Pendiente de ejecución".
+Estas pruebas son de la Práctica 4: sesión en vivo del 22/11/2026 y pruebas automáticas del 23/11/2026. Usan la numeración de la P4, que no coincide con la del Proyecto Final; las pruebas del Proyecto Final están en la [sección 4 del informe](docs/informe-proyecto-final.md#4-pruebas-y-validaciones). El resultado es el que declara el informe entregado de la P4 ([matriz de cumplimiento en su repositorio](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#51-matriz-de-cumplimiento)). La copia de [`docs/informe-practica-4.md`](docs/informe-practica-4.md) en este repositorio es anterior a esa sesión: sus tablas de resultados dicen "Pendiente de ejecución".
 
 | ID (P4) | Qué verificó | Resultado declarado en la P4 | Evidencia |
 |---|---|---|---|
