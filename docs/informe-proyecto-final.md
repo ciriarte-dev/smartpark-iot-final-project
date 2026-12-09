@@ -222,7 +222,11 @@ El circuito de la P4 sigue vigente según el repositorio ([informe de la P4, §2
 - el SG90 se alimenta desde el pin 3V3 del ESP32;
 - no hay pulsador de reapertura del portal.
 
-<!-- PENDIENTE (Henry): confirmar el montaje final. 1) Alimentación del servo (fuente de 5 V propia, masa común y capacitor; O3). 2) Pulsador de reapertura del portal y su GPIO, si se agrega. 3) Foto del montaje final en docs/evidencias/montaje/. Si algo cambia: copia docs/diagrams/proyecto-final/03-circuito.excalidraw y su PNG. -->
+**Montaje de la P4** ([`foto-circuito-protoboard.jpeg`](evidencias/montaje/foto-circuito-protoboard.jpeg)): ESP32 alimentado por USB; HC-SR04 en la protoboard izquierda; IR y LEDs de las plazas en la derecha; LCD y servo cableados aparte. La LCD muestra el formato de texto anterior al actual (`Ocup:1 Libres:3`).
+
+<img src="evidencias/montaje/foto-circuito-protoboard.jpeg" alt="Montaje en protoboard de la Práctica 4" width="520">
+
+<!-- PENDIENTE (Henry, antes de las pruebas): confirmar el montaje final. 1) Alimentación del servo (fuente de 5 V propia, masa común y capacitor; O3). 2) Pulsador de reapertura del portal y su GPIO, si se agrega. 3) Foto del prototipo final en docs/evidencias/montaje/. Si algo cambia: copia en docs/diagrams/proyecto-final/03-circuito.excalidraw y su PNG. -->
 
 ### 2.4 Diagramas de clases
 
@@ -247,10 +251,20 @@ Fuente: [`04-clases-firmware.mmd`](diagrams/proyecto-final/04-clases-firmware.mm
 | Edge: indicación de plaza (E1) | [09](diagrams/09-secuencia-edge-plaza.png) | Sin cambios |
 | Edge: bloqueo de apertura (E2) | [10](diagrams/10-secuencia-edge-bloqueo.png) | Sin cambios |
 | Edge: apertura y cierre automáticos (E5, E6) | [15](diagrams/proyecto-final/15-secuencia-edge-automatica.png) | Nuevo |
+| Configuración de red por portal cautivo (RF16) | [17](diagrams/proyecto-final/17-secuencia-portal.png) | Nuevo (en 2.7) |
+| Vinculación usuario ↔ *Thing* con PIN (RF7–RF9) | [18](diagrams/proyecto-final/18-secuencia-vinculacion.png) | Nuevo: la P4 no tenía este diagrama |
 
 ![Apertura y cierre automáticos](diagrams/proyecto-final/15-secuencia-edge-automatica.png)
 
 Fuente: [`15-secuencia-edge-automatica.mmd`](diagrams/proyecto-final/15-secuencia-edge-automatica.mmd). Los movimientos de E5 y E6 llegan al histórico con `origin = edge` ([`noteAutomaticMotion()`](../src/AwsIoTManager.cpp#L88)). En la Nube no corre ninguna regla automática (2.6).
+
+**Vinculación con PIN** ([`18-secuencia-vinculacion.mmd`](diagrams/proyecto-final/18-secuencia-vinculacion.mmd)).
+
+![Vinculación con PIN](diagrams/proyecto-final/18-secuencia-vinculacion.png)
+
+- El administrador genera el PIN con [`generate()`](../lambda/administration/pairing_service.py#L20): comprueba que el *Thing* exista y guarda, en una transacción, la ventana del usuario (`PAIRUSER#…`, 3 intentos) y el PIN (`PAIR#…`), ambos con 300 s de vida.
+- [`authorize_code()`](../lambda/services/dynamodb_service.py#L60) descuenta un intento **antes** de comparar el PIN, así que un error nunca devuelve el intento.
+- [`save_binding()`](../lambda/services/dynamodb_service.py#L107) borra el PIN, guarda `userId → thingName` y consume la ventana en una sola transacción: el mismo PIN no sirve dos veces.
 
 ### 2.6 Lógica de control (Edge / Nube)
 
@@ -294,6 +308,12 @@ Alexa responde *"Solicité…"* porque la Lambda no espera al dispositivo. El re
 - **Validación antes de guardar:** el perfil se guarda solo si la red se conectó y tiene IP ([`saveConnectedProfile()`](../src/WifiProvisioning.cpp#L99-L113)). Una clave incorrecta no borra la red anterior.
 - **Reapertura sin reprogramar:** `WIFI_CONFIG`, o `WIFI_RESET CONFIRM` para borrar el perfil y abrir el portal.
 - **Portal no disponible:** sin una clave AP de 8 a 63 caracteres en `secrets.h`, el portal no se abre ([`openPortal()`](../src/WifiProvisioning.cpp#L75-L78)). Así nunca queda un punto de acceso abierto.
+
+**Secuencia de configuración** ([`17-secuencia-portal.mmd`](diagrams/proyecto-final/17-secuencia-portal.mmd)): del celular al primer GET del Shadow, con el caso de la clave incorrecta.
+
+![Configuración de red por portal cautivo](diagrams/proyecto-final/17-secuencia-portal.png)
+
+WiFiManager prueba la red elegida durante 10 s. Solo si se conecta llama a `saveConfigCallback`, que guarda el perfil ([`begin()`](../src/WifiProvisioning.cpp#L32), [L42](../src/WifiProvisioning.cpp#L42)). Con la clave incorrecta el portal sigue abierto y la red anterior queda intacta. Con la red guardada, la tarea de red reinicia los intentos, sincroniza la hora y conecta MQTT ([`networkStep()`](../src/AwsIoTManager.cpp#L189-L208), [`connectStep()`](../src/AwsIoTManager.cpp#L243-L281)).
 
 **Sesión AWS.** Fuente: [`14b-sesion-aws.mmd`](diagrams/proyecto-final/14b-sesion-aws.mmd).
 
@@ -403,6 +423,11 @@ El Proyecto Final no agrega Lambdas. El acceso de los reportes es un script loca
 
 Constantes en [`config.example.h`](../include/config.example.h#L97-L121). El Shadow guarda el **estado actual**, que es lo que consulta Alexa. El tópico del histórico guarda la **secuencia de cambios**, que es lo que necesitan los reportes. Con 30 ingresos por plaza al día y 40 movimientos de barrera, el histórico suma ≈ 570 eventos/día por Thing (costo en 5.7).
 
+**Por qué 30 s y 300 s.**
+- La skill acepta datos de hasta 180 s. Con un respaldo cada 30 s, `reported` se renueva 6 veces dentro de esa ventana, así que Alexa sigue respondiendo aunque se pierdan 5 publicaciones seguidas.
+- En la sesión de demo (60 min, `AWS_DEMO_MAX_CONNECTED_MS`) el respaldo suma 120 solicitudes, por debajo de las 800 ordinarias del día ([`config.example.h`](../include/config.example.h#L96-L103)).
+- La muestra del histórico cada 300 s da 288 puntos por día y Thing: alcanza para la cobertura de las páginas 4 y 6 de los reportes (2.13) sin llenar la tabla de lecturas repetidas.
+
 ### 2.12 Diseño de la skill de Alexa
 
 Invocación: **`parqueo inteligente`** (es-US), modelo [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json). El modelo no cambió respecto a la P4: 16 intents propios más `AMAZON.HelpIntent`, `CancelIntent`, `StopIntent` y `NavigateHomeIntent`.
@@ -451,6 +476,10 @@ La frecuencia de actualización se declara en RNF14.
 | 4 · Saturación (M3) | Minutos con el parqueo lleno, minutos con bloqueo activo, episodios de lleno, vehículos en la entrada con el parqueo lleno | Si la capacidad alcanza o hace falta ampliar | `ocupacion` + `muestras` (`disponibles`, `modo`, `vehiculo_detectado`) |
 | 5 · Permanencia (M4) | Permanencia media, mediana y P95 por plaza; rotación; últimas estancias | Tiempo máximo de estadía y tarifas por tramo | Pares `libre → ocupado → libre` de `ocupacion` |
 | 6 · Calidad de datos | Integridad por `bootId` / `seq`, latencia `receivedAt − occurredAt`, regularidad de las muestras | Confiar o no en los indicadores; detectar reinicios y pérdidas | `eventos` |
+
+![Página 4 del reporte: saturación](evidencias/proyecto-final/reportes/pagina-4.png)
+
+Página 4 (saturación) exportada del [PDF](../reports/powerbi/SmartPark_Reportes.pdf). Muestra los **datos de la P4** (84 eventos del 19 al 22 de noviembre); las 6 páginas están en 9.6. <!-- PENDIENTE (Isabella, con los datos de mañana): regenerar el reporte con los datos del Proyecto Final, exportar el PDF y reemplazar las capturas. -->
 
 **Límites del diseño.**
 - Las aperturas rechazadas no se cuentan en la página 4, porque el firmware no publica `order_rejected` (O6).
