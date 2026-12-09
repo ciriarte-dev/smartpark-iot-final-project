@@ -25,7 +25,7 @@
 - Histórico en AWS (regla de IoT, Lambda y DynamoDB): [docs/historial-aws-practica-4.md](docs/historial-aws-practica-4.md)
 - Skill de Alexa (intents y despliegue): [docs/alexa-practica-4.md](docs/alexa-practica-4.md)
 
-Antecedentes: el Proyecto Final extiende la Práctica 4 ([informe de la Práctica 4](docs/informe-practica-4.md), [repositorio de la Práctica 4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa)), que a su vez extiende la Práctica 3 ([repositorio de la Práctica 3](https://github.com/HenryRiveraM/smartpark-practica-3)).
+Antecedentes: el Proyecto Final extiende la Práctica 4 ([informe entregado de la Práctica 4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md) (commit `49b544f`), [copia local, anterior a la sesión de pruebas](docs/informe-practica-4.md), [repositorio de la Práctica 4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa)), que a su vez extiende la Práctica 3 ([repositorio de la Práctica 3](https://github.com/HenryRiveraM/smartpark-practica-3)).
 
 ---
 
@@ -50,9 +50,29 @@ Pines, adaptación de niveles y alimentación: [sección 2.3 del informe de la P
 
 ## Arquitectura
 
-![Arquitectura de SmartPark](docs/diagrams/02-arquitectura.png)
+![Arquitectura del Proyecto Final](docs/diagrams/proyecto-final/02-arquitectura.png)
 
-Hay dos flujos que solo se encuentran en AWS IoT Core: el de control (Alexa → `SmartParkAlexaBackend` → Shadow → ESP32) y el de histórico (ESP32 → `smartpark/<thingName>/history/v1` → regla `SmartParkHistoryIngest` → `SmartParkHistoryProcessor` → tabla `SmartParkHistory`). Los reportes leen el histórico fuera de AWS: `SmartParkHistory` → [`export_history.py`](reports/powerbi/export_history.py) (solo lectura) → CSV → Power BI. Descripción completa de la arquitectura de la Práctica 4 en la [sección 2.2 de su informe](docs/informe-practica-4.md#22-diagrama-de-arquitectura).
+Fuente: [`02-arquitectura.html`](docs/diagrams/proyecto-final/02-arquitectura.html). El sistema tiene tres flujos:
+
+- **Control:** Alexa → `SmartParkAlexaBackend` → Device Shadow → ESP32. La skill solo escribe en `desired`; el ESP32 aplica la orden con las reglas del Edge y confirma en `reported`.
+- **Histórico:** ESP32 → `smartpark/<thingName>/history/v1` → regla `SmartParkHistoryIngest` → `SmartParkHistoryProcessor` → tabla `SmartParkHistory`.
+- **Reportes (solo lectura):** `SmartParkHistory` → [`export_history.py`](reports/powerbi/export_history.py) → CSV → Power BI Desktop. El script usa un perfil AWS con `dynamodb:DescribeTable` y `dynamodb:Query` y nunca escribe en las tablas ni en el Shadow.
+
+Los flujos de control e histórico solo se encuentran en AWS IoT Core; el de reportes sale de AWS. Descripción completa en la [sección 2.2 del informe](docs/informe-proyecto-final.md#22-diagrama-de-arquitectura).
+
+## Diagramas
+
+Diagramas principales del Proyecto Final. La lista completa, con los diagramas de la Práctica 4 que no cambiaron, está en la [sección 9.5 del informe](docs/informe-proyecto-final.md#95-diagramas).
+
+| Diagrama | Imagen | Sección del informe |
+|---|---|---|
+| Bloques | [01-bloques](docs/diagrams/proyecto-final/01-bloques.png) | [2.1](docs/informe-proyecto-final.md#21-diagrama-de-bloques) |
+| Clases del firmware | [04-clases-firmware](docs/diagrams/proyecto-final/04-clases-firmware.png) | [2.4](docs/informe-proyecto-final.md#24-diagramas-de-clases) |
+| Arranque y configuración de la red WiFi | [14a-arranque-wifi](docs/diagrams/proyecto-final/14a-arranque-wifi.png) | [2.7](docs/informe-proyecto-final.md#27-arranque-y-configuración-de-red) |
+| Sesión AWS | [14b-sesion-aws](docs/diagrams/proyecto-final/14b-sesion-aws.png) | [2.7](docs/informe-proyecto-final.md#27-arranque-y-configuración-de-red) |
+| Estados del modo de control y de la barrera automática | [11-estados-control](docs/diagrams/proyecto-final/11-estados-control.png) · [11b-estados-barrera](docs/diagrams/proyecto-final/11b-estados-barrera.png) | [2.6](docs/informe-proyecto-final.md#26-lógica-de-control-edge--nube) |
+| Apertura y cierre automáticos en el Edge (E5, E6) | [15-secuencia-edge-automatica](docs/diagrams/proyecto-final/15-secuencia-edge-automatica.png) | [2.5](docs/informe-proyecto-final.md#25-diagramas-de-secuencia) |
+| Flujo de datos hacia los reportes | [16-flujo-reportes](docs/diagrams/proyecto-final/16-flujo-reportes.png) | [2.13](docs/informe-proyecto-final.md#213-diseño-de-reportes-y-dashboards) |
 
 ## Funcionalidades principales
 
@@ -89,7 +109,7 @@ cp include/secrets.example.h include/secrets.h
 
 Primera configuración de red: al encender sin una red guardada, el ESP32 abre el punto de acceso `SmartPark-Config`. Desde el celular, conéctate a ese punto de acceso con la clave de `WIFI_CONFIG_AP_PASSWORD`; si el aviso del portal no aparece, abre `http://192.168.4.1/`. Elige una red de 2,4 GHz e ingresa su contraseña. El ESP32 guarda la red solo si logra conectarse y la recuerda tras reiniciar. Si la red guardada falla, el portal se vuelve a ofrecer. Detalles y pasos de validación: [docs/rf16-wifimanager.md](docs/rf16-wifimanager.md).
 
-Recursos de AWS, plantillas de políticas y permisos: [sección 3.2 del informe de la Práctica 4](docs/informe-practica-4.md#32-configuraciones-en-aws-y-permisos-asignados). Configuración de la skill: [sección 3.3 del informe de la Práctica 4](docs/informe-practica-4.md#33-configuraciones-en-alexa).
+Recursos de AWS, plantillas de políticas y permisos: [sección 3.3 del informe](docs/informe-proyecto-final.md#33-configuraciones-de-aws-y-permisos). Configuración de la skill: [sección 3.4 del informe](docs/informe-proyecto-final.md#34-configuraciones-de-alexa).
 
 ## Compilar, cargar y probar
 
@@ -117,7 +137,47 @@ python -m unittest discover -s reports/powerbi -v    # exportación de reportes
 
 En Windows, las pruebas de las Lambdas necesitan `PYTHONUTF8=1` para leer el modelo de Alexa. Empaquetado de las Lambdas: `sh scripts/build.sh` desde `lambda/` ([`lambda/README.md`](lambda/README.md)).
 
-Las salidas guardadas en [`docs/evidencias/pruebas-automaticas/`](docs/evidencias/pruebas-automaticas/) corresponden a la ejecución de la Práctica 4 ([sección 4.5 de su informe](docs/informe-practica-4.md#45-pruebas-automáticas)). El plan de pruebas del Proyecto Final y sus resultados se registran en la [sección 4 del informe](docs/informe-proyecto-final.md#4-pruebas-y-validaciones), junto con la evidencia correspondiente.
+Plan de pruebas, resultados y salidas guardadas: sección [Pruebas](#pruebas).
+
+## Pruebas
+
+### Plan del Proyecto Final
+
+Las pruebas en vivo se hacen en una sesión de cuatro bloques ([sección 4.1 del informe](docs/informe-proyecto-final.md#41-plan-de-pruebas-y-hojas-de-registro)). Cada bloque tiene su hoja de registro, y la [checklist](docs/evidencias/hojas-registro/checklist-sesion-pruebas.md) reúne la preparación, el orden y los avisos de la sesión.
+
+| Bloque | Pruebas | Qué verifica | Hoja |
+|---|---|---|---|
+| 1 · Ventana de 30 min sin cortes | PF-01 a PF-04, PNF-01 | Skill y vinculación (RF4–RF9, RF14); barrera por voz y tiempo de respuesta (RF3, RF5, RF6, RF12, RNF4); reglas E1–E6 (RF13, RNF3, RNF9); almacenamiento, latencia e integridad por `eventId` (RF10–RF12, RNF5, RNF7, RNF8); estabilidad y exactitud del HC-SR04 (RNF1, RNF2) | [bloque 1](docs/evidencias/hojas-registro/bloque-1-ventana-30min.md) |
+| 2 · Portal | PF-05 | Configuración de red con el portal cautivo: 10 configuraciones, clave incorrecta, red ausente, persistencia tras reiniciar, reapertura y borrado (RF16, RNF13) | [bloque 2](docs/evidencias/hojas-registro/bloque-2-portal.md) |
+| 3 · Cortes de red | PF-06 | 10 cortes de 45 s: reconexión, `desired` aplicado al volver, E5 y E6 sin red, cola del histórico y orden vencida (E4) (RF3, RF13, RNF6, RNF10) | [bloque 3](docs/evidencias/hojas-registro/bloque-3-cortes.md) |
+| 4 · Reportes | PF-07 | 10 ciclos de exportar y **Actualizar** en Power BI; filtros por Thing y fechas; orígenes de las aperturas; permiso de solo lectura (RF17, RF18, RNF14) | [bloque 4](docs/evidencias/hojas-registro/bloque-4-reportes.md) |
+
+Las pruebas automáticas PA-01 a PA-03 se repiten sobre el código final. Condiciones de la sesión:
+
+- Cada tiempo se mide al menos 10 veces y se informa con media y máximo, en décimas de segundo (video de ≥ 30 fps con el reloj del PC en cuadro, o log serie con hora).
+- Todo se mide sobre el objeto físico.
+- La integridad del almacenamiento se comprueba por `eventId` (`bootId-seq`): cada evento publicado debe estar en `SmartParkHistory`.
+- Logs, exportaciones, videos y capturas se suben al repositorio, en `docs/evidencias/proyecto-final/`.
+
+Los resultados se registran en la [sección 4 del informe](docs/informe-proyecto-final.md#4-pruebas-y-validaciones) y el estado de cada requerimiento en la [matriz de cumplimiento (5.1)](docs/informe-proyecto-final.md#51-matriz-de-cumplimiento).
+
+### Pruebas de la Práctica 4 (antecedentes)
+
+Estas pruebas son de la Práctica 4: sesión en vivo del 22/11/2026 y pruebas automáticas del 23/11/2026. Usan la numeración de la P4, que no coincide con la del Proyecto Final; las pruebas del Proyecto Final están en la [sección 4 del informe](docs/informe-proyecto-final.md#4-pruebas-y-validaciones). El resultado es el que declara el informe entregado de la P4 ([matriz de cumplimiento en su repositorio](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#51-matriz-de-cumplimiento)). La copia de [`docs/informe-practica-4.md`](docs/informe-practica-4.md) en este repositorio es anterior a esa sesión: sus tablas de resultados dicen "Pendiente de ejecución".
+
+| ID (P4) | Qué verificó | Resultado declarado en la P4 | Evidencia |
+|---|---|---|---|
+| PF-02 | Apertura y cierre por voz (3 y 3) contrastados con `desired.barrera`; consultas de distancia, vehículo y estado de la barrera | ✅ Cumple: 6/6 órdenes dejaron `desired.barrera` en el valor pedido | [`Abrir-Cerrar.mp4`](docs/evidencias/pruebas/PF-02/Abrir-Cerrar.mp4), [`pf02.md`](docs/evidencias/pruebas/PF-02/pf02.md) |
+| PNF-03 | Tiempo desde la orden por voz hasta el fin del movimiento del servo, con cronómetro (10 mediciones, RNF4) | ❌ No cumple: mín 1 s, promedio 1,9 s, máx 4 s; 9/10 ≤ 3,0 s; tiempos en segundos enteros | [`registro-no-funcionales.md`](docs/evidencias/pruebas/PNF-01/registro-no-funcionales.md) |
+| PF-06 | Bloqueo de apertura (E2) con las 4 plazas ocupadas en `automatico` | ⚠️ Cumple parcial: LCD `APERTURA BLOQ.` con 0 libres y apertura aceptada con 1 libre; el rechazo de la orden no quedó filmado | [`PF-06/cuadros/`](docs/evidencias/pruebas/PF-06/cuadros/), [`Abrir.mp4`](docs/evidencias/pruebas/PF-06/Abrir.mp4) |
+| PF-07 | Antirrebote por voz: consulta, ajuste a 200 y 120 ms y rechazo de 1001 ms sin escribir el Shadow; consultas de plazas y modo | ✅ Cumple | [`PF-07/README.md`](docs/evidencias/pruebas/PF-07/README.md), [`Antirrebote1001ms.mp4`](docs/evidencias/pruebas/PF-07/Antirrebote1001ms.mp4) |
+| PNF-04 | Respuesta del Edge, IR → LED, medida cuadro a cuadro sobre el video de la sesión (RNF9) | ✅ Cumple: máx 0,167 s en 4 ocupaciones (criterio ≤ 0,3 s); con el criterio de inicio más conservador, 0,300 s, en el límite | [`mediciones.csv`](docs/evidencias/pruebas/PNF-04/mediciones.csv), [`PNF-04/cuadros/`](docs/evidencias/pruebas/PNF-04/cuadros/) |
+| PNF-05 | Integridad del almacenamiento reconstruida con la secuencia del `eventId` (RNF7) | ❌ No cumple: M/N = 48/61 (78,7 %), criterio ≥ 99 % | [`historial-resultados.md`](docs/evidencias/analisis/historial-resultados.md#integridad-reconstruida-por-número-de-secuencia) |
+| PA-01 | Compilación del firmware (`pio run`) | ✅ SUCCESS; RAM 15,2 %, Flash 73,7 % | [`pio-run.txt`](docs/evidencias/pruebas-automaticas/pio-run.txt) |
+| PA-02 | Firmware con dobles en el host y contrato firmware → Lambda | ✅ 6/6 suites PASS; 12 cargas del firmware aceptadas por la Lambda | [`host-tests.txt`](docs/evidencias/pruebas-automaticas/host-tests.txt) |
+| PA-03 | Lambdas (vinculación, skill, modelo de Alexa, sesión e histórico) | ✅ 108/108 OK | [`lambda-unittest.txt`](docs/evidencias/pruebas-automaticas/lambda-unittest.txt) |
+
+Las salidas guardadas en [`docs/evidencias/pruebas-automaticas/`](docs/evidencias/pruebas-automaticas/) siguen siendo de la Práctica 4: se generaron el 2026-11-23 sobre el commit `b6f1c5e`. Para el Proyecto Final se vuelven a ejecutar sobre el código final ([sección 4.5 del informe](docs/informe-proyecto-final.md#45-pruebas-automáticas)).
 
 ## Reportes
 

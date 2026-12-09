@@ -727,7 +727,7 @@ Muestra de ítems de `SmartParkHistory` (uno por tipo de evento): <!-- PENDIENTE
 
 ### 5.7 Costo ampliado
 
-Escenario de la P4: un Thing, 30 días con conexión continua (cota superior), con las frecuencias del código (2.11) y las tarifas de `us-east-1` verificadas el 2026-11-21 ([informe de la P4, §5.6](informe-practica-4.md#56-costo-mensual-estimado)).
+Escenario de la P4: un Thing, 30 días con conexión continua (cota superior), con las frecuencias del código (2.11) y las tarifas de `us-east-1` verificadas el 2026-11-21 ([informe de la P4, §5.6](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#56-costo-mensual-estimado)).
 
 | Componente | Uso mensual | Costo sin capa gratuita (USD) |
 |---|---|---|
@@ -742,7 +742,7 @@ Ampliar los reportes no cambia el costo: leer el histórico una vez al día cues
 
 ## 6. Atención de observaciones de la Práctica 4 (RF19)
 
-O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16). A1–A4 son acciones que el informe de la P4 prometió en [§5.5](informe-practica-4.md#55-desviaciones-y-observaciones) y [§7.1](informe-practica-4.md#71-cambios-técnicos-sobre-la-implementación-actual) y que ninguna observación cubre. Las promesas de [§4.4](informe-practica-4.md#44-análisis-de-fallas-y-correcciones) quedan dentro de O3 y O12. Estado verificado en el código de `main` (`a6c51fe`).
+O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16). A1–A4 son acciones que el informe de la P4 prometió en [§5.5](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#55-desviaciones-y-observaciones) y [§7.1](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#71-cambios-técnicos-sobre-la-implementación-actual) y que ninguna observación cubre. Las promesas de [§4.4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#44-análisis-de-fallas-y-correcciones) quedan dentro de O3 y O12. Estado verificado en el código de `main` (`a6c51fe`).
 
 | ID | Observación de la P4 | Acción realizada (o justificación) | Evidencia | Responsable | Estado |
 |---|---|---|---|---|---|
@@ -782,7 +782,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 Las observaciones pendientes de la sección 6 no se repiten aquí.
 
 **Montaje.**
-- Alimentar el SG90 con una fuente de 5 V propia, con masa común y un capacitor junto al servo. Agregar un divisor de voltaje en el ECHO del HC-SR04 y un traductor de nivel en la I²C de la LCD ([informe de la P4, §7.5](informe-practica-4.md#75-montaje-eléctrico-para-una-versión-real)).
+- Alimentar el SG90 con una fuente de 5 V propia, con masa común y un capacitor junto al servo. Agregar un divisor de voltaje en el ECHO del HC-SR04 y un traductor de nivel en la I²C de la LCD ([informe de la P4, §7.5](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#75-montaje-eléctrico-para-una-versión-real)).
 - Agregar un pulsador de reapertura del portal accesible en la carcasa, para cambiar de red sin USB.
 - Usar una barrera con final de carrera: hoy la posición es una estimación por tiempo. Agregar un sensor de seguridad bajo el brazo, porque el HC-SR04 solo ve la zona de entrada.
 
@@ -819,6 +819,7 @@ Las observaciones pendientes de la sección 6 no se repiten aquí.
 ### 9.2 Referencias
 
 - Enunciado del Proyecto Final: [`Proyecto_final.md`](../Proyecto_final.md). Informe de la Práctica 4: [`informe-practica-4.md`](informe-practica-4.md).
+- Informe entregado de la Práctica 4: [`informe-practica-4.md` en el commit `49b544f`](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md). La copia local de [`informe-practica-4.md`](informe-practica-4.md) es anterior a la sesión de pruebas del 22-Nov; los resultados, fallas, desviaciones, costo y recomendaciones de la P4 se citan del informe entregado.
 - AWS IoT Device Shadow: <https://docs.aws.amazon.com/iot/latest/developerguide/iot-device-shadows.html>
 - Reglas de AWS IoT: <https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html>
 - DynamoDB, consultas con condición de clave: <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.KeyConditionExpressions.html>
