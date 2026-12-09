@@ -22,11 +22,13 @@
 
 **Fecha de entrega:** 10-Dic-2026
 
-**Commit evaluado:** <!-- PENDIENTE: hash del último commit de main antes de la entrega. Lo aporta Carlos en la pasada final (Sesión 6). -->
+**Commit evaluado:** <!-- PENDIENTE (Carlos, en la entrega): hash del último commit de main antes de la entrega. -->
 
 **Convención de estados:** ✅ Cumple · ⚠️ Cumple parcialmente · ❌ No cumple · 🔬 Verificado solo con prueba automática · ⬜ No verificado · — No aplica.
 
-**Informe anterior:** [Práctica 4](informe-practica-4.md) (base de este informe; no se modifica).
+**Informe anterior:** [Práctica 4, informe entregado (`49b544f`)](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md). La copia local [`informe-practica-4.md`](informe-practica-4.md) es anterior a su sesión de pruebas y no se modifica (9.2).
+
+**Verificación contra el enunciado:** [9.7](#97-verificación-contra-el-enunciado).
 
 ---
 
@@ -78,7 +80,18 @@
 - El SG90 no tiene realimentación: la posición de la barrera es una estimación por tiempo (`SERVO_TRAVEL_MS = 700` ms, [`config.example.h`](../include/config.example.h#L62)).
 - La barrera no es un dispositivo de seguridad. Si el HC-SR04 detecta un vehículo durante un cierre automático, la barrera se vuelve a abrir ([`AutomaticBarrier.h`](../include/AutomaticBarrier.h#L58)). Aun así, el sensor solo ve la zona de entrada, no el espacio bajo el brazo.
 - Para limitar el consumo de AWS en la demo, la conexión se corta tras 60 min conectados acumulados (`AWS_DEMO_MAX_CONNECTED_MS`, [`config.example.h`](../include/config.example.h#L103)). El control local sigue activo.
-- Todo el montaje opera a 5 V y 3,3 V (≤ 12 V DC). <!-- PENDIENTE: confirmar con el grupo si el servo ya tiene fuente de 5 V propia con masa común y capacitor (O3). Hoy no se puede comprobar en el repositorio. -->
+
+**Restricciones del enunciado (§2).**
+
+| Restricción | Cumplimiento |
+|---|---|
+| LEDs no como únicos actuadores | Servo SG90 (barrera) y LCD 16×2, además de los 8 LEDs (1.2) |
+| Uso justificado del ultrasónico | El HC-SR04 detecta el vehículo en la barrera y decide E3, E5 y E6; los IR no ven la entrada (1.2) |
+| Actuadores a ≤ 12 V DC | Única alimentación: USB de 5 V. El pin 5V/VIN alimenta la LCD y el HC-SR04; el pin 3V3, los IR y el servo; los LEDs, los GPIO a 3,3 V (2.3) |
+| Vinculación usuario ↔ *Thing* | PIN temporal de 300 s y 3 intentos (RF7–RF9, diagrama 18 en 2.5) |
+| Seguridad de la P4 | TLS mutuo X.509, sin secretos en el repositorio, mínimo privilegio en las plantillas (3.3) |
+
+<!-- PENDIENTE (Henry, antes de las pruebas): confirmar si el servo pasa a una fuente de 5 V propia con masa común y capacitor (O3) y actualizar la fila de ≤ 12 V DC. -->
 
 ### 1.2 Justificación de los objetos, sensores y actuadores
 
@@ -92,7 +105,7 @@
 | LED rojo + LED verde | 8 (2 por plaza) | Indicación local de ocupación | El conductor ve desde la entrada qué plaza está libre. Ambos apagados indica `desconocido`. | LED RGB (más pines o un driver). |
 | LCD 16×2 con PCF8574 | 1 | Plazas libres y ocupadas; `APERTURA BLOQ.` o `PARQUEO LLENO` | Explica en el sitio el motivo de un bloqueo, también sin conexión. El módulo I²C usa 2 GPIO. | Solo LEDs (no explican el bloqueo). |
 
-**Reapertura del portal.** Hoy el portal se vuelve a abrir por Serial (USB) con `WIFI_CONFIG` o `WIFI_RESET CONFIRM` ([`main.cpp`](../src/main.cpp#L117-L119)), o se abre solo cuando falla la red guardada ([`WifiProvisioning::step()`](../src/WifiProvisioning.cpp#L133-L137)). El firmware no tiene un pulsador. <!-- PENDIENTE: el grupo decide si agrega un pulsador de reapertura (lo sugiere RF16 y lo pide la rúbrica del prototipo). Si se agrega: fila en esta tabla, GPIO y diagrama de circuito (Henry: firmware; montaje: grupo). Si no: justificar aquí. -->
+**Reapertura del portal.** Hoy el portal se vuelve a abrir por Serial (USB) con `WIFI_CONFIG` o `WIFI_RESET CONFIRM` ([`main.cpp`](../src/main.cpp#L117-L119)), o se abre solo cuando falla la red guardada ([`WifiProvisioning::step()`](../src/WifiProvisioning.cpp#L133-L137)). El firmware no tiene un pulsador: RF16 lo da como ejemplo, no como obligación, y el mecanismo documentado no exige reprogramar. <!-- PENDIENTE (Henry, antes de las pruebas): si se agrega el pulsador de reapertura, sumar su fila a esta tabla, el GPIO en 2.3 y el código en 3.2; si no, esta justificación queda como definitiva. -->
 
 ### 1.3 Requerimientos funcionales
 
@@ -164,7 +177,7 @@ RNF1–RNF12 vienen de la P4. Se actualizan para cumplir las condiciones de §2.
 | RF2 | `AwsIoTManager::report()` | 2.5, 2.8, 2.11 | PF-01, PF-04, PA-02 |
 | RF3 | `AwsIoTManager::applyDesired()` / `applyPending()` | 2.5, 2.8 | PF-02, PF-06, PA-02 |
 | RF4–RF6 | `sensor_handlers`, `barrier_handlers`, `ShadowService` | 2.4, 2.5, 2.12 | PF-01, PF-02, PA-03 |
-| RF7–RF9 | `binding_handlers`, `DynamoDBService`, `SmartParkPairingAdmin` | 2.2, 2.9, 2.12 | PF-01, PA-03 |
+| RF7–RF9 | `binding_handlers`, `DynamoDBService`, `SmartParkPairingAdmin` | 2.2, 2.5 (18), 2.9, 2.12 | PF-01, PA-03 |
 | RF10 | `HistoryPublisher`, regla `SmartParkHistoryIngest` | 2.2, 2.5, 2.10 | PF-04, PA-02 |
 | RF11 | `history_lambda_function.validate_event()` | 2.5, 2.9 | PF-04, PA-03 |
 | RF12 | `HistoryPublisher::observeBarrier()`, `validate_barrier()` | 2.5 | PF-02, PF-04, PA-03 |
