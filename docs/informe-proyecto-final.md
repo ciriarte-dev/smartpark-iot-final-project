@@ -935,7 +935,9 @@ Las observaciones pendientes de la sección 6 no se repiten aquí.
 | Hojas de registro y checklist | [`evidencias/hojas-registro/`](evidencias/hojas-registro/) |
 | Logs serie, exportaciones de DynamoDB y CloudWatch, videos y capturas | `docs/evidencias/proyecto-final/` <!-- PENDIENTE (Isabella): crear y subir tras la sesión de pruebas. --> |
 | Salidas de las pruebas automáticas | [`evidencias/proyecto-final/pruebas-automaticas/`](evidencias/proyecto-final/pruebas-automaticas/); las de la P4 en [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/) |
-| Foto del montaje | [`evidencias/montaje/`](evidencias/montaje/) <!-- PENDIENTE (Henry): foto del montaje final. --> |
+| Foto del montaje | [Montaje de la P4](evidencias/montaje/foto-circuito-protoboard.jpeg) (2.3) <!-- PENDIENTE (Henry, antes de las pruebas): foto del prototipo final en docs/evidencias/montaje/. --> |
+| Muestra de datos de DynamoDB | P4: [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv), [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (5.3) |
+| Capturas del reporte | [`evidencias/proyecto-final/reportes/`](evidencias/proyecto-final/reportes/) (9.6) |
 | Evidencias de la P4 | [`evidencias/pruebas/`](evidencias/pruebas/) |
 
 ### 9.4 Configuraciones exportadas
@@ -966,10 +968,77 @@ Las observaciones pendientes de la sección 6 no se repiten aquí.
 | 14a, 14b | Red WiFi y sesión AWS | [14a](diagrams/proyecto-final/14a-arranque-wifi.png) · [14b](diagrams/proyecto-final/14b-sesion-aws.png) | [`14a.mmd`](diagrams/proyecto-final/14a-arranque-wifi.mmd) · [`14b.mmd`](diagrams/proyecto-final/14b-sesion-aws.mmd) |
 | 15 | Apertura y cierre automáticos | [PNG](diagrams/proyecto-final/15-secuencia-edge-automatica.png) | [`.mmd`](diagrams/proyecto-final/15-secuencia-edge-automatica.mmd) |
 | 16 | Flujo de datos hacia los reportes | [PNG](diagrams/proyecto-final/16-flujo-reportes.png) | [`.mmd`](diagrams/proyecto-final/16-flujo-reportes.mmd) |
+| 17 | Configuración de red por portal cautivo | [PNG](diagrams/proyecto-final/17-secuencia-portal.png) | [`.mmd`](diagrams/proyecto-final/17-secuencia-portal.mmd) |
+| 18 | Vinculación con PIN | [PNG](diagrams/proyecto-final/18-secuencia-vinculacion.png) | [`.mmd`](diagrams/proyecto-final/18-secuencia-vinculacion.mmd) |
 
 ### 9.6 Reportes
 
 - Reporte: [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix) y su exportación en [PDF](../reports/powerbi/SmartPark_Reportes.pdf).
 - Modelo y páginas: [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md); diccionario de datos: [`diccionario.md`](../reports/powerbi/diccionario.md).
 
-<!-- PENDIENTE (Isabella): reemplazar el PDF por la versión con los datos del Proyecto Final y agregar las capturas de las 6 páginas en docs/evidencias/proyecto-final/PF-07/. -->
+- Capturas de las 6 páginas, exportadas del PDF con los **datos de la P4** (84 eventos, 19 al 22 de noviembre):
+
+| Página | Captura |
+|---|---|
+| 1 · Resumen ejecutivo | [pagina-1.png](evidencias/proyecto-final/reportes/pagina-1.png) |
+| 2 · Ocupación por plaza y hora | [pagina-2.png](evidencias/proyecto-final/reportes/pagina-2.png) |
+| 3 · Barrera por origen | [pagina-3.png](evidencias/proyecto-final/reportes/pagina-3.png) |
+| 4 · Saturación | [pagina-4.png](evidencias/proyecto-final/reportes/pagina-4.png) |
+| 5 · Permanencia | [pagina-5.png](evidencias/proyecto-final/reportes/pagina-5.png) |
+| 6 · Calidad de datos | [pagina-6.png](evidencias/proyecto-final/reportes/pagina-6.png) |
+
+<!-- PENDIENTE (Isabella, con los datos de mañana): regenerar el reporte con los datos del Proyecto Final, reemplazar el PDF y las 6 capturas. -->
+
+### 9.7 Verificación contra el enunciado
+
+Cada exigencia de [`Proyecto_final.md`](../Proyecto_final.md) y dónde se cumple. ✅ en el informe o el repositorio · ⚠️ parcial · ⬜ depende de la sesión de pruebas.
+
+| Fuente | Exigencia | Dónde | Estado | Qué falta |
+|---|---|---|---|---|
+| §2 | Objeto inteligente con sensores y actuadores, *Thing* y Shadow | 1.1, 1.2, 2.8 | ✅ | — |
+| §2 | Red parametrizable con portal WiFiManager | RF16: 1.3, 2.7, 3.2 | ✅ | Pulsador opcional (D3) |
+| §2 | Skill en el simulador y Lambda backend | 2.12, 3.4, 2.10 | ✅ | — |
+| §2 | Reglas de IoT + Lambda + DynamoDB | 2.9, 2.10 | ✅ | — |
+| §2 | Reportes con datos reales del prototipo | RF17: 2.13, 9.6 | ⚠️ | Hoy con datos de la P4 (Isabella) |
+| §2 | Prototipo | 2.3 | ⚠️ | Foto del prototipo final (Henry) |
+| §2 | LEDs no únicos, ultrasónico justificado, ≤ 12 V DC | 1.1 (restricciones), 1.2 | ✅ | Fuente del servo (O3) |
+| §2.1 | RF1–RF15 de las prácticas | 1.3, 1.5 | ✅ diseño · ⬜ medición | 5.1 |
+| §2.1 | RF16 portal, persistencia y reapertura | 1.3, 2.7, 3.2, PF-05 | ✅ diseño · ⬜ medición | 4.2 |
+| §2.1 | RF17 filtros por *Thing* y fecha, indicadores | 2.13, PF-07 | ✅ diseño · ⬜ medición | Datos del Proyecto Final |
+| §2.1 | RF18 flujo documentado y frecuencia | 1.3, 2.13, 3.5, RNF14 | ✅ | Confirmar la frecuencia (Isabella) |
+| §2.1 | RF19 tabla de observaciones | 6 | ⚠️ | 16 filas pendientes |
+| §2.2 | Estabilidad ≥ 30 min | RNF1, PNF-01 | ⬜ | Sesión de pruebas |
+| §2.2 | Configuración de red: tiempo, clave incorrecta, red ausente | RNF13, PF-05 | ⬜ | Sesión de pruebas |
+| §2.2 | Actualidad de los reportes | RNF14, PF-07 | ⬜ | Sesión de pruebas |
+| §2.2 | Costo ampliado (herramienta y acceso a datos) | RNF11, 5.7 | ✅ cálculo | Licencia de Power BI (Isabella) |
+| §2.2 | ≥ 10 repeticiones con media y máximo | 1.4, 4.1, 4.3 | ✅ plan · ⬜ datos | — |
+| §2.2 | Integridad por identificador | RNF7, 4.1, 5.3 | ✅ plan · ⬜ datos | A1 (Henry) |
+| §2.2 | Objeto físico; lo no medido es "No verificado" | 4.1 | ✅ | — |
+| §2.2 | Evidencias en el repositorio | 9.3 | ⚠️ | Subir las de la sesión (Isabella) |
+| §2.2 | Código legible, modular, POO, Lambdas por responsabilidad | 3.1 | ✅ | — |
+| §2.2 | Mínimo privilegio aplicado o justificado | 3.3 | ⚠️ | Políticas de la consola (O4, Henry) |
+| §3.2 | Caso de uso final y ampliación | 1.1 | ✅ | — |
+| §3.2 | RF1–RF19 y RNF con valores medibles | 1.3, 1.4 | ✅ | — |
+| §3.2 | Diagramas de la P4 actualizados: bloques, arquitectura, circuito, clases, secuencia, lógica de control | 2.1–2.6 | ✅ | Circuito si cambia el montaje (Henry) |
+| §3.2 | Arranque y configuración de red | 2.7 (14a, 14b, 17) | ✅ | — |
+| §3.2 | Diseño de reportes: indicador → decisión → patrón → flujo | 2.13, 2.9 | ✅ | — |
+| §3.2 | Implementación del portal y de los reportes | 3.2, 3.5 | ✅ | — |
+| §3.2 | Pruebas con las condiciones de §2.2 | 4.1–4.5 | ✅ plan · ⬜ datos | 4.2–4.4 |
+| §3.2 | Indicadores obtenidos en los reportes | 5.4 | ⬜ | Datos de la sesión |
+| §3.2 | Conclusiones, recomendaciones y anexos | 7, 8, 9 | ⚠️ | Conclusiones medidas |
+| §3.2 | Sin notas pendientes en la versión final | Todo el informe | ⬜ | Quitar los `PENDIENTE` en la entrega |
+| §4.2 | Especificación completa del Shadow | 2.8 | ✅ | — |
+| §4.2 | Diseño de las reglas de AWS IoT | 2.10 | ✅ | — |
+| §4.2 | Modelo de DynamoDB coherente con los patrones de acceso | 2.9 | ✅ | — |
+| §4.2 | Diseño de la skill | 2.12, 18 en 2.5 | ✅ | — |
+| §4.2 | Edge / Nube, frecuencia de reporte y herramienta justificadas | 2.6, 2.11, 2.13 | ✅ | — |
+| §4.2 | Sin secretos expuestos | 3.3 | ⚠️ | Endpoint en la plantilla (O13, Henry) |
+| §4.2 | Frases de la skill, portal, almacenamiento, cada regla y reportes en las pruebas | 4.1 (cobertura) | ✅ plan · ⬜ datos | — |
+| §4.2 | Análisis de errores | 4.4 | ✅ guía · ⬜ fichas | Fichas de la sesión |
+| §4.2 | Análisis crítico Edge / Nube y de las decisiones | 5.5, 2.13 | ⚠️ | Tiempos del Proyecto Final |
+| §5 | Modelo de la skill, política IoT, regla SQL y acción, roles IAM, tabla, plantilla del objeto | 9.4 | ✅ | — |
+| §5 | Configuración del acceso a datos de los reportes | 3.5, 9.4 | ⚠️ | Plantilla de la política de solo lectura (O4, Henry) |
+| §5 | Reportes: archivo, PDF y capturas | 9.6 | ⚠️ | Regenerar con datos del Proyecto Final (Isabella) |
+| §5 | Fotos del prototipo y evidencias de las pruebas | 9.3 | ⚠️ | Foto final (Henry); evidencias de la sesión (Isabella) |
+| §5 | Muestra de los datos almacenados en DynamoDB | 5.3, 9.3 | ⚠️ | Muestra de la sesión (Isabella) |
+| §5 | Commits de cada integrante con su cuenta | O14 | ⬜ | Resumen de commits en la entrega (Carlos) |
