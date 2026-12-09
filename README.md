@@ -187,7 +187,7 @@ Ejecutadas el 2026-12-08 sobre el commit `1cdce`, sin cambios locales en el cód
 | PA-02 | Firmware con dobles y contrato del histórico | 9/9 suites PASS; 14 cargas del firmware aceptadas por la Lambda | [`host-tests.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/host-tests.txt) |
 | PA-03 | Lambdas y exportador de reportes | Lambdas 108/108 OK · exportador 8/8 OK (en Windows, con `tzdata` instalado) | [`lambda-unittest.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/lambda-unittest.txt), [`powerbi-unittest.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt) |
 
-Las salidas de la Práctica 4 (2026-11-23, commit `b6f1c5e`) quedan como antecedente en [`docs/evidencias/pruebas-automaticas/`](docs/evidencias/pruebas-automaticas/).
+Las salidas de la Práctica 4 (2026-11-23, commit `ad5d377`) quedan como antecedente en [`docs/evidencias/pruebas-automaticas/`](docs/evidencias/pruebas-automaticas/).
 
 ## Reportes
 
