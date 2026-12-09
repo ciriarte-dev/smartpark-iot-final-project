@@ -771,7 +771,7 @@ Frente a la P4 (PA-02 6/6, PA-03 108/108): las Lambdas siguen en 108/108; PA-02 
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
 
-Muestra de ítems de `SmartParkHistory` (uno por tipo de evento): <!-- PENDIENTE (Isabella): enlazar la exportación de DynamoDB de la sesión en docs/evidencias/proyecto-final/PF-04/. -->
+**Muestra de datos almacenados.** Antecedente de la P4: [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv) (50 ítems: 8 `sample`, 40 `occupancy_changed` y 2 `barrier_changed`) y [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (38 `barrier_changed`), exportados de la consola de DynamoDB. <!-- PENDIENTE (Isabella, con los datos de mañana): enlazar la exportación de la sesión en docs/evidencias/proyecto-final/PF-04/ y copiar aquí un ítem por tipo de evento. -->
 
 ### 5.4 Indicadores obtenidos en los reportes
 
@@ -788,12 +788,17 @@ Muestra de ítems de `SmartParkHistory` (uno por tipo de evento): <!-- PENDIENTE
 
 ### 5.5 Análisis de la decisión Edge / Nube
 
-| Regla | Tiempo medido en el Edge | Camino equivalente en la Nube | ¿Funciona sin red? |
-|---|---|---|---|
-| E1 IR → LED | | Shadow → regla → Lambda → `desired` → `delta` | Sí (Edge) / No (Nube) |
-| E5 apertura automática | | ídem | Sí / No |
-| E6 cierre automático | | ídem | Sí / No |
-| E2 / E3 bloqueos | | ídem | Sí / No |
+| Regla | Edge, P4 (informe entregado) | Edge, Proyecto Final | Camino equivalente en la Nube | ¿Funciona sin red? |
+|---|---|---|---|---|
+| E1 IR → LED | Máx 0,167 s en 4 ocupaciones (PNF-04) | | Shadow → regla → Lambda → `desired` → `delta` | Sí (Edge) / No (Nube) |
+| E5 apertura automática | — (regla nueva) | | ídem | Sí / No |
+| E6 cierre automático | — (regla nueva) | | ídem | Sí / No |
+| E2 / E3 bloqueos | Bloqueo visto en la LCD; sin tiempo medido | | ídem | Sí / No |
+
+**Análisis con los datos de la P4** ([§5.1](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#51-matriz-de-cumplimiento) y [§5.4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#54-análisis-de-la-decisión-edge--nube) del informe entregado).
+- **Tiempo.** Una decisión en el Edge tardó como máximo 0,167 s. Una orden de voz, que recorre Alexa → Lambda → Shadow → ESP32, tardó 1,9 s de media y hasta 4 s medidos con cronómetro. Una regla en la Nube tendría que recorrer un camino parecido (Shadow → regla → Lambda → `desired` → `delta`), así que cada decisión pasaría de décimas de segundo a segundos. Para E5 eso es un conductor esperando frente a la barrera.
+- **Disponibilidad.** En la P4 la reconexión tardó de 1 a 4 min. Con las reglas en la Nube, la barrera quedaría sin control durante cada corte. En el Edge, E1–E6 no dependen de la red (RNF10).
+- **Costo de la decisión.** Cambiar una regla del Edge exige reprogramar el ESP32. Por eso el modo y el antirrebote se exponen por el Shadow (RF14), y las reglas que necesitan histórico o varios parqueos se proponen en la Nube (8).
 
 <!-- PENDIENTE (Isabella + Carlos): llenar con los datos de la sesión de pruebas del 9-Dic. -->
 
@@ -803,7 +808,9 @@ Muestra de ítems de `SmartParkHistory` (uno por tipo de evento): <!-- PENDIENTE
 |---|---|---|---|---|
 | D1 | Órdenes por voz con origen `voz` (V2) | La skill escribe V1 y queda `legado` | La página 3 no separa la voz de otros clientes V1 | O1 (sección 6) |
 | D2 | Aperturas rechazadas en la página 4 | No se publica `order_rejected` | No se cuentan los rechazos | O6 (sección 6) |
-| D3 | | | | |
+| D3 | Reapertura del portal con un pulsador (ejemplo de RF16) | Reapertura por Serial (`WIFI_CONFIG`, `WIFI_RESET CONFIRM`) y apertura automática si falla la red | Cambiar de red mientras la anterior funciona exige el cable USB | 1.2; recomendación en 8 |
+| D4 | Exportador instalable solo con `requirements.txt` | En Windows falta `tzdata` | La exportación y sus pruebas fallan hasta instalarlo a mano | 3.5; recomendación en 8 |
+| D5 | Operación continua con AWS | La conexión se corta a los 60 min conectados (`AWS_DEMO_MAX_CONNECTED_MS`) | Pasados 60 min el control local sigue, pero sin Shadow ni histórico hasta reiniciar | Límite de la demo (1.1); con `0` el límite se desactiva ([`config.example.h`](../include/config.example.h#L102)) |
 
 <!-- PENDIENTE (Carlos): cerrar D1 y D2 según lo que entregue Henry y agregar las desviaciones de la sesión de pruebas. -->
 
