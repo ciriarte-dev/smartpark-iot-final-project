@@ -50,9 +50,29 @@ Pines, adaptación de niveles y alimentación: [sección 2.3 del informe de la P
 
 ## Arquitectura
 
-![Arquitectura de SmartPark](docs/diagrams/02-arquitectura.png)
+![Arquitectura del Proyecto Final](docs/diagrams/proyecto-final/02-arquitectura.png)
 
-Hay dos flujos que solo se encuentran en AWS IoT Core: el de control (Alexa → `SmartParkAlexaBackend` → Shadow → ESP32) y el de histórico (ESP32 → `smartpark/<thingName>/history/v1` → regla `SmartParkHistoryIngest` → `SmartParkHistoryProcessor` → tabla `SmartParkHistory`). Los reportes leen el histórico fuera de AWS: `SmartParkHistory` → [`export_history.py`](reports/powerbi/export_history.py) (solo lectura) → CSV → Power BI. Descripción completa de la arquitectura de la Práctica 4 en la [sección 2.2 de su informe](docs/informe-practica-4.md#22-diagrama-de-arquitectura).
+Fuente: [`02-arquitectura.html`](docs/diagrams/proyecto-final/02-arquitectura.html). El sistema tiene tres flujos:
+
+- **Control:** Alexa → `SmartParkAlexaBackend` → Device Shadow → ESP32. La skill solo escribe en `desired`; el ESP32 aplica la orden con las reglas del Edge y confirma en `reported`.
+- **Histórico:** ESP32 → `smartpark/<thingName>/history/v1` → regla `SmartParkHistoryIngest` → `SmartParkHistoryProcessor` → tabla `SmartParkHistory`.
+- **Reportes (solo lectura):** `SmartParkHistory` → [`export_history.py`](reports/powerbi/export_history.py) → CSV → Power BI Desktop. El script usa un perfil AWS con `dynamodb:DescribeTable` y `dynamodb:Query` y nunca escribe en las tablas ni en el Shadow.
+
+Los flujos de control e histórico solo se encuentran en AWS IoT Core; el de reportes sale de AWS. Descripción completa en la [sección 2.2 del informe](docs/informe-proyecto-final.md#22-diagrama-de-arquitectura).
+
+## Diagramas
+
+Diagramas principales del Proyecto Final. La lista completa, con los diagramas de la Práctica 4 que no cambiaron, está en la [sección 9.5 del informe](docs/informe-proyecto-final.md#95-diagramas).
+
+| Diagrama | Imagen | Sección del informe |
+|---|---|---|
+| Bloques | [01-bloques](docs/diagrams/proyecto-final/01-bloques.png) | [2.1](docs/informe-proyecto-final.md#21-diagrama-de-bloques) |
+| Clases del firmware | [04-clases-firmware](docs/diagrams/proyecto-final/04-clases-firmware.png) | [2.4](docs/informe-proyecto-final.md#24-diagramas-de-clases) |
+| Arranque y configuración de la red WiFi | [14a-arranque-wifi](docs/diagrams/proyecto-final/14a-arranque-wifi.png) | [2.7](docs/informe-proyecto-final.md#27-arranque-y-configuración-de-red) |
+| Sesión AWS | [14b-sesion-aws](docs/diagrams/proyecto-final/14b-sesion-aws.png) | [2.7](docs/informe-proyecto-final.md#27-arranque-y-configuración-de-red) |
+| Estados del modo de control y de la barrera automática | [11-estados-control](docs/diagrams/proyecto-final/11-estados-control.png) · [11b-estados-barrera](docs/diagrams/proyecto-final/11b-estados-barrera.png) | [2.6](docs/informe-proyecto-final.md#26-lógica-de-control-edge--nube) |
+| Apertura y cierre automáticos en el Edge (E5, E6) | [15-secuencia-edge-automatica](docs/diagrams/proyecto-final/15-secuencia-edge-automatica.png) | [2.5](docs/informe-proyecto-final.md#25-diagramas-de-secuencia) |
+| Flujo de datos hacia los reportes | [16-flujo-reportes](docs/diagrams/proyecto-final/16-flujo-reportes.png) | [2.13](docs/informe-proyecto-final.md#213-diseño-de-reportes-y-dashboards) |
 
 ## Funcionalidades principales
 
