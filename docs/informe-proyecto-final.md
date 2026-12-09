@@ -584,7 +584,7 @@ El plan junta en una sola sesión todas las pruebas que se pueden medir a la vez
 | 2 · Portal | PF-05 | 10 configuraciones de red; clave incorrecta; red ausente (portal a los 15 s, cierre a los 180 s, reintento cada 30 s); persistencia tras reiniciar; reapertura y borrado; E1–E6 durante el portal | RF16, RNF13 | 10 | Log serie, video del celular |
 | 3 · Cortes de red | PF-06 | 10 cortes de 45 s con `desired.modo` escrito durante el corte; E5/E6 sin red; cola del histórico; orden vencida (E4) | RF3, RF13, RNF6, RNF10 | 10 | Log serie, `update/accepted` |
 | 4 · Reportes | PF-07 | 10 ciclos exportar + **Actualizar**; filtros por Thing y fechas; orígenes `voz` y `edge`; saturación; permiso de solo lectura | RF17, RF18, RNF14 | 10 | Capturas, `resumen.json`, PDF |
-| Automáticas | PA-01 a PA-03 | Compilación, pruebas host del firmware y pruebas de las Lambdas y de `reports/powerbi` sobre el código final | RNF12, regresión | 1 | [`pruebas-automaticas/`](evidencias/pruebas-automaticas/) |
+| Automáticas | PA-01 a PA-03 | Compilación, pruebas host del firmware y pruebas de las Lambdas y de `reports/powerbi` sobre el código final | RNF12, regresión | 1 | [`proyecto-final/pruebas-automaticas/`](evidencias/proyecto-final/pruebas-automaticas/) |
 
 **Hojas de registro:** [bloque 1](evidencias/hojas-registro/bloque-1-ventana-30min.md) · [bloque 2](evidencias/hojas-registro/bloque-2-portal.md) · [bloque 3](evidencias/hojas-registro/bloque-3-cortes.md) · [bloque 4](evidencias/hojas-registro/bloque-4-reportes.md) · [checklist](evidencias/hojas-registro/checklist-sesion-pruebas.md).
 
@@ -642,11 +642,17 @@ Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (
 
 | ID | Alcance | Comando | Commit | Resultado | Salida |
 |---|---|---|---|---|---|
-| PA-01 | Compilación del firmware | `pio run` | | | |
-| PA-02 | Firmware con dobles (incluye portal y barrera automática) | `sh test/run_host_tests.sh` | | | |
-| PA-03 | Lambdas y exportador de reportes | `python -m unittest discover -s tests` (en `lambda/`); `python -m unittest discover -s reports/powerbi` | | | |
+| PA-01 | Compilación del firmware | `pio run` (después de `pio run -t clean`) | `1cdce` | SUCCESS · RAM 15,6 % (51 272 / 327 680 B) · Flash 77,3 % (1 013 401 / 1 310 720 B) | [`pio-run.txt`](evidencias/proyecto-final/pruebas-automaticas/pio-run.txt) |
+| PA-02 | Firmware con dobles (incluye portal y barrera automática) + contrato del histórico | `SMARTPARK_HISTORY_PYTHON=… sh test/run_host_tests.sh` | `1cdce` | 9/9 suites PASS (8 del firmware + contrato: 14 cargas MQTT del firmware aceptadas por la Lambda) | [`host-tests.txt`](evidencias/proyecto-final/pruebas-automaticas/host-tests.txt) |
+| PA-03 | Lambdas y exportador de reportes | `python -m unittest discover -s tests -v` (en `lambda/`, con `AWS_EC2_METADATA_DISABLED=true` y `PYTHONUTF8=1`); `python -m unittest discover -s reports/powerbi -v` | `1cdce` | Lambdas 108/108 OK · exportador 8/8 OK con `tzdata` instalado | [`lambda-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/lambda-unittest.txt), [`powerbi-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt) |
 
-Las salidas de la P4 en [`pruebas-automaticas/`](evidencias/pruebas-automaticas/) corresponden al commit `b6f1c5e`: hay que repetirlas sobre el código final. <!-- PENDIENTE (Henry / Isabella): ejecutar PA-01 a PA-03 sobre el commit final y guardar las salidas. -->
+Ejecutadas el 2026-12-08 sobre el commit `1cdce`, sin cambios locales en `src/`, `include/`, `lib/`, `test/`, `lambda/` ni `reports/powerbi/`, en Windows 11 (PlatformIO Core 6.2.0, g++ 16.2.0 de MSYS2, Python 3.13.0). `pio run` usó `include/config.h` e `include/secrets.h` locales copiados de las plantillas, sin versionar. Cada salida tiene una cabecera con fecha, commit, comando y versión de la herramienta.
+
+Frente a la P4 (PA-02 6/6, PA-03 108/108): las Lambdas siguen en 108/108; PA-02 pasa de 6 a 9 suites, con las nuevas de la barrera automática (E5, E6) y del portal (RF16), y el contrato pasa de 12 a 14 cargas; el exportador de reportes (8 pruebas) es nuevo.
+
+**Fallo de entorno en el exportador.** La primera ejecución de `reports/powerbi` falló al importar `test_export_history` (`ZoneInfoNotFoundError: 'No time zone found with key America/La_Paz'`): Windows no trae la base de zonas IANA y [`requirements.txt`](../reports/powerbi/requirements.txt) solo instala `boto3`. Con `tzdata` en el entorno, como indica [`reports/powerbi/README.md`](../reports/powerbi/README.md), pasaron las 8 pruebas sin cambiar código. Las dos ejecuciones están en [`powerbi-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt). Las salidas de la P4 (commit `b6f1c5e`) quedan como antecedente en [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/).
+
+<!-- PENDIENTE: si el código cambia antes de la entrega, volver a ejecutar PA-01 a PA-03 sobre el commit final y actualizar esta tabla. -->
 
 ## 5. Resultados
 
@@ -834,7 +840,7 @@ Las observaciones pendientes de la sección 6 no se repiten aquí.
 |---|---|
 | Hojas de registro y checklist | [`evidencias/hojas-registro/`](evidencias/hojas-registro/) |
 | Logs serie, exportaciones de DynamoDB y CloudWatch, videos y capturas | `docs/evidencias/proyecto-final/` <!-- PENDIENTE (Isabella): crear y subir tras la sesión de pruebas. --> |
-| Salidas de las pruebas automáticas | [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/) |
+| Salidas de las pruebas automáticas | [`evidencias/proyecto-final/pruebas-automaticas/`](evidencias/proyecto-final/pruebas-automaticas/); las de la P4 en [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/) |
 | Foto del montaje | [`evidencias/montaje/`](evidencias/montaje/) <!-- PENDIENTE (Henry): foto del montaje final. --> |
 | Evidencias de la P4 | [`evidencias/pruebas/`](evidencias/pruebas/) |
 
