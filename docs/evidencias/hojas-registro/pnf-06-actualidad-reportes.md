@@ -3,7 +3,7 @@
 RNF14 (demo: máx ≤ 5 min). Plan: [informe, 4.1](../../informe-proyecto-final.md#41-plan-de-pruebas).
 
 - Fecha: ____________  Responsables: ______________________________
-- Evidencia: `docs/evidencias/proyecto-final/PNF-06/` (`resumen.json` de cada exportación y captura de la página 1 tras **Actualizar**)
+- Evidencia en `docs/evidencias/proyecto-final/PNF-06/`: `resumen-<n>.json` de cada exportación y `captura-<n>.png` de la página 1 tras **Actualizar** (n = 01 a 10)
 
 Cada repetición: generar un evento (cubrir un IR) → `export_history.py` → **Actualizar** en Power BI → anotar cuándo se ve el evento. t₀ = `receivedAt` del último evento (`resumen.json` o CSV); t₁ = hora en que el evento se ve en el reporte.
 

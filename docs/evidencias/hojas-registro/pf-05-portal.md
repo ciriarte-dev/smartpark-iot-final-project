@@ -5,7 +5,7 @@ RF16. Plan: [informe, 4.1](../../informe-proyecto-final.md#41-plan-de-pruebas). 
 - Fecha: ____________  Responsables: ______________________________
 - Firmware (commit): ____________  Red válida: ____________ (no anotar contraseñas)
 - Log serie: `pio device monitor -f time | tee docs/evidencias/proyecto-final/PF-05/serial.txt`
-- Video o capturas del celular: `docs/evidencias/proyecto-final/PF-05/`
+- Video o capturas del celular: `docs/evidencias/proyecto-final/PF-05/video-celular.mp4` o `captura-<n>.png`
 
 | # | Caso | Pasos | Esperado | Hora | Observado | ¿Cumple? |
 |---|---|---|---|---|---|---|

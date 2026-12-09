@@ -4,7 +4,7 @@ RF13 (E2, E5, E6). Plan: [informe, 4.1](../../informe-proyecto-final.md#41-plan-
 
 - Fecha: ____________  Responsables: ______________________________
 - `reported.modo = automatico` (S/N): ___  Objeto: ____________
-- Video: `docs/evidencias/proyecto-final/PF-06/`  Log serie: el de PNF-05
+- Video: `docs/evidencias/proyecto-final/PF-06/video-ciclos.mp4` y `video-lleno.mp4`. Log serie y exportación: los de PNF-05 (`PNF-05/serial.txt`, `PNF-05/eventos.csv`)
 
 ## Ciclos con plazas libres
 

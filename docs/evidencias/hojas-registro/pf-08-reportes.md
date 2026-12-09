@@ -4,7 +4,7 @@ RF17, RF18. Plan: [informe, 4.1](../../informe-proyecto-final.md#41-plan-de-prue
 
 - Fecha: ____________  Responsables: ______________________________
 - Perfil de AWS de solo lectura: ____________  Ventana exportada (desde / hasta): ____________
-- Evidencia: `docs/evidencias/proyecto-final/PF-08/` (`resumen.json`, capturas de las 6 páginas, primeras 20 filas de cada CSV)
+- Evidencia en `docs/evidencias/proyecto-final/PF-08/`: `resumen.json`, `captura-pagina-<n>.png` (6 páginas), `muestra-<eventos|ocupacion|barrera|muestras>.csv` (primeras 20 filas de cada CSV) y `put-item-denegado.txt` (salida del paso 5)
 
 | # | Paso | Esperado | Observado | ¿Cumple? |
 |---|---|---|---|---|
