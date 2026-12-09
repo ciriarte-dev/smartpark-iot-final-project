@@ -638,6 +638,22 @@ El plan junta en una sola sesión todas las pruebas que se pueden medir a la vez
 
 **Hojas de registro:** [bloque 1](evidencias/hojas-registro/bloque-1-ventana-30min.md) · [bloque 2](evidencias/hojas-registro/bloque-2-portal.md) · [bloque 3](evidencias/hojas-registro/bloque-3-cortes.md) · [bloque 4](evidencias/hojas-registro/bloque-4-reportes.md) · [checklist](evidencias/hojas-registro/checklist-sesion-pruebas.md).
 
+**Cobertura del plan.** Cada elemento que pide la rúbrica tiene una prueba con el objeto físico:
+
+| Elemento | Prueba | Cómo se verifica |
+|---|---|---|
+| Frases de la skill | PF-01, PF-02 | Una frase por cada uno de los 16 intents propios y de Ayuda, Cancelar y Detener ([frases](../README.md#ejemplos-de-frases-de-alexa)); 10 órdenes de barrera |
+| Vinculación | PF-01 | Vincular, cambiar con un PIN nuevo, desvincular y consultar sin vínculo (diagrama 18) |
+| Portal cautivo | PF-05 | 10 configuraciones, clave incorrecta, red ausente, persistencia tras reiniciar, reapertura y borrado |
+| Almacenamiento | PF-04 | Cada `eventId` publicado frente a la exportación de DynamoDB; 4 eventos inválidos |
+| E1 | PF-03 | 40 transiciones IR frente al LED y a la fila 0 de la LCD |
+| E2 | PF-03 | Con las 4 plazas ocupadas en `automatico`: un vehículo en la entrada no abre y *"abrir"* queda `bloqueada` |
+| E3 | PF-03 | Barrera abierta, objeto en la entrada y *"cerrar"*: la orden queda `bloqueada` |
+| E4 | PF-06 | *"abrir"* en `manual` con la red cortada; la red vuelve después de 30 s y la orden queda `vencida` |
+| E5, E6 | PF-03 (con red), PF-06 (sin red) | 10 ciclos de apertura y cierre; reapertura si aparece un vehículo durante el cierre |
+| Reportes | PF-07 | Filtros por *Thing* y fecha, indicadores con los datos de la sesión, perfil sin escritura |
+| Valores no funcionales | 4.3 | RNF1–RNF14 con media y máximo |
+
 **Origen de tiempo.** La hora del PC, impresa en el log serie (`pio device monitor -f time`) y visible en cuadro en los videos. Los tiempos de AWS se toman de `receivedAt` y de CloudWatch.
 
 **Condiciones de la sesión.**
@@ -680,7 +696,17 @@ El plan junta en una sola sesión todas las pruebas que se pueden medir a la vez
 
 ### 4.4 Análisis de fallas, correcciones y nueva medición
 
-Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (O12).
+Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (O12). Las fichas F1–F13 de la P4 ([§4.4 del informe entregado](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#44-análisis-de-fallas-y-correcciones)) son el antecedente; esta guía sale de ellas y del código:
+
+| Síntoma | Qué revisar | Causa probable |
+|---|---|---|
+| Reinicio (reaparece `=== SmartPark V2 - ESP32 ===`, [`main.cpp`](../src/main.cpp#L137)) | Tensión del pin 3V3 al mover el servo; causa de reinicio (O5) | Caída de tensión por el SG90 (F1 de la P4, O3) |
+| Reconexión de más de 60 s | `AWS: intento fallido n/10; siguiente en … ms` ([L239](../src/AwsIoTManager.cpp#L239)) | Espera acumulada del *backoff* (O2) |
+| Hueco de `seq` en DynamoDB | `Historico: … cola_llena=…` de `STATUS` ([L135](../src/AwsIoTManager.cpp#L135)); `history_invalid` en CloudWatch ([L119](../lambda/history_lambda_function.py#L119)) | Cola de plazas llena en una ráfaga (F6 de la P4) o evento inválido |
+| El portal no aparece | `WiFi: portal no disponible` ([L76](../src/WifiProvisioning.cpp#L76)) | Clave del AP fuera de 8–63 caracteres o NVS no disponible |
+| El reporte no muestra datos nuevos | `resumen.json` y hora de la exportación | Exportación no ejecutada; falta `tzdata` en Windows (3.5) |
+
+Fichas de la sesión:
 
 | Ficha | Prueba | Síntoma | Datos de diagnóstico | Causa | Corrección (commit) | Nueva medición | Estado |
 |---|---|---|---|---|---|---|---|
