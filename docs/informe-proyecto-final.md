@@ -858,13 +858,15 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 ## 7. Conclusiones
 
-| # | Conclusión | Evidencia (resultado medido) |
+| # | Conclusión | Evidencia |
 |---|---|---|
-| C1 | | |
-| C2 | | |
-| C3 | | |
+| C1 | Las seis reglas de control corren en el Edge y no dependen de la red. Con los tiempos de la P4, una decisión local tarda décimas de segundo y un viaje por AWS, segundos (5.5). | Diseño en 2.6; PA-02 9/9 suites, incluidas las de E5, E6 y el portal ([`host-tests.txt`](evidencias/proyecto-final/pruebas-automaticas/host-tests.txt)) 🔬 |
+| C2 | El portal cambia la red sin recompilar y nunca guarda una red que no se conectó, así que un error de tipeo no deja al objeto sin red. | [`saveConnectedProfile()`](../src/WifiProvisioning.cpp#L99-L113); suite RF16 de PA-02 🔬 |
+| C3 | Los reportes no pueden modificar el sistema: leen con un único patrón (P2) y un perfil de solo lectura, y Power BI no guarda credenciales. Si falla el acceso a mitad de la lectura, se conservan los CSV anteriores. | 3.5; PA-03 del exportador 8/8, incluidas `test_scan_requires_opt_in_and_keeps_filters` y `test_access_denied_mid_query_keeps_previous_exports` ([`powerbi-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt)) 🔬 |
+| C4 | Agregar los reportes no cambia el costo: leer el histórico una vez al día cuesta menos de 0,001 USD al mes y el total sigue en ≈ 0,15 USD/mes. | 5.7 (cálculo) |
+| C5 | Las fallas de medición de la P4 (cronómetro en segundos enteros, 7 de 40 transiciones IR, integridad por conteo) se convirtieron en condiciones del plan: ≥ 10 repeticiones en décimas, 40 transiciones e integridad por `eventId`. | 4.1, sección 6 (O8–O11) |
 
-<!-- PENDIENTE (Carlos, Sesión 5): escribir las conclusiones con los resultados de 4 y 5. -->
+<!-- PENDIENTE (Carlos, con los datos de mañana): agregar las conclusiones de los resultados medidos (4.2–4.3, 5.1–5.4) y pasar C1–C3 de 🔬 a ✅ si la sesión las confirma. -->
 
 ## 8. Recomendaciones
 
@@ -884,7 +886,16 @@ Las observaciones pendientes de la sección 6 no se repiten aquí.
 - Con varios parqueos, agregar el GSI `eventType` + `eventKey` y el TTL de 13 meses (A2 y A3 de la sección 6).
 - Configurar AWS Budgets con una alerta de 1 USD/mes.
 
+**Seguridad.**
+- Activar el cifrado de flash y de NVS del ESP32: hoy el perfil WiFi (NVS) y los certificados (compilados en el firmware) quedan en la flash sin cifrar, y quien tenga el objeto puede leerlos.
+- Con varios parqueos, registrar cada objeto con *fleet provisioning* de AWS IoT, para no copiar certificados a mano, y revocar el certificado de un objeto perdido.
+
+**Monitoreo.**
+- Crear alarmas de CloudWatch sobre `Errors` de `SmartParkHistoryProcessor` y un filtro de métricas sobre `history_invalid`: hoy un evento descartado solo se ve leyendo los logs.
+
 **Reportes.**
+- Agregar `tzdata` a `reports/powerbi/requirements.txt` para que el exportador funcione en Windows sin pasos manuales (D4).
+- Programar la exportación diaria (Programador de tareas de Windows o una Lambda programada) en lugar de ejecutarla a mano.
 - Para varios usuarios: exportar el histórico a S3 con una Lambda programada y publicar el reporte en Power BI Service con actualización automática. La credencial de lectura quedaría en el *gateway* y no en cada equipo.
 
 ## 9. Anexos
