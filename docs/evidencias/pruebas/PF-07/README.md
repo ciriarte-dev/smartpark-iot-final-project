@@ -1,67 +1,27 @@
 # PF-07 — Consultas y cambios de modo y antirrebote por voz
 
-Esta carpeta contiene las evidencias en video de la prueba funcional **PF-07**, correspondiente a las consultas de plazas y al control por voz del parqueo.
+**Requisitos:** RF14, RF3. Procedimiento y criterio: [4.2 del informe](../../../informe-practica-4.md#42-pruebas-funcionales).
 
-Respalda los requerimientos **RF14 y RF3**. El procedimiento completo se describe en [PF-07 de la sección 4.2 del informe](../../../informe-practica-4.md#42-pruebas-funcionales).
+Videos grabados por Isabella Montes en la sesión del 22/11/2026. La frase y la respuesta se leyeron en el chat del simulador; el cuadro indicado (índice / `pts_time`, [`tools/medir_videos.py`](../../../../tools/medir_videos.py)) es uno en que se leen. El chat acumula la conversación, así que un cuadro puede mostrar también las frases anteriores.
 
-## Objetivo
+| Archivo | Intent | Frase | Respuesta observada (cuadro / s) | Coherencia |
+|---|---|---|---|---|
+| [`EspaciosDisponibles.mp4`](EspaciosDisponibles.mp4) | `ConsultarDisponiblesIntent` | *"cuántos espacios hay disponibles"* | *"El último reporte indica 4 espacios disponibles de 4."* (#75 / 2,500) | ✅ 4 LED verdes en #145 / 4,834 |
+| [`EspaciosOcupados.mp4`](EspaciosOcupados.mp4) | `ConsultarOcupadosIntent` | *"cantidad de espacios ocupados"* | *"El último reporte indica 0 espacios ocupados de 4."* (#122 / 5,082) | ✅ Igual a la consulta anterior |
+| [`Plaza2Ocupada-1.mp4`](Plaza2Ocupada-1.mp4), [`Plaza2Ocupada-2.mp4`](Plaza2Ocupada-2.mp4) | `ConsultarEstacionamientoIntent` | *"está libre la plaza dos"* | *"Según el último reporte, el estacionamiento 2 está ocupado."* (`-2`, #144 / 5,999) | ✅ LED rojo en la plaza 2 cubierta (`-1`, #10 / 0,333) |
+| [`ConsultaModoParqueo.mp4`](ConsultaModoParqueo.mp4) | `ConsultarModoIntent` | *"en qué modo está el parqueo"* | *"El último modo reportado es automático."* (#290 / 9,700; también en `AbrirCuandoTodosEspaciosOcupados.mp4`, #389 / 13,000) | ✅ |
+| [`ConsultaAntirrebote.mp4`](ConsultaAntirrebote.mp4) | `ConsultarAntirreboteIntent` | *"consulta el antirrebote"* | *"El antirrebote reportado es de 120 milisegundos."* (#231 / 7,700) | ✅ Valor por defecto |
+| [`Antirrebote200ms.mp4`](Antirrebote200ms.mp4) | `CambiarAntirreboteIntent` | *"ajusta el antirrebote a doscientos milisegundos"* | *"Solicité 200 milisegundos de antirrebote. El dispositivo aún debe confirmarlo…"* (#191 / 6,397) | ✅ |
+| [`Antirrebote120ms.mp4`](Antirrebote120ms.mp4) | `CambiarAntirreboteIntent` | *"ajusta el antirrebote a ciento veinte milisegundos"* | *"Solicité 120 milisegundos de antirrebote…"* (#286 / 9,567) | ✅ |
+| [`Antirrebote120ms-2.mp4`](Antirrebote120ms-2.mp4) | — | *"ajusta el antirrebote a ciento veinte milisegundos"*, después del rechazo de 1001 ms | *"¿A qué hora quieres la alarma?"* (#163 / 5,467) | Repetición no válida: la sesión ya estaba cerrada (desviación 12, 5.5) |
+| [`Antirrebote1001ms.mp4`](Antirrebote1001ms.mp4) | `CambiarAntirreboteIntent` | *"ajusta el antirrebote a mil uno milisegundos"* | *"Dime un valor entero entre 50 y 1000 milisegundos."* (#151 / 5,033) | ✅ Rechazado antes de escribir el Shadow ([`parking_handlers.py#L107-L109`](../../../../lambda/handlers/parking_handlers.py#L107-L109)) |
+| [`Ayuda.mp4`](Ayuda.mp4) | `AMAZON.HelpIntent` | *"ayuda"* | *"Dentro de SmartPark puedes decir abrir, cerrar, consultar el estado de la barrera…"* (#281 / 9,373) | ✅ |
+| [`Cancelar.mp4`](Cancelar.mp4) | `AMAZON.CancelIntent` | *"cancela"* | *"Hasta luego."* (#161 / 5,400) | ✅ |
+| [`Detener.mp4`](Detener.mp4) | `AMAZON.StopIntent` | *"detener"* | *"Hasta luego."* (se lee en `AbrirCuandoTodosEspaciosOcupados.mp4`, #389 / 13,000) | ✅ |
+| [`AbrirCuandoTodosEspaciosOcupados.mp4`](AbrirCuandoTodosEspaciosOcupados.mp4) | `AbrirBarreraIntent` con el parqueo lleno | *"abrir"* | Ver [PF-06](../PF-06/) | — |
 
-Comprobar que Alexa responda correctamente a consultas sobre el estado de las plazas y que los resultados coincidan con el estado reportado por el dispositivo.
+**`Antirrebote120ms-2.mp4`.** El chat muestra *"ajusta el antirrebote a mil uno milisegundos"* → *"Dime un valor entero…"* y a continuación la frase de 120 ms sin volver a abrir la skill. **Hecho comprobado (código):** un valor fuera de rango lanza `UserError` y `SafeExceptionHandler` responde con `say()` sin `keep_open`, lo que cierra la sesión ([`system_handlers.py#L67`](../../../../lambda/handlers/system_handlers.py#L67)); la frase siguiente la interpreta el servicio general de Alexa. La misma frase dentro de una sesión (`Antirrebote120ms.mp4`) funciona.
 
-Los escenarios cubiertos son:
+**Resultado.** 11 frases de 9 intents con la respuesta esperada y 1 frase enviada fuera de la sesión; en las de plazas y modo, la respuesta coincide con los LED o la LCD. Las consultas de plazas, modo y antirrebote solo se responden con `reported` de menos de 180 s, por lo que también verifican RF2.
 
-- Cantidad de espacios disponibles.
-- Cantidad de espacios ocupados.
-- Estado ocupado o libre de una plaza específica.
-- Modo actual del parqueo.
-- Antirrebote configurado.
-- Cambio del antirrebote mediante voz.
-- Validación de plazas y valores fuera de rango.
-- Ayuda, cancelación y detención de la sesión de Alexa.
-
-## Evidencias disponibles
-
-| Evidencia | Consulta demostrada | Resultado |
-|---|---|---|
-| [EspaciosDisponibles.mp4](<EspaciosDisponibles.mp4>) | *"¿Cuántos espacios hay disponibles?"* | Evidencia de la consulta de plazas disponibles |
-| [EspaciosOcupados.mp4](<EspaciosOcupados.mp4>) | *"¿Cuántas plazas están ocupadas?"* | Evidencia de la consulta de plazas ocupadas |
-| [Plaza2Ocupada-1.mp4](<Plaza2Ocupada-1.mp4>) | Consulta del estado de la plaza 2 | Evidencia de la respuesta sobre una plaza ocupada |
-| [Plaza2Ocupada-2.mp4](<Plaza2Ocupada-2.mp4>) | Consulta del estado de la plaza 2 | Evidencia adicional de la respuesta sobre una plaza ocupada |
-| [ConsultaModoParqueo.mp4](<ConsultaModoParqueo.mp4>) | Consulta del modo actual del parqueo | Evidencia de la respuesta con el modo reportado |
-| [ConsultaAntirrebote.mp4](<ConsultaAntirrebote.mp4>) | Consulta del valor actual del antirrebote | Evidencia de la respuesta con el parámetro configurado |
-| [Antirrebote200ms.mp4](<Antirrebote200ms.mp4>) | Ajuste válido del antirrebote a 200 ms | Evidencia de la solicitud por voz |
-| [Antirrebote120ms.mp4](<Antirrebote120ms.mp4>) | Ajuste válido del antirrebote a 120 ms | Evidencia de la solicitud por voz |
-| [Antirrebote120mss.mp4](<Antirrebote120mss.mp4>) | Ajuste válido del antirrebote a 120 ms | Evidencia adicional del ajuste por voz |
-| [Antirrebote1001ms.mp4](<Antirrebote1001ms.mp4>) | Ajuste fuera de rango a 1001 ms | Evidencia del rechazo de la validación |
-| [Ayuda.mp4](<Ayuda.mp4>) | Solicitud de ayuda | Evidencia del manejo de `AMAZON.HelpIntent` |
-| [Cancelar.mp4](<Cancelar.mp4>) | Cancelación de la sesión | Evidencia del manejo de `AMAZON.CancelIntent` |
-| [Detener.mp4](<Detener.mp4>) | Detención de la sesión | Evidencia del manejo de `AMAZON.StopIntent` |
-| [AbrirCuandoTodosEspaciosOcupados.mp4](<AbrirCuandoTodosEspaciosOcupados.mp4>) | Intento de abrir la barrera con todas las plazas ocupadas | Evidencia de la relación entre el estado completo y el control de la barrera |
-
-## Resultados observados
-
-| Escenario | Evidencia | Estado |
-|---|---|---|
-| Consulta de espacios disponibles | `EspaciosDisponibles.mp4` | Evidencia registrada |
-| Consulta de espacios ocupados | `EspaciosOcupados.mp4` | Evidencia registrada |
-| Consulta de la plaza 2 | `Plaza2Ocupada-1.mp4` y `Plaza2Ocupada-2.mp4` | Evidencia registrada |
-| Consulta del modo del parqueo | `ConsultaModoParqueo.mp4` | Evidencia registrada |
-| Consulta del antirrebote | `ConsultaAntirrebote.mp4` | Evidencia registrada |
-| Ajuste del antirrebote a 200 ms | `Antirrebote200ms.mp4` | Evidencia registrada |
-| Ajuste del antirrebote a 120 ms | `Antirrebote120ms.mp4` y `Antirrebote120mss.mp4` | Evidencias registradas |
-| Rechazo de 1001 ms | `Antirrebote1001ms.mp4` | Evidencia registrada |
-| Solicitud de ayuda | `Ayuda.mp4` | Evidencia registrada |
-| Cancelación | `Cancelar.mp4` | Evidencia registrada |
-| Detención | `Detener.mp4` | Evidencia registrada |
-| Apertura con el parqueo lleno | `AbrirCuandoTodosEspaciosOcupados.mp4` | Evidencia registrada |
-
-## Criterios de aprobación
-
-PF-07 se considera aprobada cuando se verifica:
-
-1. Las consultas reportan el estado correspondiente al `reported` del dispositivo.
-2. El modo y el antirrebote pueden consultarse por voz.
-3. Los valores válidos modifican el parámetro mediante `desired` y son confirmados en `reported`.
-4. Los valores fuera de rango no escriben el Shadow.
-5. Las consultas inválidas reciben una respuesta apropiada.
-6. Ayuda mantiene la sesión y cancelar o detener finalizan la interacción.
+**Estado:** ✅ Cumple (consultas y ajuste del antirrebote). Observación: tras un valor rechazado hay que volver a invocar la skill.
