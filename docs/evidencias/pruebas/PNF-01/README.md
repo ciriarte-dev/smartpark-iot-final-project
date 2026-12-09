@@ -1,9 +1,16 @@
 # PNF-01 — Estabilidad
 
-Respalda RNF1. Procedimiento, resultado esperado y criterio: [PNF-01 en 4.3 del informe](../../../informe-practica-4.md#43-pruebas-no-funcionales). Los valores se anotan primero en la [hoja de registro](../../hojas-registro/hoja-pruebas-no-funcionales.md).
+**Requisito:** RNF1. Procedimiento y criterio: [4.3 del informe](../../../informe-practica-4.md#43-pruebas-no-funcionales). Análisis: [ficha F1](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#f1-reinicios-en-pnf-01).
 
-| Archivo esperado | Cómo obtenerlo |
+Esta carpeta guarda la hoja de mediciones no funcionales de la sesión del 22/11/2026, que también usan [PNF-02](../PNF-02/), [PNF-03](../PNF-03/) y [PNF-06](../PNF-06/).
+
+| Archivo | Qué contiene |
 |---|---|
-| `../serial-sesion.txt` (log común de la sesión) | Log del monitor serie de toda la sesión: `pio device monitor -f time \| tee docs/evidencias/pruebas/serial-sesion.txt` en Git Bash, iniciado en el bloque 0 (4.1). |
+| [`registro-no-funcionales.pdf`](registro-no-funcionales.pdf) | Hoja original: estabilidad, HC-SR04, tiempos de Alexa y reconexión |
+| [`registro-no-funcionales.md`](registro-no-funcionales.md) | Transcripción literal, con estadísticas calculadas y notas de transcripción |
 
-Las rutas con `../` apuntan a archivos compartidos con otras pruebas. Esta carpeta se completa durante la sesión de banco; no contiene resultados todavía.
+La tabla del PDF titulada "PNF-04" corresponde a la reconexión (PNF-06 del informe).
+
+**Resultado.** 10 min de operación, 3 reinicios, 0 bloqueos, 1 desconexión y 10 UPDATE aceptados, frente a ≥ 15 min con 0/0/0. Causa probable: caída de tensión al mover el servo alimentado desde el pin 3V3 del ESP32; no se confirmó porque el firmware no imprime la causa del reinicio.
+
+**Estado:** ❌ No cumple.
