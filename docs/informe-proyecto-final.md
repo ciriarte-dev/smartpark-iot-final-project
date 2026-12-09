@@ -2,17 +2,33 @@
 
 **SmartPark — Objeto inteligente configurable mediante portal cautivo, integrado con AWS (IoT Core, IoT Rules, Lambda y DynamoDB), Alexa y reportes en Power BI para la toma de decisiones**
 
-- **Carrera:** Ingeniería de Sistemas
-- **Docente:** Eduardo Enrique Marin Garcia
-- **Asignatura:** Internet de las Cosas [SIS-234]
-- **Semestre:** 2-2026
-- **Grupo:** 9
-- **Integrantes:** Carlos Eduardo Iriarte Rodríguez, Isabella Catherine Montes Iñiguez, Henry Alejandro Rivera Mendez
-- **Repositorio:** <https://github.com/ciriarte-dev/smartpark-iot-final-project>
-- **Fecha de entrega:** 10-Dic-2026
-- **Commit evaluado:** <!-- PENDIENTE: hash del último commit de main antes de la entrega. -->
-- **Convención de estados:** ✅ Cumple · ⚠️ Cumple parcialmente · ❌ No cumple · 🔬 Verificado con prueba automática · ⬜ No verificado · — No aplica.
-- **Verificación contra el enunciado:** [9.7](#97-verificación-contra-el-enunciado).
+**Carrera:** Ingeniería de Sistemas
+
+**Docente:** Eduardo Enrique Marin Garcia
+
+**Asignatura:** Internet de las Cosas [SIS-234]
+
+**Semestre:** 2-2026
+
+**Grupo:** 9
+
+**Integrantes:**
+
+- Carlos Eduardo Iriarte Rodríguez
+- Isabella Catherine Montes Iñiguez
+- Henry Alejandro Rivera Mendez
+
+**Repositorio:** <https://github.com/ciriarte-dev/smartpark-iot-final-project>
+
+**Fecha de entrega:** 10-Dic-2026
+
+**Commit evaluado:** <!-- PENDIENTE (Carlos, en la entrega): hash del último commit de main antes de la entrega. -->
+
+**Convención de estados:** ✅ Cumple · ⚠️ Cumple parcialmente · ❌ No cumple · 🔬 Verificado solo con prueba automática · ⬜ No verificado · — No aplica.
+
+**Informe anterior:** [Práctica 4, informe entregado (`49b544f`)](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md). La copia local [`informe-practica-4.md`](informe-practica-4.md) es anterior a su sesión de pruebas y no se modifica (9.2).
+
+**Verificación contra el enunciado:** [9.7](#97-verificación-contra-el-enunciado).
 
 ---
 
