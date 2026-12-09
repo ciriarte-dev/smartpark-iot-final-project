@@ -87,7 +87,7 @@
 |---|---|
 | LEDs no como únicos actuadores | Servo SG90 (barrera) y LCD 16×2, además de los 8 LEDs (1.2) |
 | Uso justificado del ultrasónico | El HC-SR04 detecta el vehículo en la barrera y decide E3, E5 y E6; los IR no ven la entrada (1.2) |
-| Actuadores a ≤ 12 V DC | Todo a 5 V o menos: USB para el ESP32 (el pin 5V/VIN alimenta la LCD y el HC-SR04; el pin 3V3, los IR; los LEDs, los GPIO a 3,3 V) y una fuente de 5 V propia para el servo, con masa común (O3, 2.3) |
+| Actuadores a ≤ 12 V DC | Todo a 5 V o menos: USB para el ESP32 (el pin 5V/VIN alimenta la LCD y el HC-SR04; el pin 3V3, los IR; los LEDs, los GPIO a 3,3 V). El servo usa 3,3 V o 5 V según O3 (2.3); en ambos casos queda por debajo de 12 V |
 | Vinculación usuario ↔ *Thing* | PIN temporal de 300 s y 3 intentos (RF7–RF9, diagrama 18 en 2.5) |
 | Seguridad de la P4 | TLS mutuo X.509, sin secretos en el repositorio, mínimo privilegio (3.3) |
 
@@ -457,20 +457,22 @@ Power BI no necesita servidor, trabaja sobre CSV, sincroniza filtros entre pági
 3. [Power Query](../reports/powerbi/powerquery-transformaciones.pq) tipa las columnas y convierte la hora a Bolivia.
 4. El [modelo DAX](../reports/powerbi/dax-modelo-smartpark.dax) construye las dimensiones (`DimDispositivo`, `DimCalendario`, `DimHora`, `DimPlaza`, `DimOrigen`) y los hechos (`FactEstadoParqueo`, `FactOcupacionPlaza`, `FactEstancias`, `FactCiclosBarrera`); detalle en [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md).
 
-**Filtros (RF17).** Las 6 páginas tienen segmentadores sincronizados por `thingName` (`DimDispositivo`) y por rango de fechas (`DimCalendario`).
+**Filtros (RF17).** Las 6 páginas tienen dos segmentadores sincronizados: **Dispositivo (Thing)** (`thingName`, `DimDispositivo`) y **Rango de fechas** (`DimCalendario`).
 
 | Página | Indicadores | Decisión que apoya | Datos (patrón P2 + filtro) |
 |---|---|---|---|
-| 1 · Resumen ejecutivo | Eventos por día, transiciones, aperturas y cierres, % por origen, vigencia de la exportación | Saber si el parqueo se usa y si los datos están al día antes de decidir | `eventos` + `resumen.json` |
-| 2 · Ocupación por plaza y hora (M1) | % de tiempo ocupado por plaza y franja horaria, hora pico, plaza más usada | Horarios de mayor demanda, tarifas por hora, revisar un sensor IR con datos anómalos | `ocupacion` (`occupancy_changed`) + `muestras` |
-| 3 · Barrera por origen (M2) | Aperturas por día y origen (`voz`, `edge`, `legado`, `nube`); tiempo abierta por origen | Cuánto se usa la voz frente a la operación local; si la barrera queda abierta demasiado tiempo | `barrera` (`barrier_changed`) |
-| 4 · Saturación (M3) | Minutos con el parqueo lleno, minutos con bloqueo activo, episodios de lleno, vehículos en la entrada con el parqueo lleno | Si la capacidad alcanza o hace falta ampliar | `ocupacion` + `muestras` (`disponibles`, `modo`, `vehiculo_detectado`) |
-| 5 · Permanencia (M4) | Permanencia media, mediana y P95 por plaza; rotación; últimas estancias | Tiempo máximo de estadía y tarifas por tramo | Pares `libre → ocupado → libre` de `ocupacion` |
-| 6 · Calidad de datos | Integridad por `bootId` / `seq`, latencia `receivedAt − occurredAt`, regularidad de las muestras | Confiar o no en los indicadores; detectar reinicios y pérdidas | `eventos` |
+| 1 · Resumen ejecutivo | Eventos por día, transiciones, aperturas y cierres, % de aperturas por voz, latencia mediana Δ0; auditoría de la exportación (fuente, hora, primer y último evento, leídos, duplicados, inválidos) | Saber si el parqueo se usa y si los datos están al día antes de decidir | `eventos` + `resumen.json` |
+| 2 · Ocupación por plaza y hora (M1) | Mapa de calor del % de ocupación por plaza y franja horaria; por plaza: cobertura, entradas, salidas, minutos ocupada y transiciones | Horarios de mayor demanda, tarifas por hora, revisar un sensor IR con datos anómalos | `ocupacion` (`occupancy_changed`) + `muestras` |
+| 3 · Barrera por origen (M2) | Aperturas y cierres por día y origen (`voz`, `edge`, `legado`, `nube`); por origen: ciclos completos, tiempo total abierta y duración media, mediana y máxima de la apertura | Cuánto se usa la voz frente a la operación local; si la barrera queda abierta demasiado tiempo | `barrera` (`barrier_changed`) |
+| 4 · Saturación (M3) | Minutos con el parqueo lleno, minutos con bloqueo activo, episodios de lleno, vehículos en la entrada con el parqueo lleno; telemetría del HC-SR04 (distancia mínima, máxima y promedio, % de muestras con vehículo) | Si la capacidad alcanza o hace falta ampliar | `ocupacion` + `muestras` (`disponibles`, `modo`, `vehiculo_detectado`) |
+| 5 · Permanencia (M4) | Permanencia media, mediana y P95 por plaza; rotación diaria; distribución por tramo; últimas 8 estancias | Tiempo máximo de estadía y tarifas por tramo | Pares `libre → ocupado → libre` de `ocupacion` |
+| 6 · Calidad de datos | Integridad por sesión (`bootId`, M/N de `seq`), duración de la sesión, latencia Δ0 = `receivedAt − occurredAt` (media, mediana, máxima, % ≤ 15 s) | Confiar o no en los indicadores; detectar reinicios y pérdidas | `eventos` |
 
 ![Página 4 del reporte: saturación](evidencias/proyecto-final/reportes/pagina-4.png)
 
-*Página 4 (saturación) con los datos de la P4 (84 eventos, 19 al 22 de noviembre). Las 6 páginas están en 9.6; las capturas con los datos del Proyecto Final, en PF-08.*
+*Página 4 (saturación). Reporte actualizado por Isabella Montes (`.pbix` y PDF en el commit `42809a0`, capturas en `4640060`, PR #12); datos de la P4: 84 eventos del 19, 20 y 22-Nov-2026, exportados el 7-Dic desde las evidencias de la P4 (`evidence_csv`). Las 6 páginas están en 9.6; las capturas con los datos del Proyecto Final van en PF-08.*
+
+Con estos datos, la columna **Tiempo Bloqueo Activo (min)** de la página 4 sale vacía; es un indicador que se revisa con los datos de las pruebas nuevas (PF-06, PF-08).
 
 ## 3. Desarrollo e Implementación
 
@@ -578,7 +580,7 @@ Configuración de la consola igual a la P4 ([`alexa-practica-4.md`](alexa-practi
 | [`powerquery-transformaciones.pq`](../reports/powerbi/powerquery-transformaciones.pq) | Consultas M: tipos, hora local, `bootId` / `seq`, clave `EventUID` |
 | [`dax-modelo-smartpark.dax`](../reports/powerbi/dax-modelo-smartpark.dax), [`medidas-smartpark.tmdl`](../reports/powerbi/medidas-smartpark.tmdl), [`relaciones-smartpark.tmdl`](../reports/powerbi/relaciones-smartpark.tmdl) | Tablas DAX, medidas y relaciones 1:* con filtro de dimensión a hecho |
 | [`smartpark-theme.json`](../reports/powerbi/smartpark-theme.json) | Tema visual |
-| [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix), [`SmartPark_Reportes.pdf`](../reports/powerbi/SmartPark_Reportes.pdf) | Reporte y su exportación |
+| [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix), [`SmartPark_Reportes.pdf`](../reports/powerbi/SmartPark_Reportes.pdf) | Reporte y su exportación. Última actualización: commit `42809a0` (Isabella Montes): orden de páginas, mapa de calor, últimas 8 estancias, títulos y filtros "Dispositivo (Thing)" y "Rango de fechas" |
 | [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md), [`diccionario.md`](../reports/powerbi/diccionario.md) | Modelo, páginas y diccionario de campos |
 
 **Exportador** ([`read_dynamodb()`](../reports/powerbi/export_history.py#L73-L98)):
@@ -599,7 +601,7 @@ Configuración de la consola igual a la P4 ([`alexa-practica-4.md`](alexa-practi
 
 Se conservan seis pruebas de la P4 que cumplieron y prueban componentes que no cambiaron, y se agregan ocho para lo nuevo del Proyecto Final. Los resultados heredados salen del [informe entregado de la P4](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md) (sesión del 22-Nov-2026); su evidencia está en [`evidencias/pruebas/`](evidencias/pruebas/). Las heredadas se renumeran: la columna "ID P4" da la equivalencia.
 
-| ID | Origen | ID P4 | Prueba | Requisitos | Rep. | Hoja de registro |
+| ID | Origen | ID P4 | Prueba | Requisitos | Rep. | Hoja de registro y evidencia |
 |---|---|---|---|---|---|---|
 | PF-01 | Heredada de la P4 (22-Nov-2026) | PF-01 | Lectura del HC-SR04 y de una plaza; cambio en `reported` | RF1, RF2 | 30 lecturas | — |
 | PF-02 | Heredada de la P4 (22-Nov-2026) | PF-02 | Barrera y consultas por voz | RF3–RF6 | 6 órdenes, 48 lecturas | — |
@@ -607,14 +609,14 @@ Se conservan seis pruebas de la P4 que cumplieron y prueban componentes que no c
 | PF-04 | Heredada de la P4 (22-Nov-2026) | PF-07 | Plazas, modo y antirrebote por voz | RF14, RF3 | 14 videos | — |
 | PNF-01 | Heredada de la P4 (22-Nov-2026) | PNF-02 | Exactitud del HC-SR04 | RNF2 | 45 lecturas | — |
 | PNF-02 | Heredada de la P4 (22-Nov-2026) | PNF-04 | IR → LED por cuadros | RNF9 (E1) | 4 ocupaciones | — |
-| PF-05 | Nueva | — | Portal cautivo | RF16 | 4 casos | [PF-05](evidencias/hojas-registro/pf-05-portal.md) |
-| PF-06 | Nueva | — | Apertura y cierre automáticos | RF13 (E2, E5, E6) | 3 ciclos + lleno | [PF-06](evidencias/hojas-registro/pf-06-apertura-cierre-automaticos.md) |
-| PF-07 | Nueva | — | Cierre bloqueado por E3 | RF13 (E3) | 3 + 3 | [PF-07](evidencias/hojas-registro/pf-07-cierre-bloqueado-e3.md) |
-| PF-08 | Nueva | — | Reportes | RF17, RF18 | 1 | [PF-08](evidencias/hojas-registro/pf-08-reportes.md) |
-| PNF-03 | Nueva | — | Tiempo de configuración de red | RNF13 | 10 | [PNF-03](evidencias/hojas-registro/pnf-03-tiempo-configuracion-red.md) |
-| PNF-04 | Nueva | — | Respuesta de la lógica automática | RNF9 (E5, E6) | 10 + 10 | [PNF-04](evidencias/hojas-registro/pnf-04-respuesta-logica-automatica.md) |
-| PNF-05 | Nueva | — | Estabilidad e integridad del periodo | RNF1, RNF7 | ≥ 30 min | [PNF-05](evidencias/hojas-registro/pnf-05-estabilidad-integridad.md) |
-| PNF-06 | Nueva | — | Actualidad de los reportes | RNF14 | 10 | [PNF-06](evidencias/hojas-registro/pnf-06-actualidad-reportes.md) |
+| PF-05 | Nueva | — | Portal cautivo | RF16 | 4 casos | [hoja](evidencias/hojas-registro/pf-05-portal.md) · [evidencia](evidencias/proyecto-final/PF-05/) |
+| PF-06 | Nueva | — | Apertura y cierre automáticos | RF13 (E2, E5, E6) | 3 ciclos + lleno | [hoja](evidencias/hojas-registro/pf-06-apertura-cierre-automaticos.md) · [evidencia](evidencias/proyecto-final/PF-06/) |
+| PF-07 | Nueva | — | Cierre bloqueado por E3 | RF13 (E3) | 3 + 3 | [hoja](evidencias/hojas-registro/pf-07-cierre-bloqueado-e3.md) · [evidencia](evidencias/proyecto-final/PF-07/) |
+| PF-08 | Nueva | — | Reportes | RF17, RF18 | 1 | [hoja](evidencias/hojas-registro/pf-08-reportes.md) · [evidencia](evidencias/proyecto-final/PF-08/) |
+| PNF-03 | Nueva | — | Tiempo de configuración de red | RNF13 | 10 | [hoja](evidencias/hojas-registro/pnf-03-tiempo-configuracion-red.md) · [evidencia](evidencias/proyecto-final/PNF-03/) |
+| PNF-04 | Nueva | — | Respuesta de la lógica automática | RNF9 (E5, E6) | 10 + 10 | [hoja](evidencias/hojas-registro/pnf-04-respuesta-logica-automatica.md) · [evidencia](evidencias/proyecto-final/PNF-04/) |
+| PNF-05 | Nueva | — | Estabilidad e integridad del periodo | RNF1, RNF7 | ≥ 30 min | [hoja](evidencias/hojas-registro/pnf-05-estabilidad-integridad.md) · [evidencia](evidencias/proyecto-final/PNF-05/) |
+| PNF-06 | Nueva | — | Actualidad de los reportes | RNF14 | 10 | [hoja](evidencias/hojas-registro/pnf-06-actualidad-reportes.md) · [evidencia](evidencias/proyecto-final/PNF-06/) |
 | PA-01 a PA-03 | Automáticas | — | Compilación, firmware con dobles, Lambdas y exportador (4.5) | Regresión, RNF3, RNF5, RNF10, RNF12 | 1 | — |
 
 Orden de ejecución y preparación: [checklist](evidencias/hojas-registro/checklist-sesion-pruebas.md).
@@ -623,7 +625,7 @@ Orden de ejecución y preparación: [checklist](evidencias/hojas-registro/checkl
 - Cada tiempo se mide ≥ 10 veces y se informa con media y máximo, en décimas de segundo: video ≥ 30 fps (`pts_time` de cada cuadro) o log serie con la hora del PC (`pio device monitor -f time`) y las trazas `SERVO inicio` / `SERVO fin_estimado` con `t_ms`.
 - Todo se mide sobre el objeto físico.
 - La integridad del almacenamiento se comprueba por identificador: cada `eventId` (`bootId-seq`) publicado debe estar en `SmartParkHistory`.
-- La evidencia de cada prueba nueva se guarda en `docs/evidencias/proyecto-final/<ID>/`.
+- La evidencia de cada prueba nueva se guarda en su carpeta de [`proyecto-final/`](evidencias/proyecto-final/) (`PF-05` a `PF-08`, `PNF-03` a `PNF-06`), cuyo `README.md` lista los archivos esperados.
 - Un requisito sin prueba en vivo se declara ⬜ No verificado o 🔬 Verificado con prueba automática en 5.1.
 
 **Aviso: reiniciar el ESP32 antes de PNF-05.** La conexión con AWS se corta a los 60 min conectados acumulados (1.1); los 30 min de PNF-05 deben empezar con el contador en cero.
@@ -652,10 +654,10 @@ Orden de ejecución y preparación: [checklist](evidencias/hojas-registro/checkl
 | PF-02 | Heredada de la P4 (22-Nov-2026) | RF3–RF6 | Abrir y cerrar por voz contrastando `desired`; consultar distancia, vehículo y estado de la barrera; detección a 10, 16, 17 y 18 cm (6 series) | 3 + 3 órdenes; 48 lecturas | Orden → `desired` → movimiento; respuestas coherentes con `reported` | 6/6 órdenes dejaron `desired.barrera` en el valor pedido; 46/48 lecturas coinciden (2 dentro de la histéresis) | [`pf02.md`](evidencias/pruebas/PF-02/pf02.md), [`pf02-voz-desired.xlsx`](evidencias/pruebas/PF-02/pf02-voz-desired.xlsx), 4 videos (tabla de intents) | ✅ Cumple |
 | PF-03 | Heredada de la P4 (22-Nov-2026) | RF10, RF12 | `OPEN`/`CLOSE` por Serial y órdenes por voz; exportar `SmartParkHistory` | 38 cambios de barrera | Un ítem por evento, con los 9 atributos y el origen | 86 ítems únicos con los 9 atributos; 38 `barrier_changed`: 31 `legado` (voz V1) y 7 `edge` | [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv), [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv), [`Abrir-CerrarPorTerminal.mp4`](evidencias/pruebas/PF-04/Abrir-CerrarPorTerminal.mp4) | ✅ Cumple RF10 y RF12 |
 | PF-04 | Heredada de la P4 (22-Nov-2026) | RF14, RF3 | Consultar plazas, plaza 2, modo y antirrebote; ajustar a 200 y 120 ms; pedir 1001 ms; ayuda, cancelar y detener | 14 videos | Respuestas iguales a `reported`; 1001 ms rechazado sin escribir el Shadow | Todas las respuestas coinciden con `reported` y con los LEDs; 200 y 120 ms solicitados; 1001 ms rechazado | [`PF-07/README.md`](evidencias/pruebas/PF-07/README.md), 14 videos (tabla de intents) | ✅ Cumple |
-| PF-05 | Nueva | RF16 | `WIFI_RESET CONFIRM` → `SmartPark-Config` desde el celular → elegir la red y guardar; repetir con una clave incorrecta; reiniciar el ESP32; reabrir con `WIFI_CONFIG` | 1 por caso (4 casos) | Solo se guarda la red válida; con clave incorrecta el portal sigue abierto y se conserva el perfil anterior; tras reiniciar se reconecta solo; la reapertura funciona sin reprogramar | | | |
-| PF-06 | Nueva | RF13 (E2, E5, E6) | En `automatico` con plazas libres: objeto a < 15 cm del HC-SR04 → abre; retirarlo → cierra. Con las 4 plazas ocupadas, el objeto no abre (LCD `APERTURA BLOQ.`) | 3 ciclos + 1 caso lleno | Abre solo con plaza libre confirmada; cierra al quedar libre la entrada; movimientos en el histórico con `origin = edge` | | | |
-| PF-07 | Nueva | RF13 (E3) | Barrera abierta: *"cierra la barrera"* con un objeto en la entrada; repetir sin objeto | 3 + 3 | Con la entrada ocupada no cierra y `ultima_orden.resultado = bloqueada`; con la entrada libre cierra | | | |
-| PF-08 | Nueva | RF17, RF18 | `export_history.py` con el perfil de solo lectura → **Actualizar** en Power BI → filtrar por *Thing* y por fechas; buscar los eventos de PF-05 a PF-07; intentar escribir con el perfil | 1 | Aparecen los datos nuevos; los filtros funcionan; el perfil no puede escribir | | | |
+| PF-05 | Nueva | RF16 | `WIFI_RESET CONFIRM` → `SmartPark-Config` desde el celular → elegir la red y guardar; repetir con una clave incorrecta; reiniciar el ESP32; reabrir con `WIFI_CONFIG` | 1 por caso (4 casos) | Solo se guarda la red válida; con clave incorrecta el portal sigue abierto y se conserva el perfil anterior; tras reiniciar se reconecta solo; la reapertura funciona sin reprogramar | | [`PF-05/`](evidencias/proyecto-final/PF-05/) | |
+| PF-06 | Nueva | RF13 (E2, E5, E6) | En `automatico` con plazas libres: objeto a < 15 cm del HC-SR04 → abre; retirarlo → cierra. Con las 4 plazas ocupadas, el objeto no abre (LCD `APERTURA BLOQ.`) | 3 ciclos + 1 caso lleno | Abre solo con plaza libre confirmada; cierra al quedar libre la entrada; movimientos en el histórico con `origin = edge` | | [`PF-06/`](evidencias/proyecto-final/PF-06/) | |
+| PF-07 | Nueva | RF13 (E3) | Barrera abierta: *"cierra la barrera"* con un objeto en la entrada; repetir sin objeto | 3 + 3 | Con la entrada ocupada no cierra y `ultima_orden.resultado = bloqueada`; con la entrada libre cierra | | [`PF-07/`](evidencias/proyecto-final/PF-07/) | |
+| PF-08 | Nueva | RF17, RF18 | `export_history.py` con el perfil de solo lectura → **Actualizar** en Power BI → filtrar por *Thing* y por fechas; buscar los eventos de PF-05 a PF-07; intentar escribir con el perfil | 1 | Aparecen los datos nuevos; los filtros funcionan; el perfil no puede escribir | | [`PF-08/`](evidencias/proyecto-final/PF-08/) | |
 
 <!-- PENDIENTE: resultados de PF-05 a PF-08. -->
 
@@ -694,10 +696,10 @@ Los intents de vinculación (`VincularParqueoIntent`, `CambiarVinculacionIntent`
 |---|---|---|---|---|---|---|---|---|---|
 | PNF-01 | Heredada de la P4 (22-Nov-2026) | RNF2 | 10 series de `DISTANCE` a 10, 20 y 30 cm (`pf01.xlsx`) + 5 lecturas por distancia (hoja de la sesión) | 45 | Error 0,24 cm | Error 1,0 cm (20 cm) | ≤ 1 cm | [`pf01.md`](evidencias/pruebas/PF-01/pf01.md), [`registro-no-funcionales.md`](evidencias/pruebas/PNF-01/registro-no-funcionales.md) | ✅ Cumple |
 | PNF-02 | Heredada de la P4 (22-Nov-2026) | RNF9 (E1) | Cubrir un IR y medir hasta el cambio del LED, cuadro a cuadro en `pf01-sesion.mp4` | 4 ocupaciones (+1 liberación) | 0,133 s | 0,167 s (± 0,033 s) | ≤ 0,3 s | [`mediciones.csv`](evidencias/pruebas/PNF-04/mediciones.csv), [`cuadros/`](evidencias/pruebas/PNF-04/cuadros/) | ✅ Cumple |
-| PNF-03 | Nueva | RNF13 | Desde "Guardar" en el portal hasta `AWS MQTT/TLS conectado` | 10 | | | máx ≤ 60 s | | |
-| PNF-04 | Nueva | RNF9 (E5, E6) | Objeto frente al sensor → barrera abierta; objeto retirado → fin del cierre | 10 + 10 | | | Apertura ≤ 2,7 s; cierre ≤ 1,2 s | | |
-| PNF-05 | Nueva | RNF1, RNF7 | ESP32 recién reiniciado; 30 min de uso normal (incluye PF-06, PF-07 y PNF-04); exportar `SmartParkHistory` y cruzar por `eventId` | 1 sesión ≥ 30 min | — | — | 0 reinicios, 0 bloqueos; integridad ≥ 99 % | | |
-| PNF-06 | Nueva | RNF14 | Desde el `receivedAt` del último evento hasta que se ve en Power BI tras exportar y **Actualizar** | 10 | | | máx ≤ 5 min | | |
+| PNF-03 | Nueva | RNF13 | Desde "Guardar" en el portal hasta `AWS MQTT/TLS conectado` | 10 | | | máx ≤ 60 s | [`PNF-03/`](evidencias/proyecto-final/PNF-03/) | |
+| PNF-04 | Nueva | RNF9 (E5, E6) | Objeto frente al sensor → barrera abierta; objeto retirado → fin del cierre | 10 + 10 | | | Apertura ≤ 2,7 s; cierre ≤ 1,2 s | [`PNF-04/`](evidencias/proyecto-final/PNF-04/) | |
+| PNF-05 | Nueva | RNF1, RNF7 | ESP32 recién reiniciado; 30 min de uso normal (incluye PF-06, PF-07 y PNF-04); exportar `SmartParkHistory` y cruzar por `eventId` | 1 sesión ≥ 30 min | — | — | 0 reinicios, 0 bloqueos; integridad ≥ 99 % | [`PNF-05/`](evidencias/proyecto-final/PNF-05/) | |
+| PNF-06 | Nueva | RNF14 | Desde el `receivedAt` del último evento hasta que se ve en Power BI tras exportar y **Actualizar** | 10 | | | máx ≤ 5 min | [`PNF-06/`](evidencias/proyecto-final/PNF-06/) | |
 
 <!-- PENDIENTE: resultados de PNF-03 a PNF-06. -->
 
@@ -840,7 +842,7 @@ Cada falla sigue el ciclo diagnóstico → corrección → **nueva medición** (
 |---|---|---|---|---|
 | D1 | Reapertura del portal con un pulsador (ejemplo de RF16) | Reapertura por Serial (`WIFI_CONFIG`, `WIFI_RESET CONFIRM`) y apertura automática si falla la red | Cambiar de red mientras la anterior funciona exige el cable USB | 1.2; recomendación en 8 |
 | D2 | Exportador instalable solo con `requirements.txt` | En Windows falta `tzdata` | La exportación y sus pruebas fallan hasta instalarlo a mano | 3.5; recomendación en 8 |
-| D3 | Operación continua con AWS | La conexión se corta a los 60 min conectados (`AWS_DEMO_MAX_CONNECTED_MS`) | Pasados 60 min el control local sigue, pero sin Shadow ni histórico hasta reiniciar | Límite de la demo (1.1); con `0` el límite se desactiva ([`config.example.h`](../include/config.example.h#L102)) |
+| D3 | Operación continua con AWS | La conexión se corta a los 60 min conectados (`AWS_DEMO_MAX_CONNECTED_MS`) | Pasados 60 min el control local sigue, pero sin Shadow ni histórico hasta reiniciar | Límite de la demo (1.1); con `0` el límite se desactiva ([`config.example.h`](../include/config.example.h#L103)) |
 | D4 | RNF3, RNF4, RNF6, RNF8 medidos en vivo | Sin prueba en vivo en el Proyecto Final | Su cumplimiento se apoya en PA-02 o queda ⬜ (5.1) | Plan simplificado (4.1) |
 
 ### 5.7 Costo ampliado
@@ -879,7 +881,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | O11 | RNF10, E2, E3, E4 y la vinculación solo con pruebas automáticas. | E2, E3, E5 y E6 se prueban en vivo con el objeto físico. E4, RNF10 y la vinculación quedan 🔬 con PA-02 y PA-03 (5.1). | [PF-06, PF-07](#42-pruebas-funcionales) | Isabella | ✅ Atendida |
 | O12 | Ninguna falla se volvió a medir tras identificar su causa. | Cada falla de las pruebas nuevas se registra con diagnóstico, corrección (commit) y nueva medición. | [4.4](#44-análisis-de-fallas-correcciones-y-nueva-medición) | Equipo | ✅ Atendida |
 | O13 | Endpoint real de AWS IoT en la plantilla de configuración. | Endpoint reemplazado por un marcador en [`config.example.h`](../include/config.example.h#L16). El endpoint anterior sigue en el historial de git; no es una credencial, porque la conexión exige el certificado X.509. | <!-- EVIDENCIA: commit (Henry) --> | Henry | ✅ Atendida |
-| O14 | Trabajo desigual y commits en ráfaga. | Cada integrante trabajó con su propia cuenta, en ramas integradas por *pull request*, con un reparto por roles: Henry, firmware y AWS; Isabella, pruebas y reportes; Carlos, informe, diagramas y documentación. En `main` (`6393f`, 9-Dic-2026), `git shortlog -sne` uniendo las cuentas y correos de cada integrante da: Carlos 114 commits (109 + 5 *merges*), Isabella 15 (11 + 4) y Henry 11 (7 + 4). La cantidad sigue desigual: 105 de los 109 commits sin *merge* de Carlos son de documentación (`docs`). | <!-- EVIDENCIA: actualizar los números de git shortlog en la entrega --> Historial de commits | Equipo | ⚠️ Atendida parcialmente |
+| O14 | Trabajo desigual y commits en ráfaga. | Cada integrante trabajó con su propia cuenta, en ramas integradas por *pull request*, con un reparto por roles: Henry, firmware y AWS; Isabella, pruebas y reportes; Carlos, informe, diagramas y documentación. En `main` (`e2e8d`, 9-Dic-2026), `git shortlog -sne main` uniendo las cuentas y correos de cada integrante da: Carlos 117 commits (111 + 6 *merges*), Isabella 15 (11 + 4) y Henry 11 (7 + 4). La cantidad sigue desigual: 107 de los 111 commits sin *merge* de Carlos son de documentación (`docs`). | <!-- EVIDENCIA: actualizar los números de git shortlog en la entrega --> Historial de commits | Equipo | ⚠️ Atendida parcialmente |
 | A1 | El firmware no registra la hora ni el `eventId` de cada publicación del histórico. | [`HistoryPublisher::publish()`](../src/HistoryPublisher.cpp#L135-L158) imprime en el log serie `epoch_ms` y `eventId` de cada publicación. | <!-- EVIDENCIA: commit (Henry) --> Cruce por `eventId` en [PNF-05](#43-pruebas-no-funcionales) | Henry | ✅ Atendida |
 | A2 | TTL (`expiresAt`, 13 meses) en `SmartParkHistory`. | No se aplicó. Con un Thing y unos pocos miles de ítems dentro de la capa gratuita (25 GB), la retención no influye en ningún RF ni en el costo (RNF11). Queda como recomendación (8). | [`table.example.json`](../aws/history/table.example.json) | — | No atendida — justificada |
 | A3 | GSI `eventType` + `eventKey` para paneles de varios Things. | No se aplicó. Los reportes consultan un Thing con `Query` sobre la clave primaria (RF18); el índice solo sirve para varios parqueos, que este caso no tiene (1.2). | [`table.example.json`](../aws/history/table.example.json), [`export_history.py`](../reports/powerbi/export_history.py#L74-L90) | — | No atendida — justificada |
@@ -896,8 +898,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | C3 | Los reportes no pueden modificar el sistema: leen con un único patrón (P2) y un perfil de solo lectura, y Power BI no guarda credenciales. Si el acceso falla a mitad de la lectura, se conservan los CSV anteriores. | 3.5; PA-03 del exportador 8/8, incluidas `test_scan_requires_opt_in_and_keeps_filters` y `test_access_denied_mid_query_keeps_previous_exports` 🔬 |
 | C4 | Agregar los reportes no cambia el costo: leer el histórico una vez al día cuesta menos de 0,001 USD al mes y el total sigue en ≈ 0,15 USD/mes. | 5.7 |
 | C5 | Reutilizar las pruebas de la P4 sobre componentes sin cambios permitió concentrar la medición en lo nuevo, con las condiciones que faltaron en la P4: ≥ 10 repeticiones en décimas de segundo, integridad por `eventId` y log serie completo. | 4.1, sección 6 (O7–O11) |
-
-<!-- PENDIENTE: conclusiones con los resultados de PF-05 a PF-08 y PNF-03 a PNF-06; pasar C1–C3 de 🔬 a ✅ si las pruebas nuevas las confirman. -->
+| C6 | Las mediciones de la P4 sobre componentes que no cambiaron siguen valiendo para el sistema final: error del HC-SR04 de 1,0 cm como máximo, presencia correcta en 46 de 48 lecturas (las 2 restantes dentro de la histéresis) y 86 ítems del histórico con los 9 atributos. | PF-01 a PF-03, PNF-01; comparación de código en 4.1 |
 
 ## 8. Recomendaciones
 
@@ -913,7 +914,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 **Nube.**
 - Agregar reglas que el Edge no puede cumplir: avisar si el Thing deja de reportar (Lambda programada cada 5 min con `Query` P3 y SNS) y alertar si la ocupación supera el 90 % durante una hora.
 - Con varios parqueos, agregar el GSI `eventType` + `eventKey` y el TTL de 13 meses (A2 y A3).
-- Configurar AWS Budgets con una alerta de 1 USD/mes.
+- Para un uso continuo, compilar con `AWS_DEMO_MAX_CONNECTED_MS = 0` (D3) y controlar el gasto con una alerta de AWS Budgets de 1 USD/mes.
 
 **Seguridad.**
 - Activar el cifrado de flash y de NVS del ESP32: hoy el perfil WiFi y los certificados quedan en la flash sin cifrar.
@@ -924,6 +925,9 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 **Pruebas.**
 - Medir en vivo RNF4 (voz), RNF6 (reconexión) y RNF8 (latencia con CloudWatch), que quedaron ⬜ (D4).
+
+**Proceso.**
+- Repartir la documentación y las pruebas entre los integrantes y hacer commits por tarea lógica, para que el historial refleje el trabajo de cada uno (O14).
 
 **Reportes.**
 - Agregar `tzdata` a `reports/powerbi/requirements.txt` (D2).
@@ -966,7 +970,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | Evidencia | Ubicación |
 |---|---|
 | Pruebas heredadas de la P4 | [`evidencias/pruebas/`](evidencias/pruebas/) (enlaces por prueba en 4.2 y 4.3) |
-| Pruebas nuevas: logs serie, exportaciones, videos y capturas | `docs/evidencias/proyecto-final/<ID>/` (4.1) |
+| Pruebas nuevas: logs serie, exportaciones, videos y capturas | [`PF-05`](evidencias/proyecto-final/PF-05/) · [`PF-06`](evidencias/proyecto-final/PF-06/) · [`PF-07`](evidencias/proyecto-final/PF-07/) · [`PF-08`](evidencias/proyecto-final/PF-08/) · [`PNF-03`](evidencias/proyecto-final/PNF-03/) · [`PNF-04`](evidencias/proyecto-final/PNF-04/) · [`PNF-05`](evidencias/proyecto-final/PNF-05/) · [`PNF-06`](evidencias/proyecto-final/PNF-06/); cada `README.md` lista los archivos esperados |
 | Hojas de registro (una por prueba nueva) y checklist | [`evidencias/hojas-registro/`](evidencias/hojas-registro/) |
 | Salidas de las pruebas automáticas | [`evidencias/proyecto-final/pruebas-automaticas/`](evidencias/proyecto-final/pruebas-automaticas/) |
 | Muestra de datos de DynamoDB | [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv), [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (5.3) |
@@ -994,8 +998,8 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | 04 | Clases del firmware | [PNG](diagrams/proyecto-final/04-clases-firmware.png) | [`.mmd`](diagrams/proyecto-final/04-clases-firmware.mmd) |
 | 05 | Clases de las Lambdas (P4) | [PNG](diagrams/05-clases-lambdas.png) | [`.mmd`](diagrams/05-clases-lambdas.mmd) |
 | 06, 07b, 08, 09 | Secuencias sin cambios (P4) | [06](diagrams/06-secuencia-consulta.png) · [07b](diagrams/07b-secuencia-modo.png) · [08](diagrams/08-secuencia-almacenamiento.png) · [09](diagrams/09-secuencia-edge-plaza.png) | `.mmd` junto a cada imagen |
-| 10 | Bloqueo de apertura (E2) | [PNG](diagrams/proyecto-final/10-secuencia-edge-bloqueo.png) | [`.mmd`](diagrams/proyecto-final/10-secuencia-edge-bloqueo.mmd) |
 | 07 | Orden de barrera por voz | [PNG](diagrams/proyecto-final/07-secuencia-comando.png) | [`.mmd`](diagrams/proyecto-final/07-secuencia-comando.mmd) |
+| 10 | Bloqueo de apertura (E2) | [PNG](diagrams/proyecto-final/10-secuencia-edge-bloqueo.png) | [`.mmd`](diagrams/proyecto-final/10-secuencia-edge-bloqueo.mmd) |
 | 11, 11b | Modo de control y barrera automática | [11](diagrams/proyecto-final/11-estados-control.png) · [11b](diagrams/proyecto-final/11b-estados-barrera.png) | [`11.mmd`](diagrams/proyecto-final/11-estados-control.mmd) · [`11b.mmd`](diagrams/proyecto-final/11b-estados-barrera.mmd) |
 | 12, 13 | Plaza y modelo de datos (P4) | [12](diagrams/12-estados-plaza.png) · [13](diagrams/13-modelo-datos.png) | `.mmd` junto a cada imagen |
 | 14a, 14b | Red WiFi y sesión AWS | [14a](diagrams/proyecto-final/14a-arranque-wifi.png) · [14b](diagrams/proyecto-final/14b-sesion-aws.png) | [`14a.mmd`](diagrams/proyecto-final/14a-arranque-wifi.mmd) · [`14b.mmd`](diagrams/proyecto-final/14b-sesion-aws.mmd) |
@@ -1006,9 +1010,9 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 ### 9.6 Reportes
 
-Reporte [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix) y su [PDF](../reports/powerbi/SmartPark_Reportes.pdf); modelo y páginas en [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md). Capturas exportadas del PDF con los **datos de la P4** (84 eventos, 19 al 22 de noviembre); las del Proyecto Final quedan en PF-08:
+Reporte [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix) y su [PDF](../reports/powerbi/SmartPark_Reportes.pdf), actualizados por Isabella Montes en el commit `42809a0`; modelo y páginas en [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md). Las capturas son del commit `4640060` (Isabella Montes, PR #12) y muestran los **datos de la P4**: 84 eventos del 19, 20 y 22-Nov-2026 (primer evento 19-Nov 20:32 UTC, último 23-Nov 03:33 UTC), exportados el 7-Dic desde las evidencias de la P4. Las capturas con los datos del Proyecto Final van en [PF-08](evidencias/proyecto-final/PF-08/).
 
-| Página | Captura |
+| Página | Captura (commit `4640060`) |
 |---|---|
 | 1 · Resumen ejecutivo | [pagina-1.png](evidencias/proyecto-final/reportes/pagina-1.png) |
 | 2 · Ocupación por plaza y hora | [pagina-2.png](evidencias/proyecto-final/reportes/pagina-2.png) |
@@ -1028,7 +1032,7 @@ Cada exigencia de [`Proyecto_final.md`](../Proyecto_final.md) y dónde se cumple
 | §2 | Skill en el simulador y Lambda backend | 2.12, 3.4, 2.10 | ✅ | — |
 | §2 | Reglas de IoT + Lambda + DynamoDB | 2.9, 2.10 | ✅ | — |
 | §2 | Reportes con datos reales del prototipo | RF17: 2.13, 9.6, PF-08 | ⬜ | Capturas de PF-08 |
-| §2 | Prototipo | 2.3, O3 | ✅ circuito · ⬜ foto | Foto del montaje final (O3) |
+| §2 | Prototipo | 2.3, O3 | ⚠️ | Circuito ✅; falta la foto del montaje final (comentario `EVIDENCIA` en 2.3 y O3) |
 | §2 | LEDs no únicos, ultrasónico justificado, ≤ 12 V DC | 1.1 (restricciones), 1.2 | ✅ | — |
 | §2.1 | RF1–RF15 de las prácticas | 1.3, 1.5, 4.2, 5.1 | ✅ heredadas y 🔬 · ⬜ RF12, RF13 | PF-03, PF-06, PF-07 |
 | §2.1 | RF16 portal, persistencia y reapertura | 1.3, 2.7, 3.2, PF-05 | ✅ diseño · ⬜ medición | Resultado de PF-05 |
@@ -1042,7 +1046,7 @@ Cada exigencia de [`Proyecto_final.md`](../Proyecto_final.md) y dónde se cumple
 | §2.2 | ≥ 10 repeticiones con media y máximo | 1.4, 4.1, 4.3 | ✅ plan · ⬜ datos | PNF-03, PNF-04, PNF-06 |
 | §2.2 | Integridad por identificador | RNF7, 4.1, 5.3 | ✅ plan · ⬜ datos | PNF-05 |
 | §2.2 | Objeto físico; lo no medido es "No verificado" | 4.1, 5.1 | ✅ | — |
-| §2.2 | Evidencias en el repositorio | 4.2, 4.3, 9.3 | ✅ heredadas · ⬜ nuevas | `docs/evidencias/proyecto-final/` |
+| §2.2 | Evidencias en el repositorio | 4.2, 4.3, 9.3 | ✅ heredadas y carpetas listas · ⬜ archivos nuevos | Archivos de las 8 carpetas de `proyecto-final/` |
 | §2.2 | Código legible, modular, POO, Lambdas por responsabilidad | 3.1 | ✅ | — |
 | §2.2 | Mínimo privilegio aplicado o justificado | 3.3, O4 | ✅ | — |
 | §3.2 | Caso de uso final y ampliación | 1.1 | ✅ | — |
@@ -1053,8 +1057,8 @@ Cada exigencia de [`Proyecto_final.md`](../Proyecto_final.md) y dónde se cumple
 | §3.2 | Implementación del portal y de los reportes | 3.2, 3.5 | ✅ | — |
 | §3.2 | Pruebas con las condiciones de §2.2 | 4.1–4.5 | ✅ plan y heredadas · ⬜ nuevas | 4.2, 4.3 |
 | §3.2 | Indicadores obtenidos en los reportes | 5.4 | ⬜ | Resultado de PF-08 |
-| §3.2 | Conclusiones, recomendaciones y anexos | 7, 8, 9 | ✅ diseño · ⬜ medidas | Conclusiones de las pruebas nuevas |
-| §3.2 | Sin notas pendientes en la versión final | Todo el informe | ⬜ | Quitar los `PENDIENTE` y `EVIDENCIA` en la entrega |
+| §3.2 | Conclusiones, recomendaciones y anexos | 7, 8, 9 | ✅ | — (el análisis de los resultados nuevos va en 5) |
+| §3.2 | Sin notas pendientes en la versión final | Todo el informe | ⬜ | `PENDIENTE` de 4 y 5 y del commit evaluado; comentarios `EVIDENCIA` de 2.3 y 6 |
 | §4.2 | Especificación completa del Shadow | 2.8 | ✅ | — |
 | §4.2 | Diseño de las reglas de AWS IoT | 2.10 | ✅ | — |
 | §4.2 | Modelo de DynamoDB coherente con los patrones de acceso | 2.9 | ✅ | — |
@@ -1066,7 +1070,7 @@ Cada exigencia de [`Proyecto_final.md`](../Proyecto_final.md) y dónde se cumple
 | §4.2 | Análisis crítico Edge / Nube y de las decisiones | 5.5, 2.13 | ✅ con tiempos de la P4 · ⬜ | Tiempos de PNF-04 |
 | §5 | Modelo de la skill, política IoT, regla SQL y acción, roles IAM, tabla, plantilla del objeto | 9.4 | ✅ | — |
 | §5 | Configuración del acceso a datos de los reportes | 3.5, 9.4, O4 | ✅ | — |
-| §5 | Reportes: archivo, PDF y capturas | 9.6, PF-08 | ✅ con datos de la P4 · ⬜ | Capturas de PF-08 |
-| §5 | Fotos del prototipo y evidencias de las pruebas | 2.3, 4.2, 4.3, 9.3 | ✅ heredadas · ⬜ nuevas | Foto del montaje final (O3); evidencias de las pruebas nuevas |
+| §5 | Reportes: archivo, PDF y capturas | 3.5, 9.6, PF-08 | ✅ con datos de la P4 (`42809a0`, `4640060`) · ⬜ | Capturas de PF-08 |
+| §5 | Fotos del prototipo y evidencias de las pruebas | 2.3, 4.2, 4.3, 9.3 | ⚠️ foto · ⬜ evidencias nuevas | Foto del montaje final (O3); archivos de las pruebas nuevas |
 | §5 | Muestra de los datos almacenados en DynamoDB | 5.3, 9.3 | ✅ P4 · ⬜ | Exportación de PNF-05 |
-| §5 | Commits de cada integrante con su cuenta | O14 | ⚠️ | Commits con cuenta propia y reparto por roles; cantidad desigual (Carlos 114 · Isabella 15 · Henry 11). Actualizar en la entrega |
+| §5 | Commits de cada integrante con su cuenta | O14 | ⚠️ | Commits con cuenta propia y reparto por roles; cantidad desigual (Carlos 117 · Isabella 15 · Henry 11). Actualizar en la entrega |
