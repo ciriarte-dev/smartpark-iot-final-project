@@ -109,7 +109,7 @@ cp include/secrets.example.h include/secrets.h
 
 Primera configuración de red: al encender sin una red guardada, el ESP32 abre el punto de acceso `SmartPark-Config`. Desde el celular, conéctate a ese punto de acceso con la clave de `WIFI_CONFIG_AP_PASSWORD`; si el aviso del portal no aparece, abre `http://192.168.4.1/`. Elige una red de 2,4 GHz e ingresa su contraseña. El ESP32 guarda la red solo si logra conectarse y la recuerda tras reiniciar. Si la red guardada falla, el portal se vuelve a ofrecer. Detalles y pasos de validación: [docs/rf16-wifimanager.md](docs/rf16-wifimanager.md).
 
-Recursos de AWS, plantillas de políticas y permisos: [sección 3.2 del informe de la Práctica 4](docs/informe-practica-4.md#32-configuraciones-en-aws-y-permisos-asignados). Configuración de la skill: [sección 3.3 del informe de la Práctica 4](docs/informe-practica-4.md#33-configuraciones-en-alexa).
+Recursos de AWS, plantillas de políticas y permisos: [sección 3.3 del informe](docs/informe-proyecto-final.md#33-configuraciones-de-aws-y-permisos). Configuración de la skill: [sección 3.4 del informe](docs/informe-proyecto-final.md#34-configuraciones-de-alexa).
 
 ## Compilar, cargar y probar
 
