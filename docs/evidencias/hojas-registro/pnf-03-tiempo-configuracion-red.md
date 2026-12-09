@@ -4,7 +4,7 @@ RNF13 (máx ≤ 60 s). Plan: [informe, 4.1](../../informe-proyecto-final.md#41-p
 
 - Fecha: ____________  Responsables: ______________________________
 - Log serie con hora del PC: `pio device monitor -f time | tee docs/evidencias/proyecto-final/PNF-03/serial.txt`
-- Video del celular con el reloj del PC en cuadro (para t₀): `docs/evidencias/proyecto-final/PNF-03/`
+- Video del celular con el reloj del PC en cuadro (para t₀): `docs/evidencias/proyecto-final/PNF-03/video-celular.mp4`
 - Reiniciar el ESP32 antes de empezar (límite de 60 min conectados).
 
 Cada repetición: `WIFI_CONFIG` → conectarse a `SmartPark-Config` → elegir la red → **Guardar**. t₀ = toque en **Guardar**; t₁ = `AWS MQTT/TLS conectado`. Tiempos en décimas de segundo.
