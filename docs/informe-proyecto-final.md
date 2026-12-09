@@ -898,22 +898,18 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 | Término | Significado |
 |---|---|
-| Thing | Registro del objeto en AWS IoT Core (`smartpark-grupo9-01`) |
-| Device Shadow | Documento JSON con el estado `desired` (pedido) y `reported` (real) del Thing |
+| Thing / Device Shadow | Registro del objeto en AWS IoT Core / documento JSON con su estado `desired` (pedido) y `reported` (real) |
 | `delta` | Diferencia entre `desired` y `reported` que AWS envía al objeto |
 | Edge | Lógica que corre en el ESP32 |
 | Portal cautivo | Página web que abre el ESP32 en su propio punto de acceso para configurar la red |
-| NVS | Memoria no volátil del ESP32 donde persisten el perfil de red, el modo y la cuota |
-| Antirrebote | Tiempo que una lectura del IR debe mantenerse antes de aceptarse |
-| `eventId` | Identificador de evento: `bootId` (128 bits aleatorios por arranque) + `seq` (contador) |
-| Backoff | Espera creciente entre reintentos de conexión |
+| NVS | Memoria no volátil del ESP32 (perfil de red, modo, cuota) |
+| `eventId` | `bootId` (128 bits aleatorios por arranque) + `seq` (contador) |
 | RRU / WRU | Unidades de lectura y escritura bajo demanda de DynamoDB |
-| Power Query / DAX | Lenguajes de transformación de datos y de cálculo de Power BI |
 
 ### 9.2 Referencias
 
-- Enunciado del Proyecto Final: [`Proyecto_final.md`](../Proyecto_final.md). Informe de la Práctica 4: [`informe-practica-4.md`](informe-practica-4.md).
-- Informe entregado de la Práctica 4: [`informe-practica-4.md` en el commit `49b544f`](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md). La copia local de [`informe-practica-4.md`](informe-practica-4.md) es anterior a la sesión de pruebas del 22-Nov; los resultados, fallas, desviaciones, costo y recomendaciones de la P4 se citan del informe entregado.
+- Enunciado del Proyecto Final: [`Proyecto_final.md`](../Proyecto_final.md).
+- Informe entregado de la Práctica 4: enlace en 4.1. La copia local [`informe-practica-4.md`](informe-practica-4.md) es anterior a su sesión de pruebas del 22-Nov y no se modifica; los resultados de la P4 se citan del informe entregado.
 - AWS IoT Device Shadow: <https://docs.aws.amazon.com/iot/latest/developerguide/iot-device-shadows.html>
 - Reglas de AWS IoT: <https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html>
 - DynamoDB, consultas con condición de clave: <https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.KeyConditionExpressions.html>
@@ -926,13 +922,13 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 | Evidencia | Ubicación |
 |---|---|
+| Pruebas heredadas de la P4 | [`evidencias/pruebas/`](evidencias/pruebas/) (enlaces por prueba en 4.2 y 4.3) |
+| Pruebas nuevas: logs serie, exportaciones, videos y capturas | `docs/evidencias/proyecto-final/<ID>/` (4.1) |
 | Hojas de registro (una por prueba nueva) y checklist | [`evidencias/hojas-registro/`](evidencias/hojas-registro/) |
-| Logs serie, exportaciones de DynamoDB y CloudWatch, videos y capturas | `docs/evidencias/proyecto-final/` <!-- PENDIENTE (Isabella, con los datos de mañana): crear y subir tras la sesión de pruebas. --> |
-| Salidas de las pruebas automáticas | [`evidencias/proyecto-final/pruebas-automaticas/`](evidencias/proyecto-final/pruebas-automaticas/); las de la P4 en [`evidencias/pruebas-automaticas/`](evidencias/pruebas-automaticas/) |
-| Foto del montaje | [Montaje de la P4](evidencias/montaje/foto-circuito-protoboard.jpeg) (2.3) <!-- PENDIENTE (Henry, antes de las pruebas): foto del prototipo final en docs/evidencias/montaje/. --> |
-| Muestra de datos de DynamoDB | P4: [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv), [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (5.3) |
+| Salidas de las pruebas automáticas | [`evidencias/proyecto-final/pruebas-automaticas/`](evidencias/proyecto-final/pruebas-automaticas/) |
+| Fotos del montaje | [Montaje de la P4](evidencias/montaje/foto-circuito-protoboard.jpeg) (2.3); montaje final en O3 (sección 6) |
+| Muestra de datos de DynamoDB | [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv), [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (5.3) |
 | Capturas del reporte | [`evidencias/proyecto-final/reportes/`](evidencias/proyecto-final/reportes/) (9.6) |
-| Evidencias de la P4 | [`evidencias/pruebas/`](evidencias/pruebas/) |
 
 ### 9.4 Configuraciones exportadas
 
@@ -944,7 +940,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | Roles IAM | [`lambda/iam/`](../lambda/iam/), [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json) |
 | Tabla de DynamoDB | [`table.example.json`](../aws/history/table.example.json) |
 | Modelo de la skill | [`es-US.smartpark-v2.final.json`](../alexa/es-US.smartpark-v2.final.json) |
-| Acceso a datos de los reportes | [`export_history.py`](../reports/powerbi/export_history.py), [README de Power BI](../reports/powerbi/README.md) <!-- PENDIENTE (Henry, antes de las pruebas; O4): plantilla de la política de solo lectura. --> |
+| Acceso a datos de los reportes | [`export_history.py`](../reports/powerbi/export_history.py), [README de Power BI](../reports/powerbi/README.md) y plantilla de solo lectura (O4) |
 
 ### 9.5 Diagramas
 
@@ -967,10 +963,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 
 ### 9.6 Reportes
 
-- Reporte: [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix) y su exportación en [PDF](../reports/powerbi/SmartPark_Reportes.pdf).
-- Modelo y páginas: [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md); diccionario de datos: [`diccionario.md`](../reports/powerbi/diccionario.md).
-
-- Capturas de las 6 páginas, exportadas del PDF con los **datos de la P4** (84 eventos, 19 al 22 de noviembre):
+Reporte [`SmartPark_Reportes.pbix`](../reports/powerbi/SmartPark_Reportes.pbix) y su [PDF](../reports/powerbi/SmartPark_Reportes.pdf); modelo y páginas en [`modelo-y-tablas-powerbi.md`](../reports/powerbi/modelo-y-tablas-powerbi.md). Capturas exportadas del PDF con los **datos de la P4** (84 eventos, 19 al 22 de noviembre); las del Proyecto Final quedan en PF-08:
 
 | Página | Captura |
 |---|---|
@@ -980,8 +973,6 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | 4 · Saturación | [pagina-4.png](evidencias/proyecto-final/reportes/pagina-4.png) |
 | 5 · Permanencia | [pagina-5.png](evidencias/proyecto-final/reportes/pagina-5.png) |
 | 6 · Calidad de datos | [pagina-6.png](evidencias/proyecto-final/reportes/pagina-6.png) |
-
-<!-- PENDIENTE (Isabella, con los datos de mañana): regenerar el reporte con los datos del Proyecto Final, reemplazar el PDF y las 6 capturas. -->
 
 ### 9.7 Verificación contra el enunciado
 
