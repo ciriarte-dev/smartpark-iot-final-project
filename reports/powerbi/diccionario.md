@@ -22,3 +22,5 @@ Cada fila corresponde a un evento registrado. El identificador lógico para el E
 | `barrera` | `anterior`, `actual`, `posicion_estimada` | Estados de barrera y booleano. Una transición registra una posición estimada. El estado previo puede ser `desconocida`. |
 
 Los campos `data.requestId` y el JSON completo quedan fuera del exportador. Solo se conservan los campos técnicos de la tabla y sus detalles enumerados aquí. Un valor vacío representa un dato ausente o inválido. El estado `desconocido` representa un valor reportado por el firmware.
+
+La columna `capacidad` permite separar las configuraciones históricas de una y cuatro plazas sin cambiar los encabezados. `barrera` y `eventos` no exponen capacidad. `schemaVersion` describe el contrato del evento, no la versión del firmware. El resumen desglosa capacidades, tipos, orígenes y campos faltantes.
