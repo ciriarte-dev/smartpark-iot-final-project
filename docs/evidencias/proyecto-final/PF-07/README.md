@@ -1,8 +1,8 @@
 # PF-07 — Cierre bloqueado por E3
 
-**Requisitos:** RF13 (E3) · **Hoja de registro:** [pf-07-cierre-bloqueado-e3.md](../../hojas-registro/pf-07-cierre-bloqueado-e3.md) · **Informe:** [4.2](../../../informe-proyecto-final.md#42-pruebas-funcionales)
+**Requisitos:** RF13 (E3) · **Informe:** [4.2](../../../informe-proyecto-final.md#42-pruebas-funcionales)
 
-**Responsable:** Isabella · **Fecha:** <!-- completar --> · **Commit del firmware probado:** <!-- completar -->
+**Responsable:** Henry (autor de los commits de esta evidencia) · **Fecha:** 9-Dic-2026 · **Commit del firmware probado:** no registrado; el firmware de `main` no cambia desde `fc0aa` (6-Dic-2026)
 
 **Estado: PARCIAL.** Se ven tres solicitudes de cierre en el simulador de Alexa y, tras cada una, la barrera abierta con el carrito frente al sensor. Quedan pendientes los cierres con la entrada libre y la confirmación en el Shadow.
 
@@ -28,3 +28,7 @@ La copia publicable dura 35,60 s y pesa 12,05 MiB. Se comprimió a 1080p porque 
 
 - Adjuntar capturas del Classic Device Shadow tras las solicitudes con presencia. Buscar `state.reported.ultima_orden.resultado = "bloqueada"` y correlacionar cada captura con su intento.
 - Retirar el carrito y grabar tres cierres solicitados con la entrada libre. Si es posible, mostrar el simulador y el servo en un mismo encuadre.
+
+## Cuadros extraídos
+
+[`cuadro-1.jpg`](cuadro-1.jpg) (8,0 s, simulador con «baja» y las respuestas anteriores a `1cb9985`) y [`cuadro-2.jpg`](cuadro-2.jpg) (12,0 s, barrera arriba con el carrito en la entrada), extraídos de `video-cierre.mp4` con ffmpeg para el informe (sección 4.2). El cuadro del simulador no muestra identificadores de sesión ni de cuenta.

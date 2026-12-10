@@ -1,75 +1,10 @@
-Fecha: 2026-12-08 20:40:00 -0400 (ejecución 2)
-Commit: 1cdce (1cdceb204eb433760f0cdf8d1189924d12039584), rama test/run-automated-tests-final; sin cambios locales en src/, include/, lib/, test/, lambda/ ni reports/powerbi/
+Fecha: 2026-12-10 10:55:11 -0400
+Commit: a9411 (a9411cb42f7314e80192588df537076629d9d393), rama docs/final-results (igual a main); sin cambios locales en src/, include/, lib/, test/, lambda/ ni reports/powerbi/
 Directorio: raíz del repositorio
 Comando: python -m unittest discover -s reports/powerbi -v
-Python: Python 3.13.0 (venv temporal fuera del repositorio)
+Python: Python 3.13.0 (venv temporal fuera del repositorio, con lambda/requirements.txt y tzdata 2026.6)
 Entorno: Windows 11, Git Bash
-Salida (stdout y stderr) de las dos ejecuciones:
-
-=== Ejecución 1: entorno con reports/powerbi/requirements.txt (solo boto3) ===
-Fecha: 2026-12-08 20:39:48 -0400
-
-test_export_history (unittest.loader._FailedTest.test_export_history) ... ERROR
-
-======================================================================
-ERROR: test_export_history (unittest.loader._FailedTest.test_export_history)
-----------------------------------------------------------------------
-ImportError: Failed to import test module: test_export_history
-Traceback (most recent call last):
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\zoneinfo\_common.py", line 12, in load_tzdata
-    return resources.files(package_name).joinpath(resource_name).open("rb")
-           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\importlib\resources\_common.py", line 46, in wrapper
-    return func(anchor)
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\importlib\resources\_common.py", line 56, in files
-    return from_package(resolve(anchor))
-                        ~~~~~~~^^^^^^^^
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\functools.py", line 929, in wrapper
-    return dispatch(args[0].__class__)(*args, **kw)
-           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\importlib\resources\_common.py", line 82, in _
-    return importlib.import_module(cand)
-           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\importlib\__init__.py", line 88, in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
-  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
-  File "<frozen importlib._bootstrap>", line 1310, in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
-  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
-  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
-  File "<frozen importlib._bootstrap>", line 1310, in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
-  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
-  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
-  File "<frozen importlib._bootstrap>", line 1324, in _find_and_load_unlocked
-ModuleNotFoundError: No module named 'tzdata'
-
-During handling of the above exception, another exception occurred:
-
-Traceback (most recent call last):
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\unittest\loader.py", line 396, in _find_test_path
-    module = self._get_module_from_name(name)
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\unittest\loader.py", line 339, in _get_module_from_name
-    __import__(name)
-    ~~~~~~~~~~^^^^^^
-  File "C:\Users\<usuario>\Desktop\UCB 2026\2 - 2026\Internet de las cosas 2 - 2026\smartpark-iot-final-project\reports\powerbi\test_export_history.py", line 18, in <module>
-    LOCAL = ZoneInfo("America/La_Paz")
-  File "C:\Users\<usuario>\AppData\Local\Programs\Python\Python313\Lib\zoneinfo\_common.py", line 24, in load_tzdata
-    raise ZoneInfoNotFoundError(f"No time zone found with key {key}")
-zoneinfo._common.ZoneInfoNotFoundError: 'No time zone found with key America/La_Paz'
-
-
-----------------------------------------------------------------------
-Ran 1 test in 0.000s
-
-FAILED (errors=1)
-exit=1
-
-=== Ejecución 2: mismo entorno + tzdata==2026.6 ===
-Windows no trae la base de zonas IANA; reports/powerbi/README.md indica instalar tzdata con pip en ese caso.
-Fecha: 2026-12-08 20:40:00 -0400
+Salida (stdout y stderr):
 
 test_access_denied_mid_query_keeps_previous_exports (test_export_history.ExportTest.test_access_denied_mid_query_keeps_previous_exports) ... ok
 test_console_evidence_read_uses_dynamodb_types (test_export_history.ExportTest.test_console_evidence_read_uses_dynamodb_types) ... ok
@@ -78,10 +13,10 @@ test_dedup_filters_and_reconciliation (test_export_history.ExportTest.test_dedup
 test_empty_csv_has_bom_and_replaces_previous_output (test_export_history.ExportTest.test_empty_csv_has_bom_and_replaces_previous_output) ... ok
 test_query_pagination_including_empty_page (test_export_history.ExportTest.test_query_pagination_including_empty_page) ... ok
 test_scan_requires_opt_in_and_keeps_filters (test_export_history.ExportTest.test_scan_requires_opt_in_and_keeps_filters) ... ok
+test_summary_separates_capacity_and_reports_missing_values (test_export_history.ExportTest.test_summary_separates_capacity_and_reports_missing_values) ... ok
 test_transforms_decimal_slots_origin_and_omits_identifiers (test_export_history.ExportTest.test_transforms_decimal_slots_origin_and_omits_identifiers) ... ok
 
 ----------------------------------------------------------------------
-Ran 8 tests in 0.030s
+Ran 9 tests in 0.021s
 
 OK
-exit=0

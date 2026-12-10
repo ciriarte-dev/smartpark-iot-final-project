@@ -1,10 +1,10 @@
-%% RF18: flujo de datos desde DynamoDB hasta Power BI. Fuente: reports/powerbi/.
+%% RF18: flujo de datos desde DynamoDB hasta Power BI. Fuente: reports/powerbi/ (export_history.py, README tras 4fde468).
+%% Dos entradas al exportador: Query con el perfil de solo lectura (--profile) o CSV de la consola (--evidence).
+%% La entrega usó la segunda: results-3.csv, 1.005 filas leídas, 1.003 eventos válidos (fuente evidence_csv).
 flowchart LR
     subgraph AWS["AWS (escritura)"]
         direction TB
-        ESP
-        RULE
-        LBD
+        ING
         DDB
     end
     subgraph REP["Reportes (solo lectura)"]
@@ -15,12 +15,14 @@ flowchart LR
         DAX
         PBI
     end
-    ESP["ESP32<br/>smartpark/&lt;thing&gt;/history/v1"] --> RULE{{"Regla<br/>SmartParkHistoryIngest"}}
-    RULE --> LBD["Lambda<br/>SmartParkHistoryProcessor"]
-    LBD -- "PutItem" --> DDB[("DynamoDB<br/>SmartParkHistory<br/>PK thingName · SK eventKey")]
-    DDB -- "DescribeTable + Query<br/>(perfil de solo lectura)" --> EXP["export_history.py<br/>(--thing, --from, --to)"]
-    EXP --> CSV["eventos.csv · ocupacion.csv<br/>barrera.csv · muestras.csv<br/>resumen.json"]
-    CSV --> PQ["Power Query<br/>(tipos, hora local, bootId/seq)"]
-    PQ --> DAX["Modelo DAX<br/>dimensiones, hechos analíticos, medidas"]
-    DAX --> PBI["Power BI Desktop<br/>6 páginas · filtros Thing y fecha"]
+    ING["ESP32 → regla SmartParkHistoryIngest<br/>→ Lambda SmartParkHistoryProcessor"] -- "PutItem" --> DDB[("DynamoDB<br/>SmartParkHistory")]
+    DDB == "Exportar resultados<br/>en la consola" ==> CON["results-3.csv<br/>(usado en la entrega)"]
+    CON == "--evidence<br/>evidence_csv" ==> EXP["export_history.py<br/>limpieza y deduplicación"]
+    DDB -. "Query · --profile<br/>(solo lectura)" .-> EXP
+    EXP --> CSV["4 CSV<br/>+ resumen.json"]
+    CSV --> PQ["Power Query<br/>tipos, hora local"]
+    PQ --> DAX["Modelo DAX<br/>capacidad = 4"]
+    DAX --> PBI["Power BI Desktop<br/>6 páginas"]
     ADM(["Administrador"]) -- "Actualizar" --> PBI
+    classDef usado stroke:#1f6feb,stroke-width:2px
+    class CON,EXP usado

@@ -1,8 +1,8 @@
 # PF-06 — Apertura y cierre automáticos
 
-**Requisitos:** RF13 (E2, E5, E6) · **Hoja de registro:** [pf-06-apertura-cierre-automaticos.md](../../hojas-registro/pf-06-apertura-cierre-automaticos.md) · **Informe:** [4.2](../../../informe-proyecto-final.md#42-pruebas-funcionales)
+**Requisitos:** RF13 (E2, E5, E6) · **Informe:** [4.2](../../../informe-proyecto-final.md#42-pruebas-funcionales)
 
-**Responsable:** Isabella · **Fecha:** <!-- completar --> · **Commit del firmware probado:** <!-- completar -->
+**Responsable:** Henry (autor de los commits de esta evidencia) · **Fecha:** 9-Dic-2026 · **Commit del firmware probado:** no registrado; el firmware de `main` no cambia desde `fc0aa` (6-Dic-2026)
 
 **Estado: PARCIAL.** Se observan tres ciclos físicos completos. Quedan por demostrar el bloqueo con parqueo lleno y la trazabilidad de los movimientos en AWS.
 
@@ -29,3 +29,7 @@ La copia publicable dura 13,80 s y pesa 73,63 MiB. Conserva el video de 3840 × 
 - Grabar un intento con las cuatro plazas ocupadas, mostrando los indicadores y el mensaje `APERTURA BLOQ.` en la LCD.
 - Adjuntar un log Serial que confirme el modo automático y la detección durante los ciclos, si se requiere atribuir los movimientos al firmware local.
 - Correlacionar el intervalo de la prueba con una captura o exportación de `SmartParkHistory` que muestre los eventos `barrier_changed` con `origin=edge` y sus horas de ocurrencia. El video no muestra DynamoDB. Véase el plan de [PNF-05](../PNF-05/).
+
+## Cuadros extraídos
+
+[`cuadro-1.jpg`](cuadro-1.jpg) (0,3 s, barrera abajo), [`cuadro-2.jpg`](cuadro-2.jpg) (1,8 s, barrera arriba con el carrito) y [`cuadro-3.jpg`](cuadro-3.jpg) (3,4 s, barrera abajo otra vez), extraídos de `video-ciclos.mp4` con ffmpeg para el informe (sección 4.2).

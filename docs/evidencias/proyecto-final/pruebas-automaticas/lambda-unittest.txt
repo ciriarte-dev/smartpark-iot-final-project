@@ -1,8 +1,8 @@
-Fecha: 2026-12-08 20:39:35 -0400
-Commit: 1cdce (1cdceb204eb433760f0cdf8d1189924d12039584), rama test/run-automated-tests-final; sin cambios locales en src/, include/, lib/, test/, lambda/ ni reports/powerbi/
+Fecha: 2026-12-10 10:55:10 -0400
+Commit: a9411 (a9411cb42f7314e80192588df537076629d9d393), rama docs/final-results (igual a main); sin cambios locales en src/, include/, lib/, test/, lambda/ ni reports/powerbi/
 Directorio: lambda/
 Comando: AWS_EC2_METADATA_DISABLED=true PYTHONUTF8=1 python -m unittest discover -s tests -v
-Python: Python 3.13.0 (venv temporal fuera del repositorio, pip install --require-hashes -r lambda/requirements.txt)
+Python: Python 3.13.0 (venv temporal fuera del repositorio, pip install --require-hashes -r lambda/requirements.txt; boto3 1.43.126)
 Entorno: Windows 11, Git Bash
 Salida (stdout y stderr):
 
@@ -30,6 +30,11 @@ test_binding_race_does_not_replace_newer_binding (test_backend.BackendTests.test
 test_change_binding (test_backend.BackendTests.test_change_binding) ... ok
 test_change_legacy_binding_without_revision (test_backend.BackendTests.test_change_legacy_binding_without_revision) ... ok
 test_change_without_existing_binding (test_backend.BackendTests.test_change_without_existing_binding) ... ok
+test_close_confirmation_read_failure_keeps_submission_pending (test_backend.BackendTests.test_close_confirmation_read_failure_keeps_submission_pending) ... ok
+test_close_ignores_previous_legacy_and_stale_results (test_backend.BackendTests.test_close_ignores_previous_legacy_and_stale_results) ... ok
+test_close_reports_correlated_block_and_acceptance (test_backend.BackendTests.test_close_reports_correlated_block_and_acceptance) ... ok
+test_close_with_presence_waits_for_device_result (test_backend.BackendTests.test_close_with_presence_waits_for_device_result) ... ok
+test_close_without_valid_recent_sensor_gives_generic_block (test_backend.BackendTests.test_close_without_valid_recent_sensor_gives_generic_block) ... ok
 test_code_for_another_user (test_backend.BackendTests.test_code_for_another_user) ... ok
 test_configured_endpoint_skips_discovery (test_backend.BackendTests.test_configured_endpoint_skips_discovery) ... ok
 test_control_ignores_arbitrary_thing_slot (test_backend.BackendTests.test_control_ignores_arbitrary_thing_slot) ... ok
@@ -51,6 +56,7 @@ test_iot_get_error_sanitized (test_backend.BackendTests.test_iot_get_error_sanit
 ok
 test_iot_update_timeout_no_retry (test_backend.BackendTests.test_iot_update_timeout_no_retry) ... request_failed type=ServiceError
 ok
+test_launch_and_help_cover_current_capabilities (test_backend.BackendTests.test_launch_and_help_cover_current_capabilities) ... ok
 test_launch_bound (test_backend.BackendTests.test_launch_bound) ... ok
 test_launch_unbound (test_backend.BackendTests.test_launch_unbound) ... ok
 test_lazy_client_reuse_and_retry_config (test_backend.BackendTests.test_lazy_client_reuse_and_retry_config) ... ok
@@ -116,18 +122,18 @@ test_new_generation_invalidates_reserved_authorization (test_pin_public.PinPubli
 test_parallel_correct_consumption_succeeds_once (test_pin_public.PinPublicTests.test_parallel_correct_consumption_succeeds_once) ... ok
 test_parallel_guesses_never_exceed_three (test_pin_public.PinPublicTests.test_parallel_guesses_never_exceed_three) ... ok
 test_wrong_pin_consumes_an_attempt_without_reading_pair (test_pin_public.PinPublicTests.test_wrong_pin_consumes_an_attempt_without_reading_pair) ... ok
-test_five_successful_intents_keep_session_and_same_aws_call_counts (test_session.SessionTests.test_five_successful_intents_keep_session_and_same_aws_call_counts) ... ok
+test_five_successful_intents_keep_session_and_bounded_aws_calls (test_session.SessionTests.test_five_successful_intents_keep_session_and_bounded_aws_calls) ... ok
 test_help_and_fallback_are_clear_and_do_not_call_aws (test_session.SessionTests.test_help_and_fallback_are_clear_and_do_not_call_aws) ... ok
 test_launch_open_state_close_stop_with_same_session (test_session.SessionTests.test_launch_open_state_close_stop_with_same_session) ... ok
 test_session_ended_never_reopens_or_speaks (test_session.SessionTests.test_session_ended_never_reopens_or_speaks) ... ok
 test_stale_or_invalid_data_closes_without_reprompt (test_session.SessionTests.test_stale_or_invalid_data_closes_without_reprompt) ... ok
+test_state_query_can_confirm_pending_close_without_resubmitting (test_session.SessionTests.test_state_query_can_confirm_pending_close_without_resubmitting) ... ok
 test_stop_and_cancel_close_without_aws_calls (test_session.SessionTests.test_stop_and_cancel_close_without_aws_calls) ... ok
 test_timeout_after_physical_request_closes_without_inviting_repetition (test_session.SessionTests.test_timeout_after_physical_request_closes_without_inviting_repetition) ... request_failed type=ServiceError
 ok
 test_unbound_user_error_closes_without_physical_action (test_session.SessionTests.test_unbound_user_error_closes_without_physical_action) ... ok
 
 ----------------------------------------------------------------------
-Ran 108 tests in 0.482s
+Ran 115 tests in 0.527s
 
 OK
-exit=0

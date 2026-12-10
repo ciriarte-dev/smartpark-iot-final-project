@@ -1,0 +1,7 @@
+caso,ciclo,cuadro_t0,t0_s,evento_t0,cuadro_t1,t1_s,evento_t1,delta_s
+apertura,1,16,0.533,carrito frente al HC-SR04,52,1.733,brazo vertical,1.20
+apertura,2,134,4.467,carrito frente al HC-SR04,172,5.733,brazo vertical,1.27
+apertura,3,267,8.902,carrito frente al HC-SR04,322,10.735,brazo vertical,1.83
+cierre,1,75,2.500,carrito fuera del frente del HC-SR04,97,3.233,brazo horizontal,0.73
+cierre,2,182,6.067,carrito fuera del frente del HC-SR04,217,7.233,brazo horizontal,1.17
+cierre,3,336,11.202,carrito fuera del frente del HC-SR04,367,12.235,brazo horizontal,1.03

@@ -1,8 +1,8 @@
-Fecha: 2026-12-08 20:38:27 -0400
-Commit: 1cdce (1cdceb204eb433760f0cdf8d1189924d12039584), rama test/run-automated-tests-final; sin cambios locales en src/, include/, lib/, test/, lambda/ ni reports/powerbi/
+Fecha: 2026-12-10 10:53:50 -0400
+Commit: a9411 (a9411cb42f7314e80192588df537076629d9d393), rama docs/final-results (igual a main); sin cambios locales en src/, include/, lib/, test/, lambda/ ni reports/powerbi/
 Comando: pio run (después de pio run -t clean)
 Herramienta: PlatformIO Core, version 6.2.0
-Configuración: include/config.h e include/secrets.h locales, copiados de config.example.h y secrets.example.h (no versionados)
+Configuración: include/config.h e include/secrets.h locales, copiados de config.example.h y secrets.example.h (no versionados, borrados al terminar)
 Entorno: Windows 11, Git Bash
 Salida (stdout y stderr):
 
@@ -66,34 +66,34 @@ Compiling .pio\build\esp32doit-devkit-v1\libc51\Update\Updater.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\lib3a0\FS\FS.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\lib3a0\FS\vfs_api.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\libbf5\WebServer\Parsing.cpp.o
-Compiling .pio\build\esp32doit-devkit-v1\libbf5\WebServer\WebServer.cpp.o
-Archiving .pio\build\esp32doit-devkit-v1\libbf4\libWiFi.a
 Archiving .pio\build\esp32doit-devkit-v1\lib956\libDNSServer.a
+Archiving .pio\build\esp32doit-devkit-v1\libbf4\libWiFi.a
+Compiling .pio\build\esp32doit-devkit-v1\libbf5\WebServer\WebServer.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\libbf5\WebServer\detail\mimetable.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\libb2c\WiFiManager\WiFiManager.cpp.o
-Archiving .pio\build\esp32doit-devkit-v1\libe4e\libESPmDNS.a
 Compiling .pio\build\esp32doit-devkit-v1\libbb9\Wire\Wire.cpp.o
+Archiving .pio\build\esp32doit-devkit-v1\libe4e\libESPmDNS.a
 Compiling .pio\build\esp32doit-devkit-v1\lib07b\Preferences\Preferences.cpp.o
 Archiving .pio\build\esp32doit-devkit-v1\libc51\libUpdate.a
 Compiling .pio\build\esp32doit-devkit-v1\libc84\WiFiClientSecure\WiFiClientSecure.cpp.o
-Archiving .pio\build\esp32doit-devkit-v1\lib3a0\libFS.a
 Compiling .pio\build\esp32doit-devkit-v1\libc84\WiFiClientSecure\esp_crt_bundle.c.o
+Archiving .pio\build\esp32doit-devkit-v1\lib3a0\libFS.a
 Compiling .pio\build\esp32doit-devkit-v1\libc84\WiFiClientSecure\ssl_client.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\Esp.cpp.o
-Archiving .pio\build\esp32doit-devkit-v1\libbf5\libWebServer.a
+Archiving .pio\build\esp32doit-devkit-v1\libbb9\libWire.a
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\FirmwareMSC.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\FunctionalInterrupt.cpp.o
-Archiving .pio\build\esp32doit-devkit-v1\libbb9\libWire.a
+Archiving .pio\build\esp32doit-devkit-v1\libbf5\libWebServer.a
+Archiving .pio\build\esp32doit-devkit-v1\lib07b\libPreferences.a
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\HWCDC.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\HardwareSerial.cpp.o
-Archiving .pio\build\esp32doit-devkit-v1\lib07b\libPreferences.a
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\IPAddress.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\IPv6Address.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\MD5Builder.cpp.o
 Archiving .pio\build\esp32doit-devkit-v1\libc84\libWiFiClientSecure.a
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\Print.cpp.o
-Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\Stream.cpp.o
 Archiving .pio\build\esp32doit-devkit-v1\libb2c\libWiFiManager.a
+Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\Stream.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\StreamString.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\Tone.cpp.o
 Compiling .pio\build\esp32doit-devkit-v1\FrameworkArduino\USB.cpp.o
@@ -144,10 +144,9 @@ esptool.py v4.11.0
 Creating esp32 image...
 Merged 27 ELF sections
 Successfully created esp32 image.
-========================= [SUCCESS] Took 39.14 seconds =========================
+========================= [SUCCESS] Took 36.75 seconds =========================
 
 Environment          Status    Duration
 -------------------  --------  ------------
-esp32doit-devkit-v1  SUCCESS   00:00:39.144
-========================= 1 succeeded in 00:00:39.144 =========================
-exit=0
+esp32doit-devkit-v1  SUCCESS   00:00:36.755
+========================= 1 succeeded in 00:00:36.755 =========================
