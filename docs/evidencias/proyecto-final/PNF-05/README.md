@@ -11,4 +11,4 @@
 
 ## Resultado
 
-**Estado: No verificado.** La carpeta no tiene `serial.txt` ni la exportación del periodo. No hubo una sesión de 30 min registrada, así que no se pueden contar reinicios ni cruzar `eventId` con el log. La integridad por `bootId` que calcula el reporte (página 6, [capturas](../reportes/)) usa otra fuente y se analiza en el informe, secciones 4.4 y 5.3.
+**Estado: RNF1 No verificado · RNF7 No cumple.** La carpeta no tiene `serial.txt` ni la exportación del periodo. No hubo una sesión de 30 min registrada, así que no se pueden contar reinicios ni cruzar `eventId` con el log (RNF1). La integridad (RNF7) se midió por identificador sobre la exportación del periodo con los huecos de `seq` por `bootId` de la página 6 del reporte ([capturas](../reportes/)): faltan 544 de 1171 `seq` en 15 sesiones, una integridad de 53,5 %, por debajo del 99 % exigido. Detalle en el informe, secciones 4.4 y 5.3.

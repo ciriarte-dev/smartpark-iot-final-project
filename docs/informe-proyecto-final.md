@@ -87,7 +87,7 @@
 | Uso justificado del ultrasónico | El HC-SR04 detecta el vehículo en la barrera y decide E3, E5 y E6; los IR no ven la entrada (1.2) |
 | Actuadores a ≤ 12 V DC | Todo a 5 V o menos: USB para el ESP32 (el pin 5V/VIN alimenta la LCD y el HC-SR04; el pin 3V3, los IR y el servo; los LEDs, los GPIO a 3,3 V) (2.3) |
 | Vinculación usuario ↔ *Thing* | PIN temporal de 300 s y 3 intentos (RF7–RF9, diagrama 18 en 2.5) |
-| Seguridad de la P4 | TLS mutuo X.509, sin certificados ni claves en el repositorio, plantillas de mínimo privilegio (3.3); el endpoint sigue en la plantilla (O13) |
+| Seguridad de la P4 | TLS mutuo X.509, sin certificados ni claves en el repositorio y plantillas de mínimo privilegio; en la consola siguen los permisos amplios de la P4 (O4) y el endpoint sigue en la plantilla (O13) (3.3) |
 
 ### 1.2 Justificación de los objetos, sensores y actuadores
 
@@ -568,7 +568,7 @@ Las plantillas usan los marcadores `<REGION>` / `<ACCOUNT_ID>` ([`aws/history/`]
 | Tablas | `SmartParkBindings` (PK `userId`), `SmartParkHistory` ([`table.example.json`](../aws/history/table.example.json)) |
 | Roles | Confianza `lambda.amazonaws.com` ([`execution-role-trust.example.json`](../lambda/iam/execution-role-trust.example.json)) y una política por Lambda |
 
-**Mínimo privilegio.** Las plantillas del repositorio definen estos permisos, sin `iot:*` ni políticas administradas por AWS. El repositorio no tiene una exportación de las políticas aplicadas en la consola que muestre que se quitaron los permisos amplios de la P4 (O4).
+**Mínimo privilegio (O4).** Las plantillas del repositorio definen los permisos de la tabla siguiente, sin `iot:*` ni políticas administradas por AWS. Pero las capturas de la consola de la P4 muestran otra configuración aplicada: la política del dispositivo `SmartParkPolicy` con `Allow` sobre `iot:*` y recurso `*` ([`politica.png`](evidencias/aws-iot/politica.png), creada el 6-Nov-2026), y el rol de `SmartParkAlexaBackend` con `AWSIoTFullAccess` y `AmazonDynamoDBFullAccess` ([`iam-rol.png`](evidencias/aws-iot/iam-rol.png), creado el 7-Nov-2026). No hay evidencia de que las plantillas se hayan aplicado después. Justificación: el sistema y todas las pruebas del Proyecto Final se ejecutaron con esa configuración, y reemplazarla exigía repetirlas; el alcance queda limitado a una cuenta académica con un solo *Thing*. Recomendación en 8.
 
 | Principal | Permiso | Alcance |
 |---|---|---|
@@ -579,7 +579,7 @@ Las plantillas usan los marcadores `<REGION>` / `<ACCOUNT_ID>` ([`aws/history/`]
 | `SmartParkPairingAdmin` | `dynamodb:PutItem` con `LeadingKeys` `PAIR#*`, `PAIRUSER#*`; `iot:DescribeThing` | Solo registros de PIN |
 | Perfil de los reportes | `dynamodb:DescribeTable`, `dynamodb:Query` (documentado en el [README de Power BI](../reports/powerbi/README.md); sin plantilla IAM versionada) | `table/SmartParkHistory`, sin escritura (3.5) |
 
-**Secretos.** `secrets.h` y `config.h` están en `.gitignore`. Revisión del 2026-12-10 sobre `a9411`: `git ls-files` no incluye archivos `.pem`, `.key`, `.crt`, `.env`, `include/secrets.h` ni `include/config.h`. El único `secrets.h` versionado es el doble de pruebas [`test/host/aws_fakes/secrets.h`](../test/host/aws_fakes/secrets.h), con marcadores, y la plantilla [`secrets.example.h`](../include/secrets.example.h) tiene los bloques PEM vacíos.
+**Secretos.** `secrets.h` y `config.h` están en `.gitignore`. Revisión del 10-Dic-2026: `git ls-files` no incluye archivos `.pem`, `.key`, `.crt`, `.env`, `include/secrets.h` ni `include/config.h`. El único `secrets.h` versionado es el doble de pruebas [`test/host/aws_fakes/secrets.h`](../test/host/aws_fakes/secrets.h), con marcadores, y la plantilla [`secrets.example.h`](../include/secrets.example.h) tiene los bloques PEM vacíos. Las capturas de consola de [`aws-iot/`](evidencias/aws-iot/) tenían copias sin enmascarar con el ID de la cuenta, el usuario IAM y los ARN; el 10-Dic-2026 se reemplazaron por sus versiones enmascaradas (`-publica.png`), con el mismo nombre de archivo. Las versiones anteriores siguen en el historial de Git. Lo único que queda en el árbol es el endpoint de la plantilla (O13, abajo).
 
 **Endpoint en la plantilla (O13).** [`config.example.h`](../include/config.example.h#L16) contiene el endpoint real de AWS IoT de la cuenta. En la importación de la P4 (`cfdb73e`) había un marcador, y el endpoint real volvió con `e76d5`. No es una credencial: la conexión MQTT exige el certificado X.509 y la clave privada del dispositivo, que no están en el repositorio. Aun así, expone el identificador de la cuenta y del servicio, y se recomienda reemplazarlo por un marcador (8).
 
@@ -750,7 +750,7 @@ Los intents de vinculación (`VincularParqueoIntent`, `CambiarVinculacionIntent`
 | PNF-02 | Heredada de la P4 (22-Nov-2026) | RNF9 (E1) | Cubrir un IR y medir hasta el cambio del LED, cuadro a cuadro en `pf01-sesion.mp4` | 4 ocupaciones (+1 liberación) | 0,133 s | 0,167 s (± 0,033 s) | ≤ 0,3 s | [`mediciones.csv`](evidencias/pruebas/PNF-04/mediciones.csv), [`cuadros/`](evidencias/pruebas/PNF-04/cuadros/) | ✅ Cumple |
 | PNF-03 | Nueva | RNF13 | Desde "Guardar" en el portal hasta `AWS MQTT/TLS conectado` | 0 | — | — | máx ≤ 60 s | [`PNF-03/`](evidencias/proyecto-final/PNF-03/) | ⬜ No verificado: sin log Serial ni video con hora |
 | PNF-04 | Nueva | RNF9 (E5, E6) | Objeto frente al sensor → barrera abierta; objeto retirado → fin del cierre | 3 + 3 (video de PF-06) | Apertura 1,43 s · cierre 0,98 s | Apertura 1,83 s · cierre 1,17 s (± 0,03 s) | Apertura ≤ 2,7 s; cierre ≤ 1,2 s | [`mediciones.csv`](evidencias/proyecto-final/PNF-04/mediciones.csv), [`PNF-04/`](evidencias/proyecto-final/PNF-04/) | ⚠️ Dentro del criterio con n = 3 (< 10) |
-| PNF-05 | Nueva | RNF1, RNF7 | ESP32 recién reiniciado; 30 min de uso normal (incluye PF-06, PF-07 y PNF-04); exportar `SmartParkHistory` y cruzar por `eventId` | 0 | — | — | 0 reinicios, 0 bloqueos; integridad ≥ 99 % | [`PNF-05/`](evidencias/proyecto-final/PNF-05/) | ⬜ No verificado: sin sesión de 30 min registrada (integridad del reporte en 5.3) |
+| PNF-05 | Nueva | RNF1, RNF7 | ESP32 recién reiniciado; 30 min de uso normal (incluye PF-06, PF-07 y PNF-04); exportar `SmartParkHistory` y cruzar por `eventId` | RNF1: 0 · RNF7: 15 sesiones de la exportación | — | RNF7: 53,5 % en total; 25,7 %–100 % por sesión | 0 reinicios, 0 bloqueos; integridad ≥ 99 % | [`PNF-05/`](evidencias/proyecto-final/PNF-05/), [`pagina-6.png`](evidencias/proyecto-final/reportes/pagina-6.png) | RNF1 ⬜ No verificado (sin sesión de 30 min) · RNF7 ❌ No cumple (5.3) |
 | PNF-06 | Nueva | RNF14 | Desde el `receivedAt` del último evento hasta que se ve en Power BI tras exportar y **Actualizar** | 1 observación | — | ≈ 10 h hasta la exportación | máx ≤ 5 min (demo); ≤ 24 h (diario) | [`PNF-06/`](evidencias/proyecto-final/PNF-06/) | ⬜ No verificado: sin las 10 repeticiones |
 
 **PNF-01.** Error absoluto por distancia (`pf01.xlsx` / hoja de la sesión):
@@ -784,7 +784,7 @@ El video no muestra la distancia: la detección ocurre después de t0 (al cruzar
 
 *PNF-04, ciclo 1: el brazo empieza a subir en el cuadro #46 (1,533 s) y queda vertical en el #52 (1,733 s), que es t1. Cuadros del video de Henry (`d3bb01a`) rotulados con `medir_videos.py` por Carlos (`27ecff3`).*
 
-**PNF-05.** No se registró la sesión de 30 min con el log Serial, así que no hay datos de reinicios, bloqueos ni reconexiones (RNF1). La integridad por `bootId` que calcula el reporte se analiza en 5.3 y en la ficha F4.
+**PNF-05.** No se registró la sesión de 30 min con el log Serial, así que no hay datos de reinicios, bloqueos ni reconexiones (RNF1). La integridad (RNF7) se midió por identificador sobre la exportación del periodo, con los huecos de `seq` por `bootId` de la página 6: 544 de 1171 `seq` faltan en las 15 sesiones (53,5 %), sin cruce con el log Serial (5.3, F4).
 
 **PNF-06.** No hay las 10 repeticiones. El reporte da una sola observación: el último evento (`2026-12-10 00:52:16` UTC) se procesó con el exportador a las `10:52:47` UTC (página 1). Esas ≈ 10 h cumplen el objetivo diario de 24 h, pero no miden los 5 min de la demo.
 
@@ -807,8 +807,8 @@ Fichas de las pruebas nuevas. Ninguna tuvo corrección ni nueva medición antes 
 | F1 | PF-05, PNF-03 | Solo el caso 1 (apertura del portal) queda demostrado | La sesión se registró con capturas del iPhone, sin log Serial ni hora | `WIFI_STATUS` con IP, `AWS MQTT/TLS conectado` con hora, reinicio sin `WIFI_RESET` y `WIFI_CONFIG` grabado |
 | F2 | PF-06 | No hay caso lleno (E2) ni correlación con el histórico | La toma cubre solo los 3 ciclos con plazas libres | Intento con 4 plazas ocupadas y `APERTURA BLOQ.` en la LCD; ítems `barrier_changed` con `origin = edge` del intervalo |
 | F3 | PF-07 | 0 de 3 cierres con la entrada libre; sin `ultima_orden` | El video termina con el carrito frente al sensor y no se capturó el Shadow | Retirar el carrito y repetir 3 veces; captura de `ultima_orden.resultado` tras cada orden |
-| F4 | PF-08 (página 6), PNF-05 | Integridad M/N por `bootId` de 25,7 % a 100 % en las 15 sesiones del visual; solo 2 llegan al 100 % | Ráfagas de transiciones de prueba (permanencia mediana 1,1 s) frente a una cola de plazas de 16 eventos y una publicación cada 10 s ([`config.example.h`](../include/config.example.h#L119-L120)): un desborde consume `seq` sin publicarlo ([`enqueue()`](../src/HistoryPublisher.cpp#L34-L44)). Una exportación de consola incompleta daría el mismo síntoma | Sesión de PNF-05 con `STATUS` (`cola_llena=`) en el log para separar las dos causas |
-| F5 | PF-08 (páginas 1 y 6) | Δ0 = `receivedAt − occurredAt` con mediana de 41,9 s en todo el periodo; en las 15 sesiones del visual, media 95,3 s, máximo 319,7 s y solo 13,7 % ≤ 15 s | La misma cola: con una publicación cada 10 s, una ráfaga de 16 transiciones tarda ≈ 160 s en vaciarse | Medir con el ritmo de uso de 2.11 (≈ 570 eventos/día) y no con ráfagas manuales |
+| F4 | PF-08 (página 6), PNF-05 | Faltan 544 de 1171 `seq` en las 15 sesiones de la página 6 (integridad total 53,5 %; 25,7 %–100 % por sesión). Solo 2 sesiones llegan al 100 % (5.3) | Ráfagas de transiciones de prueba (permanencia mediana 1,1 s) frente a una cola de plazas de 16 eventos y una publicación cada 10 s ([`config.example.h`](../include/config.example.h#L119-L120)): un desborde consume `seq` sin publicarlo ([`enqueue()`](../src/HistoryPublisher.cpp#L34-L44)). Una exportación de consola incompleta daría el mismo síntoma | Sesión de PNF-05 con `STATUS` (`cola_llena=`) en el log para separar las dos causas |
+| F5 | PF-08 (páginas 1 y 6) | Δ0 = `receivedAt − occurredAt` con mediana de 41,9 s en los 1003 eventos (página 1). En las 15 sesiones de la página 6: media 95,3 s, mediana 91,5 s, máximo 319,7 s y solo 13,7 % ≤ 15 s; ninguna sesión supera el 34,6 % ≤ 15 s | La misma cola: con una publicación cada 10 s, una ráfaga de 16 transiciones tarda ≈ 160 s en vaciarse | Medir con el ritmo de uso de 2.11 (≈ 570 eventos/día) y no con ráfagas manuales |
 
 ### 4.5 Pruebas automáticas
 
@@ -851,13 +851,13 @@ Fichas de las pruebas nuevas. Ninguna tuvo corrección ni nueva medición antes 
 | RNF4 | — | ⬜ No verificado (en la P4, ❌ con cronómetro: máx 4 s) | — |
 | RNF5 | PA-02 | 🔬 Verificado con prueba automática (periodo, cuota y reserva) | [`host-tests.txt`](evidencias/proyecto-final/pruebas-automaticas/host-tests.txt) |
 | RNF6 | — | ⬜ No verificado (PA-02 cubre el *backoff* y el GET al reconectar, no el tiempo) | — |
-| RNF7 | PNF-05, PF-08 | ⬜ No verificado con PNF-05. El indicador del reporte da M/N < 99 % en 13 de 15 sesiones, sin separar pérdida de exportación incompleta | 5.3, F4 |
+| RNF7 | PNF-05, PF-08 | ❌ No cumple: medida por identificador (huecos de `seq` por `bootId`) sobre la exportación, 53,5 % en 15 sesiones (544 de 1171 `seq` faltantes); sin cruce con el log Serial | 5.3, F4 |
 | RNF8 | PF-08 | ⬜ No verificado con CloudWatch. ❌ El criterio complementario Δ0 ≤ 15 s no se cumple: mediana 41,9 s | 5.2, F5 |
 | RNF9: IR → LED | PNF-02 | ✅ Cumple (heredada de la P4) | 4.3 |
 | RNF9: E5, E6 | PNF-04 | ⚠️ Dentro del criterio con n = 3: apertura máx 1,83 s; cierre máx 1,17 s | 4.3 |
 | RNF10 | PA-02 | 🔬 Verificado con prueba automática (cola, reconexión y desborde del histórico) | [`host-tests.txt`](evidencias/proyecto-final/pruebas-automaticas/host-tests.txt) |
 | RNF11 | Cálculo | ✅ Cumple (cálculo) | 5.7 |
-| RNF12 | PA-03, revisión | ⚠️ Cumple parcialmente: sin certificados ni claves en el repositorio y plantillas de mínimo privilegio (🔬); el endpoint real sigue en la plantilla (O13) y no hay exportación de las políticas aplicadas (O4) | 3.3 |
+| RNF12 | PA-03, revisión | ⚠️ Cumple parcialmente: sin certificados ni claves en el repositorio y plantillas de mínimo privilegio (🔬); el endpoint real sigue en la plantilla (O13) y las capturas de la consola muestran permisos amplios aplicados (O4) | 3.3 |
 | RNF13 | PNF-03, PF-05 | ⬜ No verificado (sin tiempos) | 4.3 |
 | RNF14 | PNF-06 | ⬜ No verificado: una sola observación de ≈ 10 h hasta la exportación (≤ 24 h), sin las 10 repeticiones | 4.3 |
 
@@ -867,8 +867,8 @@ Fichas de las pruebas nuevas. Ninguna tuvo corrección ni nueva medición antes 
 |---|---|---|---|---|
 | RNF1 | ≥ 30 min; 0 reinicios, 0 bloqueos | Sin sesión registrada | — | ⬜ |
 | RNF2 | ≤ 1 cm | 0,24 / 1,0 cm (P4) | 0 cm | ✅ |
-| RNF7 | ≥ 99 % | Indicador del reporte: 25,7 %–100 % por sesión (no es PNF-05) | — | ⬜ |
-| RNF8 (complementario) | Δ0 ≤ 15 s | Mediana 41,9 s (1003 eventos); 15 sesiones de la página 6: 95,3 / 319,7 s | −26,9 s (mediana) | ❌ |
+| RNF7 | ≥ 99 % | 53,5 % en total (627 de 1171 `seq`); 25,7 %–100 % por sesión; sin cruce con el log Serial | −45,5 puntos | ❌ |
+| RNF8 (complementario) | Δ0 ≤ 15 s | Mediana 41,9 s (1003 eventos); 15 sesiones de la página 6: media 95,3 s, máx 319,7 s, 13,7 % ≤ 15 s | −26,9 s (mediana) | ❌ |
 | RNF9 IR → LED | ≤ 0,3 s | 0,133 / 0,167 s (P4) | 0,133 s | ✅ |
 | RNF9 E5 (apertura) | ≤ 2,7 s | 1,43 / 1,83 s (n = 3, cota superior) | 0,87 s | ⚠️ |
 | RNF9 E6 (cierre) | ≤ 1,2 s | 0,98 / 1,17 s (n = 3, cota superior) | 0,03 s | ⚠️ |
@@ -878,27 +878,28 @@ Fichas de las pruebas nuevas. Ninguna tuvo corrección ni nueva medición antes 
 
 ### 5.3 Datos almacenados e integridad por identificador
 
-No hubo una sesión de PNF-05, así que no se cruzó el log Serial con DynamoDB. La exportación del periodo (`results-3.csv`) no está versionada: `reports/powerbi/data/` está excluido de Git. La única integridad por identificador disponible es la que calcula el reporte en la página 6 ([`pagina-6.png`](evidencias/proyecto-final/reportes/pagina-6.png)). Para cada `bootId`, N es el mayor `seq` recibido y M el número de eventos guardados ([`medidas-smartpark.tmdl`](../reports/powerbi/medidas-smartpark.tmdl#L173-L177)). El visual tiene un filtro aplicado y muestra 15 sesiones con 627 de los 1003 eventos:
+**Método.** La integridad se mide por identificador sobre la exportación del periodo, con los valores de la página 6 del reporte ([`pagina-6.png`](evidencias/proyecto-final/reportes/pagina-6.png), datos de Isabella Montes, commit `861d6a3`). Cada evento lleva `eventId = bootId-seq`, y `seq` empieza en 1 y se asigna al encolar ([`enqueue()`](../src/HistoryPublisher.cpp#L34-L44)). Para cada `bootId`, N es el mayor `seq` recibido y M el número de eventos guardados ([`medidas-smartpark.tmdl`](../reports/powerbi/medidas-smartpark.tmdl#L173-L177)), así que N − M son los `seq` que faltan en la exportación. **No hubo cruce con el log Serial** (PNF-05 no se ejecutó), por lo que no se sabe qué `seq` se publicaron realmente. El visual tiene un filtro aplicado y muestra 15 sesiones con 627 de los 1003 eventos; el total de la última fila se calcula sumando esas 15 filas.
 
-| `bootId` | N (`seq` máximo) | M/N | Duración (min) | Δ0 media / máx. (s) | Eventos |
-|---|---:|---:|---:|---|---:|
-| `ea7a247b` | 313 | 44,4 % | 21,7 | 124,7 / 319,7 | 139 |
-| `6ec75ae8` | 127 | 63,8 % | 18,5 | 87,6 / 267,2 | 81 |
-| `8833b560` | 97 | 59,8 % | 10,0 | 108,7 / 284,3 | 58 |
-| `4fee19b3` | 165 | 32,1 % | 7,1 | 123,1 / 170,5 | 53 |
-| `44c8d88b` | 52 | 82,7 % | 7,3 | 65,6 / 273,2 | 43 |
-| `39cdb54e` | 50 | 76,0 % | 14,9 | 85,2 / 179,1 | 38 |
-| `374c9016` | 42 | 69,0 % | 3,5 | 90,6 / 158,2 | 29 |
-| `9d449bba` | 55 | 50,9 % | 4,6 | 68,1 / 132,3 | 28 |
-| `92f13203` | 101 | 25,7 % | 2,3 | 98,7 / 195,9 | 26 |
-| `d221b366` | 26 | 100,0 % | 10,0 | 26,3 / 67,7 | 26 |
-| `3deae424` | 45 | 53,3 % | 1,5 | 95,0 / 178,5 | 24 |
-| `a30013c7` | 29 | 75,9 % | 1,0 | 79,9 / 160,4 | 22 |
-| `11fb84fe` | 25 | 84,0 % | 0,9 | 76,7 / 156,0 | 21 |
-| `b9a562fb` | 25 | 80,0 % | 1,6 | 86,0 / 159,0 | 20 |
-| `276b56c2` | 19 | 100,0 % | 1,4 | 67,4 / 125,3 | 19 |
+| `bootId` | N (`seq` máximo) | M (eventos en la exportación) | `seq` faltantes (N − M) | M/N | Duración (min) | Δ0 media / máx. (s) |
+|---|---:|---:|---:|---:|---:|---|
+| `ea7a247b` | 313 | 139 | 174 | 44,4 % | 21,7 | 124,7 / 319,7 |
+| `6ec75ae8` | 127 | 81 | 46 | 63,8 % | 18,5 | 87,6 / 267,2 |
+| `8833b560` | 97 | 58 | 39 | 59,8 % | 10,0 | 108,7 / 284,3 |
+| `4fee19b3` | 165 | 53 | 112 | 32,1 % | 7,1 | 123,1 / 170,5 |
+| `44c8d88b` | 52 | 43 | 9 | 82,7 % | 7,3 | 65,6 / 273,2 |
+| `39cdb54e` | 50 | 38 | 12 | 76,0 % | 14,9 | 85,2 / 179,1 |
+| `374c9016` | 42 | 29 | 13 | 69,0 % | 3,5 | 90,6 / 158,2 |
+| `9d449bba` | 55 | 28 | 27 | 50,9 % | 4,6 | 68,1 / 132,3 |
+| `92f13203` | 101 | 26 | 75 | 25,7 % | 2,3 | 98,7 / 195,9 |
+| `d221b366` | 26 | 26 | 0 | 100,0 % | 10,0 | 26,3 / 67,7 |
+| `3deae424` | 45 | 24 | 21 | 53,3 % | 1,5 | 95,0 / 178,5 |
+| `a30013c7` | 29 | 22 | 7 | 75,9 % | 1,0 | 79,9 / 160,4 |
+| `11fb84fe` | 25 | 21 | 4 | 84,0 % | 0,9 | 76,7 / 156,0 |
+| `b9a562fb` | 25 | 20 | 5 | 80,0 % | 1,6 | 86,0 / 159,0 |
+| `276b56c2` | 19 | 19 | 0 | 100,0 % | 1,4 | 67,4 / 125,3 |
+| **Total (15 sesiones)** | **1171** | **627** | **544** | **53,5 %** | — | 95,3 / 319,7 |
 
-Solo 2 de las 15 sesiones llegan al 100 %. Un `seq` faltante es un evento que el firmware numeró y que no está en la exportación. Puede haberse perdido por desborde de la cola o puede faltar en el CSV de la consola, y estos datos no permiten separar las dos causas (F4). Por eso RNF7 queda ⬜ y no ❌.
+**Resultado.** En las 15 sesiones faltan 544 de 1171 `seq` esperados: integridad total de **53,5 %**. Solo 2 sesiones (`d221b366` y `276b56c2`) llegan al 100 %; las otras 13 quedan entre 25,7 % y 84,0 %. RNF7 exige ≥ 99 %, así que **no se cumple con la exportación disponible (❌)**. Sin el log Serial no se puede separar un evento perdido por desborde de la cola de uno ausente en el CSV de la consola (F4).
 
 **Muestra de datos almacenados.** La exportación del Proyecto Final no está en el repositorio. La muestra disponible es la de la P4 (PF-03): [`historial-muestra.csv`](evidencias/pruebas/PF-04/historial-muestra.csv) (50 ítems: 8 `sample`, 40 `occupancy_changed` y 2 `barrier_changed`) y [`historial-barrera.csv`](evidencias/pruebas/PF-04/historial-barrera.csv) (38 `barrier_changed`). Esos 84 eventos están dentro de los 1003 del reporte. La página 5 ([`pagina-5.png`](evidencias/proyecto-final/reportes/pagina-5.png)) muestra además las últimas 8 estancias del 9-Dic, con su `bootId`, plaza, entrada y salida.
 
@@ -913,7 +914,7 @@ Datos de PF-08: 1003 eventos de `smartpark-grupo9-01`, del 19-Nov al 9-Dic-2026.
 | 3 · Barrera por origen (M2) | Aperturas y cierres por origen; ciclos, tiempo abierta y duración de la apertura | Alexa · Voz V1 (legado): 20 aperturas, 24 cierres, 17 ciclos, 14,89 min abierta, máx 378,9 s, mediana 13,6 s. Edge · Local / Automático: 78 aperturas, 70 cierres, 58 ciclos, 5,20 min abierta, máx 78,7 s, mediana 1,5 s. Sin eventos `voz` ni `nube` | Cuánto se usa la voz frente a la operación local. Las aperturas por voz quedan abiertas más tiempo (mediana 13,6 s frente a 1,5 s), lo que sugiere un cierre automático o una alerta tras un tiempo máximo |
 | 4 · Saturación (M3) | Tiempo lleno, bloqueo activo, episodios de lleno, vehículos esperando con lleno; telemetría del HC-SR04 | 16,99 de 157,84 min lleno (10,8 %); bloqueo de apertura activo 2,68 min; 87 episodios de lleno; 9 observaciones de vehículo en la entrada con el parqueo lleno. HC-SR04: mín 2,6, máx 366,8 y media 41,2 cm; vehículo en 25,8 % de las muestras | Si la capacidad alcanza: con 10,8 % del tiempo lleno y vehículos esperando, en un uso real indicaría evaluar más plazas o tarifas de horas pico |
 | 5 · Permanencia (M4) | Permanencia media, mediana y P95 por plaza; rotación; distribución por tramo | 265 estancias completas, todas < 15 min. Media 13,2 s, mediana 1,1 s y P95 61,2 s (P95 máximo en la plaza 2: 125,2 s). Rotación 8,3 por plaza y día | Tiempo máximo de estadía y tarifas por tramo. Con estancias de segundos, los valores reflejan las pruebas y no sirven todavía para fijar tarifas |
-| 6 · Calidad de datos | Integridad M/N por `bootId`; duración de la sesión; Δ0 | 15 sesiones del visual: M/N de 25,7 % a 100 %; Δ0 media 95,3 s, máx 319,7 s, 13,7 % ≤ 15 s (5.3) | No usar los conteos absolutos como totales exactos. Revisar la cola del histórico antes de un uso real (F4, F5) |
+| 6 · Calidad de datos | Integridad M/N por `bootId`; duración de la sesión; Δ0 | 15 sesiones del visual: integridad total 53,5 % (25,7 %–100 % por sesión); Δ0 media 95,3 s, máx 319,7 s, 13,7 % ≤ 15 s (5.3) | No usar los conteos absolutos como totales exactos. Revisar la cola del histórico antes de un uso real (F4, F5) |
 
 <img src="evidencias/proyecto-final/reportes/pagina-1.png" alt="Página 1: resumen diario y auditoría de la exportación" width="640">
 
@@ -952,9 +953,9 @@ Datos de PF-08: 1003 eventos de `smartpark-grupo9-01`, del 19-Nov al 9-Dic-2026.
 | D2 | Exportador instalable solo con `requirements.txt` | En Windows falta `tzdata` | La exportación y sus pruebas fallan hasta instalarlo a mano | 3.5; recomendación en 8 |
 | D3 | Operación continua con AWS | La conexión se corta a los 60 min conectados (`AWS_DEMO_MAX_CONNECTED_MS`) | Pasados 60 min el control local sigue, pero sin Shadow ni histórico hasta reiniciar | Límite de la demo (1.1); con `0` el límite se desactiva ([`config.example.h`](../include/config.example.h#L103)) |
 | D4 | RNF3, RNF4, RNF6, RNF8 medidos en vivo | Sin prueba en vivo en el Proyecto Final | Su cumplimiento se apoya en PA-02 o queda ⬜ (5.1) | Plan simplificado (4.1) |
-| D5 | Pruebas nuevas completas: PF-05 a PF-07 con todos sus casos, PNF-03 a PNF-06 con 10 repeticiones o 30 min | PF-05 a PF-07 parciales; PNF-04 con 3 ciclos del video de PF-06; PNF-03, PNF-05 y PNF-06 sin ejecutar | RF16, E2, E3, RNF1, RNF7, RNF13 y RNF14 quedan ⚠️ o ⬜ | Fichas F1–F3 (4.4); recomendación en 8 |
+| D5 | Pruebas nuevas completas: PF-05 a PF-07 con todos sus casos, PNF-03 a PNF-06 con 10 repeticiones o 30 min | PF-05 a PF-07 parciales; PNF-04 con 3 ciclos del video de PF-06; PNF-03, PNF-05 y PNF-06 sin ejecutar | RF16, E2, E3, RNF1, RNF13 y RNF14 quedan ⚠️ o ⬜; RNF7 solo se midió sobre la exportación (❌) | Fichas F1–F3 (4.4); recomendación en 8 |
 | D6 | Reportes alimentados por `Query` con el perfil de solo lectura (RF18) | El reporte final usa `results-3.csv`, exportado desde la consola y procesado con `--evidence` | El flujo con el perfil queda 🔬; la escritura denegada, ⬜ | 3.5, PF-08 |
-| D7 | Histórico sin pérdidas (RNF7) y Δ0 ≤ 15 s | Con ráfagas de prueba, M/N de 25,7 % a 100 % por sesión y Δ0 mediana de 41,9 s | Los conteos del reporte pueden quedar por debajo de lo ocurrido | Fichas F4 y F5; recomendación en 8 |
+| D7 | Histórico sin pérdidas (RNF7) y Δ0 ≤ 15 s | Con ráfagas de prueba, integridad de 53,5 % (25,7 %–100 % por sesión) y Δ0 mediana de 41,9 s | Los conteos del reporte pueden quedar por debajo de lo ocurrido | Fichas F4 y F5; recomendación en 8 |
 | D8 | Servo con fuente propia de 5 V (O3) | El SG90 sigue en el pin 3V3 | El brazo completó los 3 ciclos de PF-06; sin una sesión larga no se puede descartar un *brownout* | Sección 6 (O3); recomendación en 8 |
 
 ### 5.7 Costo ampliado
@@ -981,13 +982,13 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | O1 | RF12: la voz se registra como `legado`, porque la skill escribe `desired.barrera` (V1). | [`set_barrier()`](../lambda/services/shadow_service.py#L90-L99) escribe `desired.orden_barrera` (V2) con `id`, `objetivo`, `origen: "voz"`, `solicitada_ms` y `vence_s`, y pone `desired.barrera` en `null`. El firmware ya aceptaba V2 ([`applyDesired()`](../src/AwsIoTManager.cpp#L327-L355)). El cambio llegó al final del periodo exportado, así que el histórico todavía no tiene eventos `voz` (PF-08). | [`1cb9985`](https://github.com/ciriarte-dev/smartpark-iot-final-project/commit/1cb9985); PA-03 ([`lambda-unittest.txt`](evidencias/proyecto-final/pruebas-automaticas/lambda-unittest.txt)) | Henry | ✅ Atendida |
 | O2 | El *backoff* duplica la espera hasta 300 s; tras un corte de más de ≈ 20 min se agotan los 10 intentos y no reconecta sin reiniciar. | Con el portal, el WiFi se reintenta cada 30 s sin límite y el contador de intentos de AWS se reinicia al reasociar ([`networkStep()`](../src/AwsIoTManager.cpp#L201-L207)): un corte de WiFi ya no agota los intentos. Un corte solo de AWS, con el WiFi activo, sigue deteniéndose tras 10 intentos (`AWS_MAX_CONNECTION_ATTEMPTS`). | [`fc0aa`](https://github.com/ciriarte-dev/smartpark-iot-final-project/commit/fc0aa); suite RF16 de PA-02 | Henry | ⚠️ Atendida parcialmente |
 | O3 | Servo SG90 alimentado desde 3V3: *brownout* probable (F1). | No atendida. El SG90 sigue en el pin 3V3 ([`firmware-v2.md`](firmware-v2.md#cableado-del-montaje)) y no hay foto de una fuente de 5 V. En PF-06 el brazo completa los 3 ciclos, con un recorrido de ≈ 0,2 s, así que los resultados medidos no muestran falta de torque. Un *brownout* solo se descartaría con la sesión larga de PNF-05, que no se hizo. | [Circuito en 2.3](#23-diagrama-de-circuito), [`maqueta-final-pf06.jpg`](evidencias/montaje/maqueta-final-pf06.jpg) | — | No atendida |
-| O4 | Permisos amplios en la consola: `iot:*` sobre `*`, `AWSIoTFullAccess`, `AmazonDynamoDBFullAccess`. | No atendida. No hay exportación de las políticas aplicadas en la consola ni plantilla IAM del perfil de reportes. Las plantillas versionadas ya son de mínimo privilegio ([`aws-iot-policy.example.json`](aws-iot-policy.example.json), [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json), [`alexa-execution-policy.example.json`](../lambda/iam/alexa-execution-policy.example.json)). Los reportes finales no usaron credenciales de AWS: leyeron el CSV de la consola. | 3.3 | — | No atendida |
+| O4 | Permisos amplios en la consola: `iot:*` sobre `*`, `AWSIoTFullAccess`, `AmazonDynamoDBFullAccess`. | No atendida. Las capturas de la consola de la P4 siguen mostrando `iot:*` sobre `*` en `SmartParkPolicy` y `AWSIoTFullAccess` / `AmazonDynamoDBFullAccess` en el rol de la skill. Las plantillas versionadas son de mínimo privilegio ([`aws-iot-policy.example.json`](aws-iot-policy.example.json), [`processor-execution-policy.example.json`](../aws/history/processor-execution-policy.example.json), [`alexa-execution-policy.example.json`](../lambda/iam/alexa-execution-policy.example.json)), pero no hay evidencia de que se hayan aplicado. Se mantuvieron porque el sistema y las pruebas finales corrieron con esa configuración; el alcance es una cuenta académica con un solo *Thing*. | [`politica.png`](evidencias/aws-iot/politica.png), [`iam-rol.png`](evidencias/aws-iot/iam-rol.png), 3.3 | — | No atendida |
 | O5 | El firmware no imprime `esp_reset_reason()` ni el heap. | No atendida: `setup()` y `STATUS` no imprimen la causa de reinicio ni el heap. Solo hacen falta para diagnosticar reinicios, y no hubo una sesión larga en la que analizarlos (PNF-05). | [`main.cpp`](../src/main.cpp#L128-L141) | — | No atendida |
 | O6 | Las aperturas rechazadas por E2 no llegan al histórico. | No atendida: el firmware no publica `order_rejected` y la Lambda del histórico no tiene ese tipo. El resultado de cada orden sigue disponible en `reported.ultima_orden` (2.8), pero el reporte no puede contar órdenes rechazadas. | [`validate_event()`](../lambda/history_lambda_function.py#L87-L108) | — | No atendida |
 | O7 | Una sola sesión de pruebas, sin log serie ni exportación de CloudWatch. | Las pruebas nuevas tienen evidencia propia en `docs/evidencias/proyecto-final/<ID>/` (capturas, 2 videos y las 6 páginas del reporte), y el reporte usa la exportación del periodo (1003 eventos). No se archivó ningún log Serial ni el CSV exportado. | [4.2](#42-pruebas-funcionales), [PF-08](evidencias/proyecto-final/PF-08/) | Henry, Isabella | ⚠️ Atendida parcialmente |
 | O8 | Estabilidad medida 10 min (no 15). | No atendida: no se registró la sesión de 30 min de PNF-05. RNF1 queda ⬜. | [4.3](#43-pruebas-no-funcionales) | — | No atendida |
 | O9 | Respuesta por voz cronometrada en segundos enteros; cortes de red en minutos. | Los tiempos de E5 y E6 se midieron cuadro a cuadro por `pts_time`, con ±0,033 s, media y máximo, pero con 3 repeticiones en lugar de 10. RNF4, RNF6 y RNF13 no se midieron. | [PNF-04](evidencias/proyecto-final/PNF-04/) | Carlos (medición), Henry (video) | ⚠️ Atendida parcialmente |
-| O10 | 7 de 40 transiciones IR; latencia de almacenamiento (Δ1) sin medir. | La integridad por identificador (`bootId` / `seq`) y Δ0 se calculan en la página 6 del reporte con los 1003 eventos, sin el cruce con el log Serial. RNF3 queda 🔬 y Δ1 (RNF8), ⬜. | [5.3](#53-datos-almacenados-e-integridad-por-identificador) | Isabella | ⚠️ Atendida parcialmente |
+| O10 | 7 de 40 transiciones IR; latencia de almacenamiento (Δ1) sin medir. | La integridad por identificador (`bootId` / `seq`) y Δ0 se calculan en la página 6 del reporte: 53,5 % en 15 sesiones (5.3), sin el cruce con el log Serial. RNF3 queda 🔬 y Δ1 (RNF8), ⬜. | [5.3](#53-datos-almacenados-e-integridad-por-identificador) | Isabella | ⚠️ Atendida parcialmente |
 | O11 | RNF10, E2, E3, E4 y la vinculación solo con pruebas automáticas. | E5 y E6 se probaron en vivo (PF-06) y E3 en parte (PF-07, solo con presencia). E2 no tuvo prueba en vivo. E4, RNF10 y la vinculación siguen 🔬. | [PF-06, PF-07](#42-pruebas-funcionales) | Henry | ⚠️ Atendida parcialmente |
 | O12 | Ninguna falla se volvió a medir tras identificar su causa. | No atendida: las fichas F1–F5 registran síntoma, causa probable y lo que faltó, pero ninguna tuvo corrección ni nueva medición antes de la entrega. | [4.4](#44-análisis-de-fallas-correcciones-y-nueva-medición) | — | No atendida |
 | O13 | Endpoint real de AWS IoT en la plantilla de configuración. | No atendida: [`config.example.h`](../include/config.example.h#L16) contiene el endpoint real, reintroducido en `e76d5`. No es una credencial, porque la conexión exige el certificado X.509 y la clave privada, que no están en el repositorio. | 3.3 | — | No atendida |
@@ -1007,10 +1008,10 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 | C2 | El portal cambia la red sin recompilar y nunca guarda una red que no se conectó, así que un error de tipeo no deja al objeto sin red. | [`saveConnectedProfile()`](../src/WifiProvisioning.cpp#L99-L113); suite RF16 de PA-02 🔬 |
 | C3 | Los reportes no pueden modificar el sistema: el exportador lee con un único patrón (P2) y un perfil de solo lectura, o procesa un CSV de la consola, y Power BI no guarda credenciales. Si el acceso falla a mitad de la lectura, se conservan los CSV anteriores. | 3.5; PA-03 del exportador 9/9, incluidas `test_scan_requires_opt_in_and_keeps_filters` y `test_access_denied_mid_query_keeps_previous_exports` 🔬 |
 | C4 | Agregar los reportes no cambia el costo: leer el histórico una vez al día cuesta menos de 0,001 USD al mes y el total sigue en ≈ 0,15 USD/mes. | 5.7 |
-| C5 | Reutilizar las pruebas de la P4 sobre componentes sin cambios permitió concentrar el plan en lo nuevo. La ejecución quedó corta: PF-05 a PF-07 son parciales, PNF-04 tiene 3 repeticiones y PNF-03, PNF-05 y PNF-06 no se hicieron, así que RNF1, RNF7, RNF13 y RNF14 quedan como no verificados. | 4.1, 4.3, sección 6 (O7–O12) |
+| C5 | Reutilizar las pruebas de la P4 sobre componentes sin cambios permitió concentrar el plan en lo nuevo. La ejecución quedó corta: PF-05 a PF-07 son parciales, PNF-04 tiene 3 repeticiones y PNF-03, PNF-05 y PNF-06 no se hicieron, así que RNF1, RNF13 y RNF14 quedan como no verificados. RNF7 se midió sobre la exportación y no se cumple (53,5 %). | 4.1, 4.3, sección 6 (O7–O12) |
 | C6 | Las mediciones de la P4 sobre componentes que no cambiaron siguen valiendo para el sistema final: error del HC-SR04 de 1,0 cm como máximo, presencia correcta en 46 de 48 lecturas (las 2 restantes dentro de la histéresis) y 86 ítems del histórico con los 9 atributos. | PF-01 a PF-03, PNF-01; comparación de código en 4.1 |
 | C7 | El flujo de reportes funciona de punta a punta con datos reales del prototipo: 1003 eventos de tres semanas llegan a las 6 páginas de Power BI con filtros por *Thing* y por fecha. Como son pruebas en la maqueta (estancias con mediana de 1,1 s), los indicadores muestran qué decisión permitirían, no el uso real de un parqueo. | PF-08, 5.4 |
-| C8 | La página de calidad de datos cumplió su función: mostró que, con ráfagas de transiciones, faltan `seq` en los datos (M/N de 25,7 % a 100 %) y los eventos llegan atrasados (Δ0 mediana 41,9 s). La cola de 16 eventos y una publicación cada 10 s alcanzan para el uso previsto (≈ 570 eventos/día), pero probablemente no para esas ráfagas; separar esa causa de una exportación incompleta exige PNF-05. | 5.3, F4, F5 |
+| C8 | La página de calidad de datos cumplió su función: mostró que, con ráfagas de transiciones, faltan 544 de 1171 `seq` en las 15 sesiones (integridad de 53,5 %, por debajo del 99 % de RNF7) y los eventos llegan atrasados (Δ0 mediana 41,9 s). La cola de 16 eventos y una publicación cada 10 s alcanzan para el uso previsto (≈ 570 eventos/día), pero probablemente no para esas ráfagas; separar esa causa de una exportación incompleta exige PNF-05. | 5.3, F4, F5 |
 
 ## 8. Recomendaciones
 
@@ -1024,7 +1025,7 @@ O1–O14 son las observaciones de la revisión de la P4 (nota del informe: 14/16
 **Observaciones de la P4 sin atender (sección 6).**
 - Reemplazar el endpoint de [`config.example.h`](../include/config.example.h#L16) por un marcador (O13).
 - Alimentar el SG90 con una fuente de 5 V propia, con masa común y un capacitor junto al servo, y guardar la foto del montaje (O3).
-- Exportar las políticas aplicadas en la consola y versionar la plantilla IAM de solo lectura de los reportes (`dynamodb:DescribeTable` y `dynamodb:Query` sobre `SmartParkHistory`); probar con ella el rechazo de un `PutItem` (O4, PF-08).
+- Reemplazar en la consola `iot:*` y las políticas `FullAccess` por las plantillas de mínimo privilegio del repositorio, volver a probar, exportar las políticas aplicadas y versionar la plantilla IAM de solo lectura de los reportes (`dynamodb:DescribeTable` y `dynamodb:Query` sobre `SmartParkHistory`); probar con ella el rechazo de un `PutItem` (O4, PF-08).
 - Imprimir `esp_reset_reason()` al arrancar y `ESP.getFreeHeap()` / `ESP.getMinFreeHeap()` en `STATUS` (O5).
 - Publicar `order_rejected` para las órdenes `bloqueada` o `vencida`, aceptarlo en `validate_event()` y contar las órdenes rechazadas en la página 4 (O6).
 - Imprimir `epoch_ms` y `eventId` de cada publicación del histórico, para cruzar el log con DynamoDB (A1).
