@@ -39,6 +39,24 @@ def fake_table():
 
 
 class ExportTest(unittest.TestCase):
+    def test_summary_separates_capacity_and_reports_missing_values(self):
+        data, counts = etl.build_datasets([
+            item("occupancy_changed", "old", data={"capacidad": 1, "slot": 1}),
+            item("occupancy_changed", "current", data={"capacidad": 4, "slot": 1}),
+            item("sample", "sample", data={"capacidad": 4, "distancia_cm": Decimal("12.4"),
+                                            "vehiculo_detectado": False}),
+            item("barrier_changed", "open", data={"actual": "abierta"}),
+        ], LOCAL, None, MS, MS)
+        profile = etl.dataset_profile(data, counts)
+        self.assertEqual(profile["validEvents"], 4)
+        self.assertEqual(profile["devices"], ["test-thing"])
+        self.assertEqual(profile["countsByOrigin"], {"edge": 4})
+        self.assertEqual(profile["occupancyChangesByCapacityAndSlot"], {"1": {"1": 1}, "4": {"1": 1}})
+        self.assertEqual(profile["samplesByCapacity"], {"4": 1})
+        self.assertEqual(profile["barrierMovementsByTarget"], {"abierta": 1})
+        self.assertEqual(profile["missingByDataset"]["ocupacion"]["distancia_cm"], 2)
+        self.assertEqual(profile["missingByDataset"]["muestras"]["vehiculo_detectado"], 0)
+
     def test_query_pagination_including_empty_page(self):
         table = fake_table()
         key = {"thingName": "test-thing", "eventKey": f"{MS:013d}#event-1"}

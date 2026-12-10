@@ -240,6 +240,45 @@ def duplicate_order(event):
             json.dumps((common, detail), sort_keys=True))
 
 
+def dataset_profile(datasets, counters):
+    events = datasets["eventos"]
+    occupancy = datasets["ocupacion"]
+    samples = datasets["muestras"]
+    barrier = datasets["barrera"]
+    warnings = [
+        "La capacidad consta en las transiciones de ocupación y las muestras. La barrera no informa capacidad.",
+        "Los eventos no identifican por sí solos la versión del proyecto ni vinculan una apertura a un vehículo.",
+    ]
+    missing = {}
+    for name, rows in (("ocupacion", occupancy), ("muestras", samples)):
+        missing[name] = {field: sum(row[field] == "" for row in rows)
+                         for field in ("capacidad", "distancia_cm", "vehiculo_detectado")}
+        if any(missing[name].values()):
+            warnings.append(f"{name}.csv contiene campos vacíos. Una lectura ausente no indica paso libre.")
+    for field, label in (("missing_payload", "sin detalle"), ("missing_received_at", "sin hora de recepción")):
+        if counters[field]:
+            warnings.append(f"{counters[field]} eventos conservados {label}.")
+    if any(row["capacidad"] == 1 for row in occupancy + samples):
+        warnings.append("Filtra capacidad = 4 antes de calcular los indicadores de la configuración actual.")
+    return {
+        "validEvents": len(events),
+        "devices": sorted({row["thingName"] for row in events}),
+        "countsByEventType": dict(Counter(row["eventType"] for row in events)),
+        "countsByOrigin": dict(Counter(row["origin"] or "sin_dato" for row in events)),
+        "occupancyChangesBySlot": dict(Counter(str(row["slot"]) or "sin_dato" for row in occupancy)),
+        "occupancyChangesByCapacityAndSlot": {
+            str(capacity) or "sin_dato": dict(Counter(str(row["slot"]) or "sin_dato"
+                                                     for row in occupancy if row["capacidad"] == capacity))
+            for capacity in (*range(1, 5), "")
+            if any(row["capacidad"] == capacity for row in occupancy)
+        },
+        "samplesByCapacity": dict(Counter(str(row["capacidad"]) or "sin_dato" for row in samples)),
+        "barrierMovementsByTarget": dict(Counter(row["actual"] or "sin_dato" for row in barrier)),
+        "missingByDataset": missing,
+        "warnings": warnings,
+    }
+
+
 def write_export(output, datasets, summary):
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output, prefix=".export-") as stage:
@@ -286,8 +325,11 @@ def main(argv=None):
             "requestedFromUtc": timestamp(args.start, timezone.utc), "requestedToUtc": timestamp(args.end, timezone.utc),
             "firstOccurredAtUtc": events[0]["occurredAtUtc"] if events else None,
             "lastOccurredAtUtc": events[-1]["occurredAtUtc"] if events else None,
+            "firstOccurredAtLocal": events[0]["occurredAtLocal"] if events else None,
+            "lastOccurredAtLocal": events[-1]["occurredAtLocal"] if events else None,
             "rowsByDataset": {name: len(data) for name, data in datasets.items()},
             "counters": counters,
+            **dataset_profile(datasets, counters),
         }
         write_export(args.output, datasets, summary)
         print(json.dumps(summary, ensure_ascii=False))
