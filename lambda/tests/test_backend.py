@@ -438,9 +438,86 @@ class BackendTests(unittest.TestCase):
             self.assertIn("Solicité " + action, self.invoke(intent))
             args = self.data.update_thing_shadow.call_args.kwargs
             self.assertEqual(args["thingName"], THING)
-            self.assertEqual(json.loads(args["payload"]), {"state": {"desired": {"barrera": state}}})
-        self.data.get_thing_shadow.assert_not_called()
+            desired = json.loads(args["payload"])["state"]["desired"]
+            self.assertEqual(set(desired), {"barrera", "orden_barrera"})
+            self.assertIsNone(desired["barrera"])
+            order = desired["orden_barrera"]
+            self.assertRegex(order["id"], r"^[a-f0-9]{32}$")
+            self.assertEqual((order["objetivo"], order["origen"]), (state, "voz"))
+            self.assertEqual(order["vence_s"] - order["solicitada_ms"] // 1000, 30)
+        self.data.get_thing_shadow.assert_called_once_with(thingName=THING)
         self.assertEqual(self.data.update_thing_shadow.call_count, 2)
+
+    def test_launch_and_help_cover_current_capabilities(self):
+        self.assertIn("Pide un código".lower(), self.invoke().lower())
+        self.bind()
+        welcome = self.invoke()
+        self.assertIn("¡Bienvenido a Parqueo Inteligente!", welcome)
+        for capability in ("abrir y cerrar", "disponibles", "ocupados", "cada estacionamiento",
+                           "vehículo", "distancia", "automático y manual", "antirrebote"):
+            self.assertIn(capability, welcome)
+        self.assertLess(len(welcome), 8000)
+        help_text = self.invoke("AMAZON.HelpIntent")
+        for example in ("espacios libres", "espacios ocupados", "plaza dos", "modo manual",
+                        "ciento veinte milisegundos", "vinculación", "salir"):
+            self.assertIn(example, help_text)
+
+    def make_close_report(self, result, *, identifier=None, sensor_age=0, order_age=0):
+        if identifier is None:
+            payload = self.data.update_thing_shadow.call_args.kwargs["payload"]
+            identifier = json.loads(payload)["state"]["desired"]["orden_barrera"]["id"]
+        now = int(self.shadow.clock())
+        order = {"id": identifier, "resultado": result, "objetivo": "cerrada", "origen": "voz"}
+        self.document["state"]["reported"]["ultima_orden"] = order
+        metadata = self.document["metadata"]["reported"]
+        metadata["ultima_orden"] = {key: {"timestamp": now - order_age} for key in order}
+        for key in ("vehiculo_detectado", "distancia_cm"):
+            metadata[key]["timestamp"] = now - sensor_age
+        return {"payload": io.BytesIO(json.dumps(self.document).encode())}
+
+    def test_close_with_presence_waits_for_device_result(self):
+        self.bind()
+        text = self.invoke("CerrarBarreraIntent")
+        self.assertIn("aún no ha confirmado", text)
+        self.assertNotIn("Retíralo", text)
+        self.data.update_thing_shadow.assert_called_once()
+        self.data.get_thing_shadow.assert_called_once()
+
+    def test_close_reports_correlated_block_and_acceptance(self):
+        self.bind()
+        for result, expected in (("bloqueada", "reportó un vehículo en la entrada"),
+                                 ("aceptada", "aceptó la orden de cierre")):
+            with self.subTest(result=result):
+                self.data.get_thing_shadow.side_effect = lambda **_: self.make_close_report(result)
+                text = self.invoke("CerrarBarreraIntent")
+                self.assertIn(expected, text)
+                self.assertNotIn("la barrera se cerró", text)
+
+    def test_close_without_valid_recent_sensor_gives_generic_block(self):
+        self.bind()
+        for distance, presence, age in ((12.5, True, 181), (12.5, True, 5), (None, True, 0),
+                                        (12.5, None, 0), (12.5, False, 0)):
+            with self.subTest(distance=distance, presence=presence, age=age):
+                self.report(value=distance, presence=presence)
+                self.data.get_thing_shadow.side_effect = lambda **_: self.make_close_report("bloqueada", sensor_age=age)
+                text = self.invoke("CerrarBarreraIntent")
+                self.assertIn("No puedo confirmar el motivo", text)
+                self.assertNotIn("Retíralo", text)
+
+    def test_close_ignores_previous_legacy_and_stale_results(self):
+        self.bind()
+        for identifier, age in (("other-order", 0), ("", 0), (None, 181)):
+            with self.subTest(identifier=identifier, age=age):
+                self.data.get_thing_shadow.side_effect = lambda **_: self.make_close_report(
+                    "bloqueada", identifier=identifier, order_age=age)
+                self.assertIn("aún no ha confirmado", self.invoke("CerrarBarreraIntent"))
+
+    def test_close_confirmation_read_failure_keeps_submission_pending(self):
+        self.bind()
+        self.data.get_thing_shadow.side_effect = ReadTimeoutError(endpoint_url="https://test.invalid")
+        self.assertIn("aún no ha confirmado", self.invoke("CerrarBarreraIntent"))
+        self.data.update_thing_shadow.assert_called_once()
+        self.data.get_thing_shadow.assert_called_once()
 
     def test_control_ignores_arbitrary_thing_slot(self):
         self.bind()
