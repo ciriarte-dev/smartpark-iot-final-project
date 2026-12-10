@@ -154,7 +154,7 @@ El plan del Proyecto Final ([sección 4.1 del informe](docs/informe-proyecto-fin
 | PF-05 | Portal cautivo: configuración, clave incorrecta, persistencia y reapertura con `WIFI_CONFIG` | RF16 | Solo se guarda la red válida; la reapertura no exige reprogramar | Portal abierto desde un iPhone y formulario enviado; los otros casos sin evidencia | ⚠️ Parcial | [PF-05](docs/evidencias/proyecto-final/PF-05/) |
 | PF-06 | Apertura y cierre automáticos; parqueo lleno | RF13 (E2, E5, E6) | Abre solo con plaza libre; cierra al liberarse la entrada | 3 ciclos completos; caso lleno no grabado | ⚠️ Parcial | [PF-06](docs/evidencias/proyecto-final/PF-06/) |
 | PF-07 | *"cierra la barrera"* con la entrada ocupada y libre | RF13 (E3) | Bloquea con la entrada ocupada; cierra con la entrada libre | 3 cierres sin ejecutar con el carrito; 0 de 3 con la entrada libre | ⚠️ Parcial | [PF-07](docs/evidencias/proyecto-final/PF-07/) |
-| PF-08 | Reporte con datos reales, filtros e indicadores; escritura con el perfil | RF17, RF18 | Datos nuevos, filtros y perfil sin escritura | 1.003 eventos en las 6 páginas con filtros; escritura no probada | ✅ RF17 · ⬜ escritura | [PF-08](docs/evidencias/proyecto-final/PF-08/) |
+| PF-08 | Reporte con datos reales, filtros e indicadores; escritura con el perfil | RF17, RF18 | Datos nuevos, filtros y perfil sin escritura | 1003 eventos en las 6 páginas con filtros; escritura no probada | ✅ RF17 · ⬜ escritura | [PF-08](docs/evidencias/proyecto-final/PF-08/) |
 | PNF-03 | Tiempo desde "Guardar" hasta `AWS MQTT/TLS conectado` | RNF13 | máx ≤ 60 s (10 rep.) | Sin datos | ⬜ No verificado | [PNF-03](docs/evidencias/proyecto-final/PNF-03/) |
 | PNF-04 | Respuesta de la apertura y del cierre automáticos | RNF9 (E5, E6) | Apertura ≤ 2,7 s; cierre ≤ 1,2 s (10 + 10) | Apertura 1,43 / 1,83 s; cierre 0,98 / 1,17 s (media / máx, n = 3) | ⚠️ n = 3 | [PNF-04](docs/evidencias/proyecto-final/PNF-04/) |
 | PNF-05 | 30 min de uso; integridad por `eventId` | RNF1, RNF7 | 0 reinicios; integridad ≥ 99 % | Sin sesión registrada | ⬜ No verificado | [PNF-05](docs/evidencias/proyecto-final/PNF-05/) |
@@ -195,7 +195,7 @@ Las salidas de la Práctica 4 (2026-11-23, commit `ad5d377`) quedan como anteced
 
 El reporte está hecho en Power BI Desktop: [`SmartPark_Reportes.pbix`](reports/powerbi/SmartPark_Reportes.pbix) y su exportación en [PDF](reports/powerbi/SmartPark_Reportes.pdf). El modelo, las medidas DAX, las transformaciones de Power Query y el tema están en [`reports/powerbi/`](reports/powerbi/), con el detalle de las tablas en [`modelo-y-tablas-powerbi.md`](reports/powerbi/modelo-y-tablas-powerbi.md) y de los campos en [`diccionario.md`](reports/powerbi/diccionario.md).
 
-Capturas de las 6 páginas, exportadas del PDF: [resumen](docs/evidencias/proyecto-final/reportes/pagina-1.png) · [ocupación](docs/evidencias/proyecto-final/reportes/pagina-2.png) · [barrera por origen](docs/evidencias/proyecto-final/reportes/pagina-3.png) · [saturación](docs/evidencias/proyecto-final/reportes/pagina-4.png) · [permanencia](docs/evidencias/proyecto-final/reportes/pagina-5.png) · [calidad de datos](docs/evidencias/proyecto-final/reportes/pagina-6.png). Muestran **1.003 eventos** reales de `smartpark-grupo9-01`, del **19 de noviembre al 9 de diciembre de 2026**: 87 muestras, 678 transiciones de plaza, 98 aperturas y 94 cierres. Los datos vienen de `results-3.csv`, exportado desde la consola de DynamoDB y procesado con `export_history.py --evidence`. Indicadores y decisiones: [sección 5.4 del informe](docs/informe-proyecto-final.md#54-indicadores-obtenidos-en-los-reportes).
+Capturas de las 6 páginas, exportadas del PDF: [resumen](docs/evidencias/proyecto-final/reportes/pagina-1.png) · [ocupación](docs/evidencias/proyecto-final/reportes/pagina-2.png) · [barrera por origen](docs/evidencias/proyecto-final/reportes/pagina-3.png) · [saturación](docs/evidencias/proyecto-final/reportes/pagina-4.png) · [permanencia](docs/evidencias/proyecto-final/reportes/pagina-5.png) · [calidad de datos](docs/evidencias/proyecto-final/reportes/pagina-6.png). Muestran **1003 eventos** reales de `smartpark-grupo9-01`, del **19 de noviembre al 9 de diciembre de 2026**: 87 muestras, 678 transiciones de plaza, 98 aperturas y 94 cierres. Los datos vienen de `results-3.csv`, exportado desde la consola de DynamoDB y procesado con `export_history.py --evidence`. Indicadores y decisiones: [sección 5.4 del informe](docs/informe-proyecto-final.md#54-indicadores-obtenidos-en-los-reportes).
 
 Para actualizar los datos, exporta `SmartParkHistory` con un perfil AWS de solo lectura (`dynamodb:DescribeTable` y `dynamodb:Query` sobre la tabla) y luego pulsa **Actualizar** en Power BI:
 
@@ -212,7 +212,7 @@ Frecuencia de actualización: una exportación diaria y otra antes de cada demos
 
 ## Ejemplos de frases de Alexa
 
-Invocación: **"Alexa, abre parqueo inteligente"**. Frases tomadas de [`alexa/es-US.smartpark-v2.final.json`](alexa/es-US.smartpark-v2.final.json):
+Invocación: **"Alexa, abre parqueo inteligente"**. Frases copiadas tal cual de [`alexa/es-US.smartpark-v2.final.json`](alexa/es-US.smartpark-v2.final.json):
 
 | Intent | Frase de ejemplo |
 |---|---|
