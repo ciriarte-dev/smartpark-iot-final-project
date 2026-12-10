@@ -147,16 +147,18 @@ El plan del Proyecto Final ([sección 4.1 del informe](docs/informe-proyecto-fin
 
 ### Pruebas nuevas del Proyecto Final
 
-| ID | Prueba | Requisitos | Repeticiones | Criterio | Hoja |
-|---|---|---|---|---|---|
-| PF-05 | Portal cautivo: configuración desde cero, clave incorrecta, persistencia tras reiniciar y reapertura con `WIFI_CONFIG` | RF16 | 4 casos | Solo se guarda la red válida; la reapertura no exige reprogramar | [PF-05](docs/evidencias/hojas-registro/pf-05-portal.md) |
-| PF-06 | Apertura y cierre automáticos con un objeto frente al HC-SR04; parqueo lleno | RF13 (E2, E5, E6) | 3 ciclos + 1 lleno | Abre solo con plaza libre; cierra al liberarse la entrada; histórico con `origin = edge` | [PF-06](docs/evidencias/hojas-registro/pf-06-apertura-cierre-automaticos.md) |
-| PF-07 | *"cierra la barrera"* con la entrada ocupada y libre | RF13 (E3) | 3 + 3 | Bloquea con la entrada ocupada (`ultima_orden.resultado = bloqueada`); cierra con la entrada libre | [PF-07](docs/evidencias/hojas-registro/pf-07-cierre-bloqueado-e3.md) |
-| PF-08 | Exportar, **Actualizar** en Power BI, filtrar por Thing y fechas; intento de escritura con el perfil | RF17, RF18 | 1 | Aparecen los datos nuevos; los filtros funcionan; el perfil no puede escribir | [PF-08](docs/evidencias/hojas-registro/pf-08-reportes.md) |
-| PNF-03 | Tiempo desde "Guardar" en el portal hasta `AWS MQTT/TLS conectado` | RNF13 | 10 | Media y máximo; máx ≤ 60 s | [PNF-03](docs/evidencias/hojas-registro/pnf-03-tiempo-configuracion-red.md) |
-| PNF-04 | Respuesta de la apertura y del cierre automáticos | RNF9 (E5, E6) | 10 + 10 | Apertura ≤ 2,7 s; cierre ≤ 1,2 s | [PNF-04](docs/evidencias/hojas-registro/pnf-04-respuesta-logica-automatica.md) |
-| PNF-05 | 30 min de uso normal con el ESP32 recién reiniciado; cruce por `eventId` con DynamoDB | RNF1, RNF7 | 1 sesión ≥ 30 min | 0 reinicios, 0 bloqueos; integridad ≥ 99 % | [PNF-05](docs/evidencias/hojas-registro/pnf-05-estabilidad-integridad.md) |
-| PNF-06 | Desde el `receivedAt` del último evento hasta verlo en Power BI | RNF14 | 10 | Media y máximo; máx ≤ 5 min | [PNF-06](docs/evidencias/hojas-registro/pnf-06-actualidad-reportes.md) |
+| ID | Prueba | Requisitos | Criterio | Resultado | Estado | Evidencia |
+|---|---|---|---|---|---|---|
+| PF-05 | Portal cautivo: configuración, clave incorrecta, persistencia y reapertura con `WIFI_CONFIG` | RF16 | Solo se guarda la red válida; la reapertura no exige reprogramar | Portal abierto desde un iPhone y formulario enviado; los otros casos sin evidencia | ⚠️ Parcial | [PF-05](docs/evidencias/proyecto-final/PF-05/) |
+| PF-06 | Apertura y cierre automáticos; parqueo lleno | RF13 (E2, E5, E6) | Abre solo con plaza libre; cierra al liberarse la entrada | 3 ciclos completos; caso lleno no grabado | ⚠️ Parcial | [PF-06](docs/evidencias/proyecto-final/PF-06/) |
+| PF-07 | *"cierra la barrera"* con la entrada ocupada y libre | RF13 (E3) | Bloquea con la entrada ocupada; cierra con la entrada libre | 3 cierres sin ejecutar con el carrito; 0 de 3 con la entrada libre | ⚠️ Parcial | [PF-07](docs/evidencias/proyecto-final/PF-07/) |
+| PF-08 | Reporte con datos reales, filtros e indicadores; escritura con el perfil | RF17, RF18 | Datos nuevos, filtros y perfil sin escritura | 1.003 eventos en las 6 páginas con filtros; escritura no probada | ✅ RF17 · ⬜ escritura | [PF-08](docs/evidencias/proyecto-final/PF-08/) |
+| PNF-03 | Tiempo desde "Guardar" hasta `AWS MQTT/TLS conectado` | RNF13 | máx ≤ 60 s (10 rep.) | Sin datos | ⬜ No verificado | [PNF-03](docs/evidencias/proyecto-final/PNF-03/) |
+| PNF-04 | Respuesta de la apertura y del cierre automáticos | RNF9 (E5, E6) | Apertura ≤ 2,7 s; cierre ≤ 1,2 s (10 + 10) | Apertura 1,43 / 1,83 s; cierre 0,98 / 1,17 s (media / máx, n = 3) | ⚠️ n = 3 | [PNF-04](docs/evidencias/proyecto-final/PNF-04/) |
+| PNF-05 | 30 min de uso; integridad por `eventId` | RNF1, RNF7 | 0 reinicios; integridad ≥ 99 % | Sin sesión registrada | ⬜ No verificado | [PNF-05](docs/evidencias/proyecto-final/PNF-05/) |
+| PNF-06 | Desde el `receivedAt` del último evento hasta verlo en Power BI | RNF14 | máx ≤ 5 min (10 rep.) | 1 observación: ≈ 10 h hasta la exportación | ⬜ No verificado | [PNF-06](docs/evidencias/proyecto-final/PNF-06/) |
+
+Hojas de registro de cada prueba: [`docs/evidencias/hojas-registro/`](docs/evidencias/hojas-registro/).
 
 Condiciones: cada tiempo se mide al menos 10 veces, con media y máximo, en décimas de segundo; todo sobre el objeto físico; integridad por `eventId` (`bootId-seq`); evidencias en `docs/evidencias/proyecto-final/<ID>/`. El ESP32 se reinicia antes de PNF-05, porque la conexión con AWS se corta a los 60 min conectados.
 
@@ -179,13 +181,13 @@ En PF-02, el cierre por voz ahora depende de E3: el resultado heredado vale para
 
 ### Pruebas automáticas
 
-Ejecutadas el 2026-12-08 sobre el commit `1cdce`, sin cambios locales en el código ([sección 4.5 del informe](docs/informe-proyecto-final.md#45-pruebas-automáticas)). Si el código cambia antes de la entrega, se vuelven a ejecutar.
+Ejecutadas el 2026-12-10 sobre el commit `a9411` (igual a `main`), sin cambios locales en el código ([sección 4.5 del informe](docs/informe-proyecto-final.md#45-pruebas-automáticas)).
 
 | ID | Suite | Resultado | Salida |
 |---|---|---|---|
 | PA-01 | Compilación del firmware (`pio run`) | SUCCESS · RAM 15,6 % · Flash 77,3 % | [`pio-run.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/pio-run.txt) |
 | PA-02 | Firmware con dobles y contrato del histórico | 9/9 suites PASS; 14 cargas del firmware aceptadas por la Lambda | [`host-tests.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/host-tests.txt) |
-| PA-03 | Lambdas y exportador de reportes | Lambdas 108/108 OK · exportador 8/8 OK (en Windows, con `tzdata` instalado) | [`lambda-unittest.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/lambda-unittest.txt), [`powerbi-unittest.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt) |
+| PA-03 | Lambdas y exportador de reportes | Lambdas 115/115 OK · exportador 9/9 OK (en Windows, con `tzdata` instalado) | [`lambda-unittest.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/lambda-unittest.txt), [`powerbi-unittest.txt`](docs/evidencias/proyecto-final/pruebas-automaticas/powerbi-unittest.txt) |
 
 Las salidas de la Práctica 4 (2026-11-23, commit `ad5d377`) quedan como antecedente en [`docs/evidencias/pruebas-automaticas/`](docs/evidencias/pruebas-automaticas/).
 
@@ -193,7 +195,7 @@ Las salidas de la Práctica 4 (2026-11-23, commit `ad5d377`) quedan como anteced
 
 El reporte está hecho en Power BI Desktop: [`SmartPark_Reportes.pbix`](reports/powerbi/SmartPark_Reportes.pbix) y su exportación en [PDF](reports/powerbi/SmartPark_Reportes.pdf). El modelo, las medidas DAX, las transformaciones de Power Query y el tema están en [`reports/powerbi/`](reports/powerbi/), con el detalle de las tablas en [`modelo-y-tablas-powerbi.md`](reports/powerbi/modelo-y-tablas-powerbi.md) y de los campos en [`diccionario.md`](reports/powerbi/diccionario.md).
 
-Capturas de las 6 páginas, exportadas del PDF: [resumen](docs/evidencias/proyecto-final/reportes/pagina-1.png) · [ocupación](docs/evidencias/proyecto-final/reportes/pagina-2.png) · [barrera por origen](docs/evidencias/proyecto-final/reportes/pagina-3.png) · [saturación](docs/evidencias/proyecto-final/reportes/pagina-4.png) · [permanencia](docs/evidencias/proyecto-final/reportes/pagina-5.png) · [calidad de datos](docs/evidencias/proyecto-final/reportes/pagina-6.png). Por ahora muestran los datos de la Práctica 4 (84 eventos, 19 al 22 de noviembre).
+Capturas de las 6 páginas, exportadas del PDF: [resumen](docs/evidencias/proyecto-final/reportes/pagina-1.png) · [ocupación](docs/evidencias/proyecto-final/reportes/pagina-2.png) · [barrera por origen](docs/evidencias/proyecto-final/reportes/pagina-3.png) · [saturación](docs/evidencias/proyecto-final/reportes/pagina-4.png) · [permanencia](docs/evidencias/proyecto-final/reportes/pagina-5.png) · [calidad de datos](docs/evidencias/proyecto-final/reportes/pagina-6.png). Muestran **1.003 eventos** reales de `smartpark-grupo9-01`, del **19 de noviembre al 9 de diciembre de 2026**: 87 muestras, 678 transiciones de plaza, 98 aperturas y 94 cierres. Los datos vienen de `results-3.csv`, exportado desde la consola de DynamoDB y procesado con `export_history.py --evidence`. Indicadores y decisiones: [sección 5.4 del informe](docs/informe-proyecto-final.md#54-indicadores-obtenidos-en-los-reportes).
 
 Para actualizar los datos, exporta `SmartParkHistory` con un perfil AWS de solo lectura (`dynamodb:DescribeTable` y `dynamodb:Query` sobre la tabla) y luego pulsa **Actualizar** en Power BI:
 
@@ -204,7 +206,9 @@ python reports/powerbi/export_history.py --profile <perfil-solo-lectura> --thing
 
 El script usa `Query` por Thing y rango de fechas; `Scan` solo se usa si se pasa `--allow-scan`. Los CSV se escriben en `reports/powerbi/data/`, que no se versiona. Pasos de importación en Power BI: [reports/powerbi/README.md](reports/powerbi/README.md#importar-y-actualizar-en-power-bi-desktop).
 
-Frecuencia de actualización: una exportación diaria y otra antes de cada demostración (RNF14, [sección 1.4 del informe](docs/informe-proyecto-final.md#14-requerimientos-no-funcionales)). Las capturas con los datos del Proyecto Final se guardan en la prueba PF-08.
+Para reprocesar una exportación CSV de la consola, usa `--evidence <archivo.csv>` en lugar de `--profile` ([reports/powerbi/README.md](reports/powerbi/README.md#actualizar-desde-el-csv-de-la-consola)).
+
+Frecuencia de actualización: una exportación diaria y otra antes de cada demostración (RNF14, [sección 1.4 del informe](docs/informe-proyecto-final.md#14-requerimientos-no-funcionales)).
 
 ## Ejemplos de frases de Alexa
 
