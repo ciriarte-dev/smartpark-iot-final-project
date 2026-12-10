@@ -18,7 +18,7 @@
 
 ## Documentación
 
-- **Informe técnico del Proyecto Final:** [docs/informe-proyecto-final.md](docs/informe-proyecto-final.md). Verificación punto por punto contra el enunciado: [anexo 9.7](docs/informe-proyecto-final.md#97-verificación-contra-el-enunciado).
+- **Informe técnico del Proyecto Final:** [docs/informe-proyecto-final.md](docs/informe-proyecto-final.md).
 - Configuración de red con portal cautivo (RF16): [docs/rf16-wifimanager.md](docs/rf16-wifimanager.md)
 - Reportes en Power BI y exportación de datos (RF17, RF18): [reports/powerbi/README.md](reports/powerbi/README.md)
 - Firmware V2 (plazas, circuito, control local y Shadow): [docs/firmware-v2.md](docs/firmware-v2.md)
@@ -56,7 +56,7 @@ Fuente: [`02-arquitectura.html`](docs/diagrams/proyecto-final/02-arquitectura.ht
 
 - **Control:** Alexa → `SmartParkAlexaBackend` → Device Shadow → ESP32. La skill solo escribe en `desired`; el ESP32 aplica la orden con las reglas del Edge y confirma en `reported`.
 - **Histórico:** ESP32 → `smartpark/<thingName>/history/v1` → regla `SmartParkHistoryIngest` → `SmartParkHistoryProcessor` → tabla `SmartParkHistory`.
-- **Reportes (solo lectura):** `SmartParkHistory` → [`export_history.py`](reports/powerbi/export_history.py) → CSV → Power BI Desktop. El script usa un perfil AWS con `dynamodb:DescribeTable` y `dynamodb:Query` y nunca escribe en las tablas ni en el Shadow.
+- **Reportes (solo lectura):** `SmartParkHistory` → [`export_history.py`](reports/powerbi/export_history.py) → CSV → Power BI Desktop. El script lee la tabla con un perfil AWS que solo tiene `dynamodb:DescribeTable` y `dynamodb:Query` (`--profile`), o procesa una exportación CSV de la consola de DynamoDB (`--evidence`); la entrega usó la segunda. Nunca escribe en las tablas ni en el Shadow.
 
 Los flujos de control e histórico solo se encuentran en AWS IoT Core; el de reportes sale de AWS. Descripción completa en la [sección 2.2 del informe](docs/informe-proyecto-final.md#22-diagrama-de-arquitectura).
 
@@ -68,6 +68,8 @@ Diagramas principales del Proyecto Final. La lista completa, con los diagramas d
 |---|---|---|
 | Bloques | [01-bloques](docs/diagrams/proyecto-final/01-bloques.png) | [2.1](docs/informe-proyecto-final.md#21-diagrama-de-bloques) |
 | Clases del firmware | [04-clases-firmware](docs/diagrams/proyecto-final/04-clases-firmware.png) | [2.4](docs/informe-proyecto-final.md#24-diagramas-de-clases) |
+| Clases de las Lambdas | [05-clases-lambdas](docs/diagrams/proyecto-final/05-clases-lambdas.png) | [2.4](docs/informe-proyecto-final.md#24-diagramas-de-clases) |
+| Orden de barrera por voz y respuesta del cierre | [07-secuencia-comando](docs/diagrams/proyecto-final/07-secuencia-comando.png) | [2.5](docs/informe-proyecto-final.md#25-diagramas-de-secuencia) |
 | Arranque y configuración de la red WiFi | [14a-arranque-wifi](docs/diagrams/proyecto-final/14a-arranque-wifi.png) | [2.7](docs/informe-proyecto-final.md#27-arranque-y-configuración-de-red) |
 | Sesión AWS | [14b-sesion-aws](docs/diagrams/proyecto-final/14b-sesion-aws.png) | [2.7](docs/informe-proyecto-final.md#27-arranque-y-configuración-de-red) |
 | Estados del modo de control y de la barrera automática | [11-estados-control](docs/diagrams/proyecto-final/11-estados-control.png) · [11b-estados-barrera](docs/diagrams/proyecto-final/11b-estados-barrera.png) | [2.6](docs/informe-proyecto-final.md#26-lógica-de-control-edge--nube) |
@@ -85,8 +87,8 @@ Diagramas principales del Proyecto Final. La lista completa, con los diagramas d
 - Un cierre por voz o por Serial solo se ejecuta si el HC-SR04 confirma la entrada libre (E3, modificada respecto a la Práctica 4). Una orden remota de más de 30 s no mueve la barrera (E4).
 - Sincronización con el Device Shadow: reporte por evento y respaldo cada 30 s; aplicación de `desired` (barrera, modo y antirrebote).
 - Histórico de lecturas y cambios de barrera validado por una Lambda y guardado en DynamoDB; los mensajes inválidos se descartan.
-- Skill de Alexa con vinculación por PIN temporal, consultas de sensores y plazas, control de la barrera y cambio de modo y antirrebote por voz.
-- Reporte en Power BI con filtros por Thing y por rango de fechas (RF17), alimentado por una exportación de solo lectura de `SmartParkHistory` (RF18).
+- Skill de Alexa con vinculación por PIN temporal, consultas de sensores y plazas, control de la barrera y cambio de modo y antirrebote por voz. Tras un cierre, la skill lee el resultado en el Shadow y explica si quedó bloqueado.
+- Reporte en Power BI con filtros por Thing y por rango de fechas (RF17), alimentado por una exportación de solo lectura de `SmartParkHistory` o por un CSV de la consola de DynamoDB (RF18).
 
 Requerimientos completos, reglas E1–E6 y trazabilidad: [secciones 1.3 a 1.5 del informe](docs/informe-proyecto-final.md#13-requerimientos-funcionales). Diagrama de arranque y configuración de red: [sección 2.7](docs/informe-proyecto-final.md#27-arranque-y-configuración-de-red).
 
@@ -143,7 +145,7 @@ Plan de pruebas, resultados y salidas guardadas: sección [Pruebas](#pruebas).
 
 ## Pruebas
 
-El plan del Proyecto Final ([sección 4.1 del informe](docs/informe-proyecto-final.md#41-plan-de-pruebas)) conserva seis pruebas de la Práctica 4 que cumplieron y prueban componentes sin cambios, y agrega ocho pruebas para lo nuevo. Cada prueba nueva tiene su hoja de registro; la [checklist](docs/evidencias/hojas-registro/checklist-sesion-pruebas.md) da el orden y la preparación.
+El plan del Proyecto Final ([sección 4.1 del informe](docs/informe-proyecto-final.md#41-plan-de-pruebas)) conserva seis pruebas de la Práctica 4 que cumplieron y prueban componentes sin cambios, y agrega ocho pruebas para lo nuevo. La evidencia de cada prueba nueva está en `docs/evidencias/proyecto-final/<ID>/`.
 
 ### Pruebas nuevas del Proyecto Final
 
@@ -158,15 +160,13 @@ El plan del Proyecto Final ([sección 4.1 del informe](docs/informe-proyecto-fin
 | PNF-05 | 30 min de uso; integridad por `eventId` | RNF1, RNF7 | 0 reinicios; integridad ≥ 99 % | Sin sesión registrada | ⬜ No verificado | [PNF-05](docs/evidencias/proyecto-final/PNF-05/) |
 | PNF-06 | Desde el `receivedAt` del último evento hasta verlo en Power BI | RNF14 | máx ≤ 5 min (10 rep.) | 1 observación: ≈ 10 h hasta la exportación | ⬜ No verificado | [PNF-06](docs/evidencias/proyecto-final/PNF-06/) |
 
-Hojas de registro de cada prueba: [`docs/evidencias/hojas-registro/`](docs/evidencias/hojas-registro/).
-
 Condiciones: cada tiempo se mide al menos 10 veces, con media y máximo, en décimas de segundo; todo sobre el objeto físico; integridad por `eventId` (`bootId-seq`); evidencias en `docs/evidencias/proyecto-final/<ID>/`. El ESP32 se reinicia antes de PNF-05, porque la conexión con AWS se corta a los 60 min conectados.
 
 Resultados en la [sección 4 del informe](docs/informe-proyecto-final.md#4-pruebas-y-validaciones) y estado de cada requerimiento en la [matriz de cumplimiento (5.1)](docs/informe-proyecto-final.md#51-matriz-de-cumplimiento).
 
 ### Pruebas heredadas de la Práctica 4
 
-Ejecutadas en la sesión del 22/11/2026. El resultado es el que declara el informe entregado de la P4 ([matriz de cumplimiento](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#51-matriz-de-cumplimiento)); el detalle está en las [secciones 4.2 y 4.3 del informe](docs/informe-proyecto-final.md#42-pruebas-funcionales). La copia de [`docs/informe-practica-4.md`](docs/informe-practica-4.md) en este repositorio es anterior a esa sesión.
+Ejecutadas en la sesión del 22-Nov-2026. El resultado es el que declara el informe entregado de la P4 ([matriz de cumplimiento](https://github.com/ciriarte-dev/smartpark-iot-practice-4-aws-alexa/blob/49b544f/docs/informe-practica-4.md#51-matriz-de-cumplimiento)); el detalle está en las [secciones 4.2 y 4.3 del informe](docs/informe-proyecto-final.md#42-pruebas-funcionales). La copia de [`docs/informe-practica-4.md`](docs/informe-practica-4.md) en este repositorio es anterior a esa sesión.
 
 | ID | ID en la P4 | Qué verificó | Requisitos | Resultado declarado en la P4 | Evidencia |
 |---|---|---|---|---|---|
@@ -233,4 +233,4 @@ Invocación: **"Alexa, abre parqueo inteligente"**. Frases tomadas de [`alexa/es
 | `CambiarAntirreboteIntent` | "ajusta el antirrebote a {milisegundos} milisegundos" |
 | `DesvincularParqueoIntent` | "elimina la vinculación de mi parqueo inteligente" · "desvincula mi parqueo" |
 
-Intents, slots y respuestas: [sección 2.11 del informe de la Práctica 4](docs/informe-practica-4.md#211-diseño-de-la-skill-de-alexa).
+Intents, slots y respuestas: [sección 2.12 del informe](docs/informe-proyecto-final.md#212-diseño-de-la-skill-de-alexa).
