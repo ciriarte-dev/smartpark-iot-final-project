@@ -2,7 +2,7 @@
 
 **Requisitos:** RF13 (E2, E5, E6) · **Hoja de registro:** [pf-06-apertura-cierre-automaticos.md](../../hojas-registro/pf-06-apertura-cierre-automaticos.md) · **Informe:** [4.2](../../../informe-proyecto-final.md#42-pruebas-funcionales)
 
-**Responsable:** Isabella · **Fecha:** <!-- completar --> · **Commit del firmware probado:** <!-- completar -->
+**Responsable:** Henry (autor de los commits de esta evidencia) · **Fecha:** 9-Dic-2026 · **Commit del firmware probado:** no registrado; el firmware de `main` no cambia desde `fc0aa` (6-Dic-2026)
 
 **Estado: PARCIAL.** Se observan tres ciclos físicos completos. Quedan por demostrar el bloqueo con parqueo lleno y la trazabilidad de los movimientos en AWS.
 

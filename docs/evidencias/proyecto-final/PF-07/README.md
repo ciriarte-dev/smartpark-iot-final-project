@@ -2,7 +2,7 @@
 
 **Requisitos:** RF13 (E3) · **Hoja de registro:** [pf-07-cierre-bloqueado-e3.md](../../hojas-registro/pf-07-cierre-bloqueado-e3.md) · **Informe:** [4.2](../../../informe-proyecto-final.md#42-pruebas-funcionales)
 
-**Responsable:** Isabella · **Fecha:** <!-- completar --> · **Commit del firmware probado:** <!-- completar -->
+**Responsable:** Henry (autor de los commits de esta evidencia) · **Fecha:** 9-Dic-2026 · **Commit del firmware probado:** no registrado; el firmware de `main` no cambia desde `fc0aa` (6-Dic-2026)
 
 **Estado: PARCIAL.** Se ven tres solicitudes de cierre en el simulador de Alexa y, tras cada una, la barrera abierta con el carrito frente al sensor. Quedan pendientes los cierres con la entrada libre y la confirmación en el Shadow.
 

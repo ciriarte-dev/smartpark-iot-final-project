@@ -2,7 +2,7 @@
 
 **Requisitos:** RNF13 · **Hoja de registro:** [pnf-03-tiempo-configuracion-red.md](../../hojas-registro/pnf-03-tiempo-configuracion-red.md) · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
 
-**Responsable:** Isabella · **Fecha:** <!-- completar --> · **Commit del firmware probado:** <!-- completar -->
+**Responsable:** Isabella · **Fecha:** — · **Commit del firmware probado:** — (prueba no ejecutada)
 
 ## Archivos que van en esta carpeta
 
@@ -11,4 +11,4 @@
 
 ## Resultado
 
-<!-- completar: 10 tiempos, media y máximo (criterio: máx ≤ 60 s) -->
+**Estado: No verificado.** La carpeta no tiene `serial.txt` ni `video-celular.mp4`. [PF-05](../PF-05/) muestra el portal y el guardado de la red, pero sin hora ni log Serial, así que no se puede medir el tiempo hasta `AWS MQTT/TLS conectado`.
