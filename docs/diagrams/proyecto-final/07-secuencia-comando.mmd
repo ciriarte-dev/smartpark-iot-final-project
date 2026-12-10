@@ -1,5 +1,6 @@
-%% Copia actualizada de docs/diagrams/07-secuencia-comando.mmd para el Proyecto Final.
-%% Cambio: E3 (e7be530) bloquea el cierre si el HC-SR04 no confirma la entrada libre.
+%% Orden de barrera por voz en el Proyecto Final.
+%% Fuentes: lambda/handlers/barrier_handlers.py y lambda/services/shadow_service.py (1cb9985);
+%% src/AwsIoTManager.cpp (applyDesired, applyPending) y E3 (e7be530).
 sequenceDiagram
     autonumber
     actor U as Usuario
@@ -8,11 +9,20 @@ sequenceDiagram
     participant NET as ESP32 tarea smartpark-aws
     participant LP as ESP32 loop()
     participant SV as BarrierServo (SG90)
+
     U->>LA: "abre / cierra la barrera"
-    LA->>SH: UpdateThingShadow desired.barrera (V1)
-    LA-->>U: "Solicité abrir / cerrar la barrera..."
+    LA->>SH: set_barrier(): UpdateThingShadow<br/>desired.barrera = null<br/>desired.orden_barrera = {id, objetivo,<br/>origen: "voz", solicitada_ms, vence_s}
+    alt Abrir (AbrirBarreraHandler)
+        LA-->>U: "Solicité abrir la barrera..."
+    else Cerrar (CerrarBarreraHandler)
+        LA->>LA: sesión: cierre_pendiente = id
+        LA->>SH: close_result(): un solo GetThingShadow
+        SH-->>LA: reported.ultima_orden, vehiculo_detectado, distancia_cm
+        LA-->>U: close_message() (ver nota)
+    end
+
     SH->>NET: shadow/update/delta
-    NET->>NET: applyDesired(): versión, timestamp < 30 s, orden en NVS
+    NET->>NET: applyDesired(): versión, id nuevo, vence_s, orden en NVS
     NET->>LP: cola commands_
     LP->>LP: applyPending(): ¿vencida (E4)?
     alt abrir y openingBlocked() (E2)
@@ -25,5 +35,14 @@ sequenceDiagram
         LP->>LP: ultima_orden.resultado = aceptada
     end
     LP->>NET: cola snapshots_ (tick)
-    NET->>SH: shadow/update reported {barrera, ultima_orden, ...}
+    NET->>SH: shadow/update reported {barrera,<br/>ultima_orden {id, objetivo, origen, resultado},<br/>vehiculo_detectado, distancia_cm}
     SH-->>NET: update/accepted (mismo clientToken)
+
+    opt EstadoBarreraIntent con cierre_pendiente en la sesión
+        U->>LA: "consulta el estado de la barrera"
+        LA->>SH: close_result() con el mismo id (no reenvía la orden)
+        SH-->>LA: reported.ultima_orden, barrera
+        LA-->>U: close_message() + "Según el último estado reportado, la barrera está..."
+    end
+
+    Note over LA,NET: close_message() con ultima_orden del mismo id, objetivo cerrada y origen voz:<br/>• aceptada → "El dispositivo aceptó la orden de cierre."<br/>• bloqueada + vehículo en el mismo reporte → "No puedo cerrar la barrera... reportó un vehículo en la entrada."<br/>• bloqueada sin vehículo correlacionado → "El dispositivo bloqueó el cierre. No puedo confirmar el motivo."<br/>• vencida → "...la orden de cierre venció."<br/>• no_disponible → "...la barrera no estaba disponible para cerrar."<br/>• sin resultado con ese id → "Solicité cerrar la barrera. El dispositivo aún no ha confirmado el resultado."

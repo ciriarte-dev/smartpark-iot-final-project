@@ -1,0 +1,126 @@
+%% Clases de las Lambdas en el Proyecto Final (código de main tras 1cb9985).
+%% Fuentes: lambda/handlers/, lambda/services/, lambda/administration/, lambda/*_function.py.
+classDiagram
+    direction TB
+    namespace SmartParkAlexaBackend {
+        class lambda_function {
+            <<módulo>>
+            +lambda_handler(event, context)
+            -_safe_response(message)
+        }
+        class IntentHandler {
+            <<common.py>>
+            +intent_name
+            +can_handle(handler_input) bool
+        }
+        class AbrirBarreraHandler {
+            +handle(handler_input)
+        }
+        class CerrarBarreraHandler {
+            +handle(handler_input)
+        }
+        class EstadoBarreraHandler {
+            +handle(handler_input)
+        }
+        class barrier_handlers {
+            <<módulo>>
+            +close_message(handler_input, shadow, thing, order_id, include_position) str
+            CLOSE_MESSAGES · VEHICLE_BLOCK · PENDING_CLOSE
+        }
+        class otros_handlers {
+            <<paquete>>
+            sensor_handlers: ConsultarDistancia, ConsultarVehiculo
+            parking_handlers: Disponibles, Ocupados, Estacionamiento
+            parking_handlers: Modo, ActivarAutomatico, ActivarManual, Antirrebote
+            binding_handlers: Vincular, CambiarVinculacion, Desvincular
+            system_handlers: Launch, Help, Exit, SessionEnded, Fallback, SafeException
+            system_handlers derivan de AbstractRequestHandler
+        }
+        class common {
+            <<módulo>>
+            +user_id(handler_input) str
+            +bound_device(handler_input) tuple
+            +say(handler_input, text, keep_open, reprompt)
+        }
+        class ShadowService {
+            +describe_thing(thing)
+            +get_reported(thing, field, *nested)
+            +get_reported_fields(thing, *paths) tuple
+            +set_barrier(thing, state) str id
+            +close_result(thing, order_id) tuple
+            +set_mode(thing, mode)
+            +set_debounce(thing, milliseconds)
+            -_get_shadow(thing) dict
+            -_reported_value(document, path, now) tuple
+            -_close_outcome(doc, now, order_id) tuple
+            -_update_desired(thing, patch)
+        }
+        class DynamoDBService {
+            +get_binding(user_id) Binding
+            +authorize_code(user_id, code) PairingAuthorization
+            +save_binding(user_id, authorization, previous)
+            +delete_binding(user_id) bool
+        }
+        class runtime {
+            <<módulo>>
+            +get_backend() Backend
+        }
+        class errors {
+            <<módulo services.errors>>
+            UserError: mensaje apto para voz
+            MissingReportedField: UserError
+            ServiceError: UserError
+            ConfigurationError: UserError
+        }
+    }
+    namespace SmartParkPairingAdmin {
+        class admin_lambda_function {
+            <<módulo>>
+            +lambda_handler(event, context)
+        }
+        class PairingAdminService {
+            +generate(user_id, thing) dict
+        }
+    }
+    namespace SmartParkHistoryProcessor {
+        class history_lambda_function {
+            <<módulo>>
+            +lambda_handler(event, context)
+            +validate_event(event) dict
+            +validate_snapshot(data, transition) dict
+            +validate_barrier(data) dict
+            -dynamodb() client
+        }
+        class InvalidEvent {
+            <<excepción>>
+        }
+    }
+    class validation {
+        <<módulo compartido>>
+        +validate_user(value)
+        +validate_thing(value)
+        +pairing_key(value)
+    }
+
+    lambda_function --> IntentHandler : SkillBuilder registra
+    IntentHandler <|-- AbrirBarreraHandler
+    IntentHandler <|-- CerrarBarreraHandler
+    IntentHandler <|-- EstadoBarreraHandler
+    lambda_function --> otros_handlers : SkillBuilder registra
+    otros_handlers ..> common : bound_device(), say()
+    CerrarBarreraHandler ..> barrier_handlers : close_message()
+    EstadoBarreraHandler ..> barrier_handlers : close_message() si hay cierre_pendiente
+    AbrirBarreraHandler ..> common : bound_device()
+    CerrarBarreraHandler ..> common : bound_device()
+    EstadoBarreraHandler ..> common : bound_device()
+    common --> runtime : get_backend()
+    common ..> validation : validate_user()
+    runtime --> ShadowService
+    runtime --> DynamoDBService
+    barrier_handlers ..> ShadowService : close_result()
+    ShadowService ..> validation
+    ShadowService ..> errors : lanza UserError
+    DynamoDBService ..> validation
+    admin_lambda_function --> PairingAdminService
+    PairingAdminService ..> validation
+    history_lambda_function ..> InvalidEvent : lanza
