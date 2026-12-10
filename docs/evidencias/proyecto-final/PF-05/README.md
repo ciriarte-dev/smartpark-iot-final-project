@@ -1,6 +1,6 @@
 # PF-05 — Portal cautivo
 
-**Requisito:** RF16 · **Hoja de registro:** [pf-05-portal.md](../../hojas-registro/pf-05-portal.md) · **Plan de pruebas:** [informe, sección 4.1](../../../informe-proyecto-final.md#41-plan-de-pruebas)
+**Requisito:** RF16 · **Plan de pruebas:** [informe, sección 4.1](../../../informe-proyecto-final.md#41-plan-de-pruebas)
 
 **Responsable:** Henry (autor de los commits de esta evidencia) · **Fecha:** 9-Dic-2026 · **Commit del firmware probado:** no registrado; el firmware de `main` no cambia desde `fc0aa` (6-Dic-2026)
 

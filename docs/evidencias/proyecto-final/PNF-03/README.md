@@ -1,6 +1,6 @@
 # PNF-03 — Tiempo de configuración de red
 
-**Requisitos:** RNF13 · **Hoja de registro:** [pnf-03-tiempo-configuracion-red.md](../../hojas-registro/pnf-03-tiempo-configuracion-red.md) · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
+**Requisitos:** RNF13 · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
 
 **Responsable:** Isabella · **Fecha:** — · **Commit del firmware probado:** — (prueba no ejecutada)
 

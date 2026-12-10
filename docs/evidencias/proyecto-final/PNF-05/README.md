@@ -1,6 +1,6 @@
 # PNF-05 — Estabilidad e integridad del periodo
 
-**Requisitos:** RNF1, RNF7 · **Hoja de registro:** [pnf-05-estabilidad-integridad.md](../../hojas-registro/pnf-05-estabilidad-integridad.md) · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
+**Requisitos:** RNF1, RNF7 · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
 
 **Responsable:** Isabella · **Fecha:** — · **Commit del firmware probado:** — (prueba no ejecutada)
 

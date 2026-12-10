@@ -1,6 +1,6 @@
 # PF-08 — Reportes
 
-**Requisitos:** RF17, RF18 · **Hoja de registro:** [pf-08-reportes.md](../../hojas-registro/pf-08-reportes.md) · **Informe:** [4.2](../../../informe-proyecto-final.md#42-pruebas-funcionales)
+**Requisitos:** RF17, RF18 · **Informe:** [4.2](../../../informe-proyecto-final.md#42-pruebas-funcionales)
 
 **Responsable:** Isabella (reporte: `80dd238`, `43d1933`, `1cfeca8`, `861d6a3`) y Henry (exportador y resumen: `4fde468`) · **Fecha:** 10-Dic-2026 · **Datos:** 19-Nov-2026 al 9-Dic-2026
 

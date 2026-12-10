@@ -1,6 +1,6 @@
 # PNF-04 — Respuesta de la lógica automática
 
-**Requisitos:** RNF9 (E5, E6) · **Hoja de registro:** [pnf-04-respuesta-logica-automatica.md](../../hojas-registro/pnf-04-respuesta-logica-automatica.md) · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
+**Requisitos:** RNF9 (E5, E6) · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
 
 **Medición:** Carlos, 10-Dic-2026, sobre el video de [PF-06](../PF-06/) (grabado por Henry) · **Commit del firmware probado:** no registrado; el firmware de `main` no cambia desde `fc0aa` (6-Dic-2026)
 
@@ -30,3 +30,5 @@ El brazo completa el recorrido en unos 0,2 s (6 cuadros), menos que los 700 ms d
 
 - 10 aperturas y 10 cierres, con la cámara fija y el carrito retirado sin que la mano quede sobre el sensor.
 - El log Serial con `SERVO inicio` / `SERVO fin_estimado` y la hora del PC para fijar t₀ por la detección y no por la imagen.
+
+[`cuadros-apertura-ciclo1.jpg`](cuadros-apertura-ciclo1.jpg): cuadros #45 a #52 del ciclo 1 rotulados con `pts_time`; el brazo queda vertical en el #52 (1,733 s), que es t₁.

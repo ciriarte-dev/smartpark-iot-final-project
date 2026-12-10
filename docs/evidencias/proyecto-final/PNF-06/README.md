@@ -1,6 +1,6 @@
 # PNF-06 — Actualidad de los reportes
 
-**Requisitos:** RNF14 · **Hoja de registro:** [pnf-06-actualidad-reportes.md](../../hojas-registro/pnf-06-actualidad-reportes.md) · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
+**Requisitos:** RNF14 · **Informe:** [4.3](../../../informe-proyecto-final.md#43-pruebas-no-funcionales)
 
 **Responsable:** Isabella · **Fecha:** — · **Commit del firmware probado:** — (prueba no ejecutada)
 
