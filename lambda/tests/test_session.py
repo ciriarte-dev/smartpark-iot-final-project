@@ -41,7 +41,7 @@ class SessionTests(unittest.TestCase):
         self.assertIs(result["response"]["shouldEndSession"], True)
         self.assertNotIn("reprompt", result["response"])
 
-    def test_five_successful_intents_keep_session_and_same_aws_call_counts(self):
+    def test_five_successful_intents_keep_session_and_bounded_aws_calls(self):
         for intent in ("AbrirBarreraIntent", "CerrarBarreraIntent", "EstadoBarreraIntent", "ConsultarDistanciaIntent", "ConsultarVehiculoIntent"):
             with self.subTest(intent=intent):
                 self.db.get_item.reset_mock()
@@ -52,7 +52,7 @@ class SessionTests(unittest.TestCase):
                 self.db.get_item.assert_called_once()
                 if intent in {"AbrirBarreraIntent", "CerrarBarreraIntent"}:
                     self.data.update_thing_shadow.assert_called_once()
-                    self.data.get_thing_shadow.assert_not_called()
+                    self.assertEqual(self.data.get_thing_shadow.call_count, int(intent == "CerrarBarreraIntent"))
                     self.assertIn("Solicité", result["response"]["outputSpeech"]["ssml"])
                 else:
                     self.data.get_thing_shadow.assert_called_once()
@@ -72,7 +72,22 @@ class SessionTests(unittest.TestCase):
             attributes = result.get("sessionAttributes", {})
         self.assertEqual(self.db.get_item.call_count, 4)
         self.assertEqual(self.data.update_thing_shadow.call_count, 2)
-        self.assertEqual(self.data.get_thing_shadow.call_count, 1)
+        self.assertEqual(self.data.get_thing_shadow.call_count, 2)
+
+    def test_state_query_can_confirm_pending_close_without_resubmitting(self):
+        result = self.response("CerrarBarreraIntent")
+        attributes = result["sessionAttributes"]
+        pending = self.response("EstadoBarreraIntent", attributes=attributes)
+        pending_text = pending["response"]["outputSpeech"]["ssml"]
+        self.assertIn("aún no ha confirmado", pending_text)
+        self.assertIn("último estado reportado", pending_text)
+        self.data.get_thing_shadow.side_effect = lambda **_: fixtures.BackendTests.make_close_report(
+            self, "bloqueada", identifier=attributes["cierre_pendiente"])
+        confirmed = self.response("EstadoBarreraIntent", attributes=attributes)
+        self.assertIn("reportó un vehículo", confirmed["response"]["outputSpeech"]["ssml"])
+        self.assertNotIn("cierre_pendiente", confirmed.get("sessionAttributes", {}))
+        self.data.update_thing_shadow.assert_called_once()
+        self.assertEqual(self.data.get_thing_shadow.call_count, 3)
 
     def test_stop_and_cancel_close_without_aws_calls(self):
         for intent in ("AMAZON.StopIntent", "AMAZON.CancelIntent"):

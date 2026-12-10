@@ -6,7 +6,21 @@ from ask_sdk_core.utils import is_intent_name, is_request_type
 from .common import get_backend, say, user_id
 from services.errors import UserError
 
-HELP = "Dentro de SmartPark puedes decir abrir, cerrar, consulta el estado de la barrera, consultar distancia o consultar vehículo. También puedes consultar plazas libres, el modo o el antirrebote. Para terminar, di salir o cancelar. También puedes vincular tu parqueo con un código autorizado, cambiar la vinculación o decir elimina la vinculación de mi parqueo inteligente."
+HELP = (
+    "Prueba decir abrir, cerrar, consulta el estado de la barrera, consultar distancia o consulta si hay un auto. "
+    "Para saber dónde estacionar, di consulta los espacios libres, consulta los espacios ocupados "
+    "o está libre la plaza dos. También puedes decir consulta el modo del parqueo, "
+    "activa el modo automático o activa el modo manual. Para el antirrebote, di consulta el antirrebote "
+    "o ajusta el antirrebote a ciento veinte milisegundos. "
+    "Puedes vincular o cambiar tu parqueo con un código autorizado, o decir elimina la vinculación de "
+    "mi parqueo inteligente. Para terminar, di salir."
+)
+WELCOME = (
+    "¡Bienvenido a Parqueo Inteligente! Puedo abrir y cerrar la barrera, consultar los espacios disponibles "
+    "y ocupados, comprobar cada estacionamiento, decirte si hay un vehículo en la entrada y consultar "
+    "la distancia. También puedo cambiar entre modo automático y manual, y consultar o configurar "
+    "el antirrebote. ¿Qué deseas hacer?"
+)
 
 
 class LaunchHandler(AbstractRequestHandler):
@@ -15,11 +29,10 @@ class LaunchHandler(AbstractRequestHandler):
 
     def handle(self, handler_input):
         binding = get_backend().bindings.get_binding(user_id(handler_input))
-        text = "Bienvenido a parqueo inteligente. "
-        if binding:
-            text += "Puedes decir abrir, consulta el estado de la barrera, cerrar o salir."
-        else:
-            text += "Primero pide un código al administrador y di: vincula mi parqueo con el código, seguido de los cuatro dígitos."
+        text = WELCOME if binding else (
+            "¡Bienvenido a Parqueo Inteligente! Primero pide un código al administrador y di: "
+            "vincula mi parqueo con el código, seguido de los cuatro dígitos."
+        )
         return say(handler_input, text, keep_open=True)
 
 

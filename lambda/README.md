@@ -121,6 +121,10 @@ cd lambda
 
 Subir `SmartParkAlexaBackend.zip` a **SmartParkAlexaBackend**, runtime Python 3.13, x86_64, 128 MB y timeout 10 s. Handler `lambda_function.lambda_handler`.
 
+Antes de actualizar, descarga y conserva el ZIP de código actualmente desplegado en un lugar privado. Registra la versión o alias que invoca Alexa y verifica la configuración del handler, runtime, arquitectura y trigger. Carga solo el ZIP de Alexa en **SmartParkAlexaBackend**. Si el trigger usa un alias, valida una versión nueva antes de actualizar ese alias. Para revertir, restaura el ZIP anterior o apunta el alias a la versión respaldada.
+
+En Alexa Developer Console, selecciona **Test → Development** y usa el modelo `es-US`. Abre la skill y pide ayuda. Con el ESP32 vinculado, prueba un cierre con el carrito presente y otro con la entrada libre. Si Alexa indica que la confirmación está pendiente, di «consulta el estado de la barrera» dentro de la misma sesión. Comprueba el ID y el resultado en el Classic Device Shadow. Prueba también sin conexión al ESP32 y con un usuario sin parqueo vinculado.
+
 | Variable | Valor |
 |---|---|
 | `TABLE_NAME` | `SmartParkBindings` |
@@ -249,7 +253,9 @@ No se cambió la lógica PIN, DynamoDB, la función administrativa, el firmware 
 
 No se agregaron polling, programación, colas, bases de datos ni servicios intermedios. Generación normal: **1 DescribeThing y 1 transacción de dos escrituras**. Cada guess con formato válido y usuario con flujo de vinculación apropiado hace 1 UpdateItem condicional; si falla el hash se detiene. La vinculación correcta completa: GetItem de vinculación, UpdateItem de intento, GetItem de PAIR, DescribeThing y transacción de tres acciones. La escritura adicional de ventana es el costo deliberado de limitar un PIN corto con concurrencia.
 
-Abrir/cerrar, consultas, desvinculación, ayuda y salida conservan sus llamadas y semántica. Las consultas siguen leyendo exclusivamente reported con frescura de metadata por campo. Las órdenes escriben solo desired.barrera; no hay GET previo ni espera activa de confirmación. No se cachean vinculaciones entre usuarios; sí se reutilizan clientes. SDK con un intento por llamada, conexión de 0,5 s y lectura de 1 s por llamada; no hay reintentos ilimitados.
+Las órdenes de apertura y cierre escriben `desired.orden_barrera` con ID, origen `voz` y vigencia de hasta 30 s. La escritura elimina el objetivo heredado `desired.barrera` para evitar que ambas órdenes compitan. El ESP32 sigue admitiendo el formato heredado para otros clientes. Tras solicitar el cierre, Alexa hace un solo GET del Shadow, sin espera activa. Busca el mismo ID y el resultado reportado. Una consulta de estado en la misma sesión puede comprobar de nuevo esa orden sin reenviarla. El firmware reporta el resultado y la presencia por separado. Alexa menciona un vehículo solo cuando el bloqueo se correlaciona y la presencia y distancia válidas tienen la misma marca de actualización. «Aceptada» informa el resultado de la orden, y la posición reportada sigue siendo una estimación.
+
+Las consultas leen `reported` con frescura de metadata por campo. El SDK hace un intento por llamada, con conexión de 0,5 s y lectura de 1 s. Las vinculaciones se consultan en cada solicitud y se reutilizan los clientes.
 
 Logs propios: solo tipo de errores de servicio/inesperados, nunca PIN, hashes, eventos, userId completo, Thing ni tokens. No se imprime el resultado administrativo. Las consolas de Test y la respuesta de Invoke son canales privados del operador: contienen el PIN por diseño y deben protegerse. Revisar cualquier configuración externa que capture payloads. Los registros estándar de Lambda y las operaciones rechazadas también pueden tener costo.
 
